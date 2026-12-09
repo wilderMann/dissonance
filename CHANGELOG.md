@@ -3,7 +3,7 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org/): a new major version means you may
 have to change something in your setup (see the notes of that release).
 
-## [Unreleased]
+## [1.1.0] – 2026-12-09
 
 - Introductions: on the first visit of a page, signed-in users (and the single user without login) get a short,
   skippable tour of it – song list, songbook, import, play mode and editor, with how visibility and collaboration of
