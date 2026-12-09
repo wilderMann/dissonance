@@ -89,7 +89,11 @@ Important rules in the code:
    image for amd64 and arm64, pushes it to `ghcr.io/<owner>/dissonance` (tags `1.1.0`, `1.1`, `1`, `latest`) and
    creates the GitHub release with the changelog section as notes. It needs no secrets of its own – it uses the
    automatic `GITHUB_TOKEN`.
-4. The GitHub actions in the workflow are pinned to commit hashes (the version is in a comment). To update one, look up
+4. **Test release** before a real one: set `VERSION` to e.g. `1.1.0-beta.1` (on the development branch), commit, then
+   `git tag v1.1.0-beta.1 && git push origin v1.1.0-beta.1`. The workflow builds only the image `1.1.0-beta.1` and the
+   moving tag `beta` – never `1.1`, `1` or `latest`, so nobody gets it by accident – and makes a GitHub *pre-release*
+   with the `[Unreleased]` section of the changelog. Further betas: `-beta.2`, …; then the real release as above.
+5. The GitHub actions in the workflow are pinned to commit hashes (the version is in a comment). To update one, look up
    the commit of its newest release tag and replace hash and comment.
 
 If the repository is ever recreated: images on ghcr.io start private – make the package public once

@@ -2,6 +2,8 @@
 #   1. unit tests (Waitress and the built-in server)
 #   2. Docker image for amd64 + arm64 -> ghcr.io/<owner>/dissonance:X.Y.Z, X.Y, X and latest
 #   3. GitHub release with the matching section of CHANGELOG.md
+# Test release: a tag with a suffix, "vX.Y.Z-beta.N" (or -alpha.N, -rc.N) -> only the image X.Y.Z-beta.N (plus "beta"
+# for betas), never X.Y, X or latest; GitHub pre-release with the "Unreleased" section of CHANGELOG.md.
 # Actions are pinned to commit hashes (version in the comment).
 name: Release
 
@@ -46,10 +48,14 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302  # v6.2.0
         with:
           images: ghcr.io/${{ github.repository }}
+          # pre-releases ("-beta.1"): never "latest" – metadata-action would add it for them too
+          flavor: |
+            latest=${{ !contains(github.ref_name, '-') }}
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
+            type=raw,value=beta,enable=${{ contains(github.ref_name, '-beta') }}
           labels: |
             org.opencontainers.image.title=Dissonance
             org.opencontainers.image.description=Self-hosted online songbook: ChordPro songs, auto-scroll, songbooks, booklet printing
@@ -75,8 +81,14 @@ jobs:
         run: |
           v="${GITHUB_REF_NAME#v}"
           awk -v v="$v" '/^## /{p = index($0, "[" v "]") > 0; next} p' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ] && [ "$v" != "${v%%-*}" ]; then  # test release: what is not released yet
+            awk '/^## /{p = index($0, "[Unreleased]") > 0; next} p' CHANGELOG.md > notes.md
+            sed -i '1i **Test release** – for trying out, not for production. The changes so far:\n' notes.md
+          fi
           test -s notes.md || { echo "no CHANGELOG.md section for $v"; exit 1; }
           printf '\n**Docker image:** `ghcr.io/%s:%s`\n' "${GITHUB_REPOSITORY,,}" "$v" >> notes.md
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --title "Dissonance $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+        run: |
+          pre=""; case "$GITHUB_REF_NAME" in *-*) pre="--prerelease";; esac
+          gh release create "$GITHUB_REF_NAME" --title "Dissonance $GITHUB_REF_NAME" --notes-file notes.md --verify-tag $pre
