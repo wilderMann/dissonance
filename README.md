@@ -11,7 +11,7 @@ on the couch.
 
 | Songbook | A5 booklet print |
 |---|---|
-| ![Songbook](docs/screenshots/songbook.png) | ![Booklet: cover with every chord of the book, ASCII art on blank pages](docs/screenshots/booklet.png) |
+| ![Songbook](docs/screenshots/songbook.png) | ![A5 booklet: a song next to a page of ASCII art](docs/screenshots/booklet.png) |
 
 <p align="center"><img src="docs/screenshots/phone-list.png" width="260" alt="Song list on a phone">
 <img src="docs/screenshots/phone-play.png" width="260" alt="Play mode on a phone"></p>

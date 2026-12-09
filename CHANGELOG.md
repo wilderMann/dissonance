@@ -5,8 +5,8 @@ have to change something in your setup (see the notes of that release).
 
 ## [1.2.0] – 2026-12-09
 
-- README: new screenshots (pixel icons, editor, phone, A5 booklet with cover and ASCII art) and feature list;
-  `docs/social-preview.png` for the repository's preview image.
+- README: new screenshots (pixel icons, editor, phone, a song in the A5 booklet next to a page of ASCII art) and
+  feature list.
 - New logo and app icon: a pixel-art capital D whose bar is a note stem, with a retro rainbow glitch. The note takes
   the accent colour of the server's colour scheme – in the header, the browser tab, bookmarks and on the home screen
   (an app installed before may keep its old icon until the system refreshes it). When the page loads, an
