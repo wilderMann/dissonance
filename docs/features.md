@@ -96,7 +96,8 @@
 - 🎲 **Random** opens a random song of the songbook.
 - **⇅ Sort** in a songbook: sort by title, artist, owner or key in one tap, or drag songs by their handle ⠿ (mouse,
   touch; arrow keys on the handle); ✕ takes a song out of the book. Outside sort mode the list stays clean.
-- Print view: cover (name, author, number of songs, date, "Made with Dissonance"), table of contents, one song per page
+- Print view: cover (name, author, number of songs, date, "Made with Dissonance"; title, subtitle and author can be
+  set for the print, remembered per songbook in the browser), table of contents, one song per page
   or continuous, two columns, font size, chords on/off, and a page with the diagrams of every chord in the songbook
   (as printed: transposed, in the chosen chord names, per instrument, sorted by root).
 - **A5 booklet**: pages laid out on A4 landscape in booklet order, page numbers and a table of contents with real page

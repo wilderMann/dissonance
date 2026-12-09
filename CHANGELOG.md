@@ -5,6 +5,9 @@ have to change something in your setup (see the notes of that release).
 
 ## [Unreleased]
 
+- Songbook print: own title, subtitle and author for the cover (per songbook, remembered in the browser; empty =
+  name and owner); chord diagrams on the back for the songs' instruments, for guitar, for ukulele, or both on the
+  last two pages.
 - Colour schemes: admins choose the colours of the whole app in the Server settings – Amber (as before), Embers,
   Forest, Night sky, Lagoon or Parchment, each in a light and a dark variant made for reading at night and by the
   campfire. Everybody, guests included, gets the chosen scheme; the default stays Amber.

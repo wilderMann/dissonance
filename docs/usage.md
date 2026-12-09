@@ -20,7 +20,9 @@
   download* for print/PDF, one `.cho` file or a ZIP. In a song, **⋯** → *Add to songbooks*.
 - **Booklet** – in the print view choose "A5 booklet", print on A4 landscape, double-sided (flip on the short edge,
   scale 100 %, no headers/footers), fold the stack in the middle. Page 1 is the cover, page 2 the table of contents
-  (optional), the back cover shows the diagrams of all chords in the book (optional).
+  (optional), the back cover shows the diagrams of all chords in the book (optional) – as the songs use them, for
+  guitar, for ukulele, or both on the last two pages. Title, subtitle and author of the cover can be changed in the
+  print view (empty = songbook name and owner).
 - **On the phone** – open the site and choose "Install app" / "Add to Home screen" in the browser menu. "Save offline"
   in the song list stores all songs on the device.
 - **Settings** – language, theme, chord diagrams, font size, default tempo, editor whitespace (stored per browser).

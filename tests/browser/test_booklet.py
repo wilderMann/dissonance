@@ -84,6 +84,29 @@ try:
     check("every chord of the songs in the overview, once", not chart["missing"] and not chart["extra"] and not chart["dup"], chart)
     check("sorted by root note", chart["firstChords"][0] == "C", chart["firstChords"])
     check("cover: made with Dissonance", chart["made"] == "Erstellt mit Dissonance")
+    # chord pages for guitar and ukulele: the last two pages, guitar left, ukulele on the back cover
+    m.js("const s=document.querySelector('#pr-chartinst'); s.value='both'; s.onchange();")
+    wait("document.querySelectorAll('#pbook .bchart').length >= 2")
+    both = m.js("""
+      const order = [...document.querySelectorAll('#pbook .bsheet')].flatMap(s => [...s.children]), N = order.length, byPage = new Array(N);
+      for (let s = 0; s < N / 4; s++) [[N - 2 * s, 2 * s + 1], [2 * s + 2, N - 2 * s - 1]].forEach(([l, r], k) => { byPage[l - 1] = order[4 * s + 2 * k]; byPage[r - 1] = order[4 * s + 2 * k + 1]; });
+      return byPage.slice(-2).map(p => p.classList.contains('bchart') && p.querySelector('.charth').textContent);""")
+    check("chords for both: guitar, then ukulele on the last two pages", both == ["Griffe in diesem Liederbuch – Gitarre", "Griffe in diesem Liederbuch – Ukulele"], both)
+    m.js("const s=document.querySelector('#pr-chartinst'); s.value='ukulele'; s.onchange();")
+    wait("document.querySelectorAll('#pbook .bchart').length === 1")
+    uke = m.js("return [document.querySelector('#pbook .bchart .charth').textContent, document.querySelectorAll('#pbook .bchart .dg').length]")
+    check("chords for ukulele only", uke[0].endswith("– Ukulele") and uke[1] > 50, uke)
+    m.js("const s=document.querySelector('#pr-chartinst'); s.value='auto'; s.onchange();")
+    # own cover texts: per songbook, empty = default
+    m.js("""const set = (id, v) => { const i = document.querySelector(id); i.value = v; i.onchange(); };
+      set('#pr-ctitle', 'Sommerlager 2027'); set('#pr-csub', 'Lieder am Feuer'); set('#pr-cauthor', 'Gruppe Adler');""")
+    wait("document.querySelector('#pbook .bcover h1').textContent === 'Sommerlager 2027'")
+    cov = m.js("const c = document.querySelector('#pbook .bcover'); return [c.querySelector('.sub').textContent, c.querySelector('.by').textContent, document.title]")
+    check("cover: own title, subtitle and author", cov == ["Lieder am Feuer", "von Gruppe Adler", "Sommerlager 2027"], cov)
+    m.js("""const set = (id, v) => { const i = document.querySelector(id); i.value = v; i.onchange(); };
+      set('#pr-ctitle', ''); set('#pr-csub', ''); set('#pr-cauthor', '');""")
+    wait("document.querySelector('#pbook .bcover h1').textContent === 'Heft-Test'")
+    check("cover: back to the default when emptied", m.js("return !document.querySelector('#pbook .bcover .sub') && !localStorage.getItem('lb.printCover').includes('Adler')"))
     sheets = info["sheets"]
     N = len(sheets) * 2
     print("pages:", len(sheets) * 2)
