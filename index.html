@@ -421,9 +421,23 @@ body.fullsheet main { max-width:none; }
 .tour-nav { display:flex; align-items:center; gap:6px; margin-top:10px; }
 .tour-pos { flex:1; text-align:center; color:var(--mute); font-size:.9em; }
 @media (prefers-reduced-motion: reduce) { .tour-hole { transition:none; } }
+/* the server is still reading the songs after a (re)start */
+.starting { position:fixed; inset:0; z-index:60; background:var(--bg); display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:8px; padding:24px; text-align:center; }
+.starting[hidden] { display:none; }
+.starting .fork { font-size:3rem; animation:tune 1.2s ease-in-out infinite; }
+.starting h1 { margin:8px 0 0; font-size:1.3rem; }
+.starting p { margin:0; color:var(--mute); }
+@keyframes tune { 0%,100% { transform:rotate(-8deg); } 50% { transform:rotate(8deg); } }
+@media (prefers-reduced-motion: reduce) { .starting .fork { animation:none; } }
 </style>
 </head>
 <body>
+<div class="starting" id="starting" role="status" hidden>
+  <div class="fork" aria-hidden="true">🎸</div>
+  <h1>Noch werden die Instrumente gestimmt …</h1>
+  <p>Dissonance startet gerade. Gleich geht's los.</p>
+</div>
 <div class="offline" id="offline" hidden>Offline – gespeicherte Lieder sind verfügbar, Speichern geht erst wieder mit Verbindung.</div>
 <header class="top">
   <a class="brand" href="#/">🎸 <span>Dissonance</span></a>
@@ -937,7 +951,23 @@ function toast(msg, ms = 2200) {
 async function api(method, path, body) {
   const r = await fetch(path, { method, headers: { "X-Lang": lang, ...(body ? { "Content-Type": "application/json" } : {}) }, body: body ? JSON.stringify(body) : undefined });
   let j; try { j = await r.json(); } catch { j = { ok: false, error: $t("Server antwortet nicht (HTTP {n})", { n: r.status }) }; }
-  j.status = r.status; return j;
+  j.status = r.status;
+  if (j.starting) { await waitForStart(); return api(method, path, body); }  // server just (re)started: wait, then again
+  return j;
+}
+/* After a (re)start the server first reads all songs; meanwhile the API answers {"starting": true}. Show a waiting
+   page until api/me says it is ready (one shared wait for all requests). */
+let startWait = null;
+function waitForStart() {
+  if (startWait) return startWait;
+  $("#starting").hidden = false;
+  return startWait = (async () => {
+    for (;;) {
+      await new Promise(r => setTimeout(r, 1000));
+      try { if (!(await (await fetch("api/me", { cache: "no-store" })).json()).starting) break; } catch {}
+    }
+    $("#starting").hidden = true; startWait = null;
+  })();
 }
 
 /* ---------------- languages: English (default) and German ----------------
@@ -1526,6 +1556,8 @@ const I18N_EN = {
 "Jedes Speichern ist eine Version – mit Datum und wer es war. Ältere Stände ansehen, vergleichen und wiederherstellen; nichts geht verloren.": "Every save is a version – with date and who it was. View older states, compare and restore them; nothing gets lost.",
 "Speichert eine neue Version. Hat inzwischen jemand anderes das Lied geändert, wirst du gewarnt, statt etwas zu überschreiben.": "Saves a new version. If someone else changed the song in the meantime, you are warned instead of overwriting anything.",
 "Überspringen": "Skip",
+"Noch werden die Instrumente gestimmt …": "Still tuning the instruments …",
+"Dissonance startet gerade. Gleich geht's los.": "Dissonance is starting up. Just a moment.",
 "Weiter": "Next",
 "Die Einführungen erscheinen wieder auf jeder Seite.": "The introductions will show again on every page.",
 "Einführung": "Introduction",
@@ -1643,6 +1675,7 @@ async function loadMe() {
            notation_default: r.notation_default || "intl", version: r.version || "", guest_access: r.guest_access !== false, campfire: r.campfire || [],
            tours: Array.isArray(r.tours) ? r.tours : null };
     store.set("me", me); mergeGuestFavs();
+    if (r.starting) waitForStart();
   }
   drawMe(); applyNotation();
 }

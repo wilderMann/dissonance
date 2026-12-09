@@ -297,6 +297,29 @@ class Server(unittest.TestCase):
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read())
 
+    def test_starting_up(self):
+        """Right after a (re)start the server reads all songs once (warm_up); meanwhile the API answers 503
+        {"starting": true} at once, api/me and /healthz still work."""
+        app = self.app
+        (app.SONG_DIR / "Start - Lied.cho").write_text("{title: Startlied}\n[C]la\n", encoding="utf-8")
+        app._meta_cache.clear()
+        app.READY.clear()
+        try:
+            st, r = self.call("GET", "/api/songs")
+            self.assertEqual((st, r["ok"], r["starting"]), (503, False, True))
+            self.assertEqual(self.call("POST", "/api/me/tours", {"seen": "list"})[0], 503)
+            st, r = self.call("GET", "/api/me")
+            self.assertEqual((st, r["ok"], r["starting"]), (200, True, True))
+            with urllib.request.urlopen(self.base + "/healthz") as h:
+                self.assertEqual(h.status, 200)
+            app.warm_up()
+        finally:
+            app.READY.set()
+        self.assertIn("Start - Lied.cho", app._meta_cache)  # read in advance: the first song list is quick
+        self.assertFalse(self.call("GET", "/api/me")[1]["starting"])
+        self.assertIn("Startlied", [s["title"] for s in self.call("GET", "/api/songs")[1]["songs"]])
+        (app.SONG_DIR / "Start - Lied.cho").unlink()
+
     def test_tours_single_user(self):
         """Without login the page introductions are shown once (stored on the server, not per browser)."""
         self.call("POST", "/api/me/tours", {"reset": True})
@@ -745,7 +768,7 @@ class Users(unittest.TestCase):
         self.assertTrue(self.call(admin, "GET", "/api/me")[1]["user"]["admin"])
         self.assertEqual(self.call(guest, "GET", "/api/me")[1], {"ok": True, "auth": True, "user": None, "provider": "", "account_url": "",
                                                               "notation": None, "notation_default": "intl", "guest_access": True, "version": self.app.VERSION,
-                                                              "campfire": [], "tours": None})
+                                                              "campfire": [], "tours": None, "starting": False})
         # guests can't change anything
         self.assertEqual(self.call(guest, "POST", "/api/songs", {"content": "{title: G}\n"})[0], 401)
         self.assertEqual(self.call(guest, "POST", "/api/convert", {"source": "text", "value": "C\nx"})[0], 401)

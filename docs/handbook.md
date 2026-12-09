@@ -53,6 +53,10 @@ Important rules in the code:
   maintainable by one person.
 - **Data safety**: never write outside `SONG_DIR`; writes are atomic (temporary file + rename); with `REQUIRE_DB=on` the
   database is never created, so an unmounted folder fails loudly instead of starting empty.
+- **Start-up**: `python3 app.py` first reads every song once in a background thread (`warm_up`, fills `_meta_cache`);
+  until then every `/api/…` call except `api/me` answers 503 `{"starting": true}` and the app shows its "starting up"
+  page (`waitForStart` in `index.html`) and retries. `/healthz` stays 200 meanwhile. Files are read outside the
+  database lock (`all_songs`), so sign-in and `api/me` are not held up by a slow disk.
 
 ## 3. Tests
 
@@ -62,7 +66,8 @@ Important rules in the code:
 - `tests/browser/` – real browser tests in headless Firefox, driven over Marionette (`browser.py`, no Selenium).
   `run.py` lists every test with its window widths and server kind: `app` (single-user), `login` (fake provider via
   `login_server.py`; which user logs in is set by writing claims to `SONG_DIR/.who.json`) and `login-noguest`
-  (`GUEST_ACCESS=off`). Headless Firefox windows are at least 500 px wide, so phone widths are simulated with browser
+  (`GUEST_ACCESS=off`), plus `slowstart` (`slow_start_server.py`: warm-up waits until the test creates
+  `SONG_DIR/.go`). Headless Firefox windows are at least 500 px wide, so phone widths are simulated with browser
   zoom. Each run gets a fresh copy of the invented songs in `tests/browser/fixtures/`.
 - Run a single test: `python3 tests/browser/run.py test_play --width 390 -v`. Screenshots and PDFs land in
   `tests/browser/out/` (not committed).

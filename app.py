@@ -436,12 +436,12 @@ def access(u, owner, public, c, co=False):
 
 def all_songs():
     """Every current song (tracks files added/changed/removed outside the app) with owner/public."""
+    files = song_files()
+    metas = [(p, *cached_meta(p)) for p in files]  # read the files before taking the database lock (slow on a cold disk)
     out = []
     with tx() as c:
-        files = song_files()
-        for p in files:
+        for p, mt, m in metas:
             sid = track(c, p)
-            mt, m = cached_meta(p)
             out.append(entry(sid, p.name, mt, m))
         names = {p.name for p in files}
         for sid, file in c.execute("SELECT id, file FROM songs WHERE file IS NOT NULL").fetchall():
@@ -1628,7 +1628,10 @@ class Request:
             me = u and {k: u[k] for k in ("name", "username", "admin")}
             return self.send_json(200, {"ok": True, "auth": OIDC is not None, "user": me,
                                         "provider": OIDC.cfg.provider_name if OIDC else "",
-                                        "account_url": OIDC.cfg.account_url if OIDC else "", **me_info(u)})
+                                        "account_url": OIDC.cfg.account_url if OIDC else "", "starting": not READY.is_set(),
+                                        **me_info(u)})
+        if path.startswith("/api/") and not READY.is_set():
+            raise HttpError(503, "Dissonance startet noch – einen Moment bitte.", starting=True)
         if method == "PUT" and path == "/api/me/notation":
             return self.send_json(200, set_my_notation(self.body(), u))
         if method == "POST" and path == "/api/me/tours":
@@ -1837,6 +1840,25 @@ def healthz():
     return (503, (problem + "\n").encode(), "text/plain; charset=utf-8") if problem else (200, b"ok\n", "text/plain")
 
 
+# ---------------------------------------------------------------- start-up
+# After a (re)start the first song list reads and parses every .cho file (cold disk, empty _meta_cache) – on a NAS that
+# can take longer than the service worker waits (4 s), and the app showed an empty list. So the server reads them once
+# right after starting; until then the API answers 503 {"starting": true} at once and the app shows a "starting up" page.
+READY = threading.Event()
+READY.set()  # imported by the tests: nothing to warm up; the program itself clears it in __main__
+
+
+def warm_up():
+    t0 = time.time()
+    try:
+        n = len(all_songs())
+        print(f"ready: {n} songs read in {time.time() - t0:.1f} s", flush=True)
+    except Exception as e:  # noqa: BLE001 – the app must start anyway; the list then loads on the first request
+        print(f"warm-up failed: {e}", flush=True)
+    finally:
+        READY.set()
+
+
 def _stop(*_):
     raise SystemExit(0)  # as PID 1 in a container Python ignores SIGTERM by default -> slow "docker stop"
 
@@ -1868,4 +1890,6 @@ if __name__ == "__main__":
     signal.signal(signal.SIGTERM, _stop)
     if problem := db_problem():
         sys.exit("Not starting: " + problem)
+    READY.clear()
+    threading.Thread(target=warm_up, name="warm-up", daemon=True).start()
     serve(int(os.environ.get("PORT", "8080")))

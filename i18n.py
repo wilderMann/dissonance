@@ -28,6 +28,7 @@ EN = {
     "Benutzer nicht gefunden.": "User not found.",
     "Anfrage zu groß.": "Request too large.",
     "Ungültige Anfrage.": "Invalid request.",
+    "Dissonance startet noch – einen Moment bitte.": "Dissonance is still starting up – one moment please.",
     "Nicht gefunden.": "Not found.",
     "Fremde Herkunft.": "Request from a foreign site refused.",
     "Speicherfehler: {err}": "Storage error: {err}",

@@ -47,6 +47,7 @@ TESTS = [
     ("test_routes.py", [1400], "login"),
     ("test_tours.py", [390, 1400], "login"),
     ("test_tours.py", [1400], "app"),
+    ("test_startup.py", [1400], "slowstart"),
     ("test_tablet_layout.py", [360, 375, 390, 412, 768, 810, 820, 1024, 1180], "login"),
 ]
 
@@ -55,7 +56,10 @@ def start_server(kind, songs, port):
     env = {**os.environ, "SONG_DIR": songs, "PORT": str(port)}
     if kind == "login-noguest":  # as "login", but GUEST_ACCESS=off (server on the internet)
         env["GUEST_ACCESS"], kind = "off", "login"
-    if kind == "login":  # app with login against a fake OpenID provider (see test_ug2chordpro.FakeKeycloak)
+    if kind == "slowstart":  # single-user app whose start-up takes a while (see slow_start_server.py)
+        env = {k: v for k, v in env.items() if not k.startswith("OIDC_")}
+        cmd = [sys.executable, os.path.join(HERE, "slow_start_server.py")]
+    elif kind == "login":  # app with login against a fake OpenID provider (see test_ug2chordpro.FakeKeycloak)
         cmd = [sys.executable, os.path.join(HERE, "login_server.py")]
     else:
         cmd = [sys.executable, "-I", os.path.join(ROOT, "app.py")]
