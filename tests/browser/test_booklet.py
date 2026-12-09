@@ -151,6 +151,14 @@ try:
       return [p.querySelector('.bart').dataset.art, outer, inner]; });""")
     print("edges:", edges)
     names = {"bishop": "Drunken Bishop", "ripples": "Wellen", "contours": "Höhenlinien", "automaton": "Zellulärer Automat", "maze": "10 PRINT", "lissajous": "Lissajous-Figuren", "night": "Lagerfeuernacht"}
+    halfs = m.js("""return [...document.querySelectorAll('#pbook .bart.half')].map(a => { const body = a.closest('.bbody'), box = body.firstChild;
+      return [box.offsetHeight, body.clientHeight, box.getBoundingClientRect().bottom <= a.getBoundingClientRect().top, a.getBoundingClientRect().bottom <= body.getBoundingClientRect().bottom + 1]; });""")
+    print("half art:", halfs)
+    check("art: half a page on mostly empty song pages, below the song, inside the page",
+          halfs and all(h <= b / 4 and below and inside for h, b, below, inside in halfs), halfs)
+    big = m.js("""return [...document.querySelectorAll('#pbook .bpage:not(.bblank):not(.bcover):not(.bchart)')].filter(p => !p.querySelector('.bart.half'))
+      .map(p => p.querySelector('.bbody')).filter(b => b.firstChild && b.firstChild.offsetHeight <= b.clientHeight / 4 && b.querySelector('.psong, .sheet')).length""")
+    check("art: no mostly empty song page left without", big == 0, big)
     check("art: name of the pattern at the outer edge", all(o.startswith("[" + names[k]) and o.endswith("]") and not i for k, o, i in edges), edges)
     kinds = m.js("return [...document.querySelectorAll('#pbook .bart')].map(a => a.dataset.art)")
     check("art: patterns take turns (no repeat before all were used)", len(set(kinds)) == min(len(kinds), 7), kinds)

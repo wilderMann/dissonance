@@ -108,7 +108,8 @@
   pages with page-sized ASCII art in the spirit of ssh-keygen's key pictures – seven patterns take turns (drunken
   bishop, ripples, contour map, cellular automaton, 10 PRINT maze, Lissajous figures, a night with a campfire); each
   picture is seeded by the song on the facing page (its title is in the frame), so the same booklet always gets the
-  same pictures.
+  same pictures; the pattern's name runs down the frame at the outer edge. Song pages that are more than three
+  quarters empty get half a page of it at the bottom.
 - Export a songbook as one ChordPro file or as a ZIP of numbered `.cho` files.
 - **Share a songbook** (with login; songbook → ⋯ → Share) with a link – also a private one. Whoever has the link can view, play, print and
   download it without an account; "New link" replaces it, "Stop sharing" switches it off. Private songs of other

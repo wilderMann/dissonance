@@ -379,6 +379,7 @@ body.fullsheet main { max-width:none; }
 .chart .charth { font-size:1.4em; margin:0 0 .6em; text-align:center; }
 .chart .chartg { font-size:1.05em; margin:.6em 0 .3em; color:#555; }
 .bart { margin:0; font:7pt/1.2 ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; color:#777; white-space:pre; overflow:hidden; }
+.bart.half { position:absolute; left:11mm; bottom:14mm; }  /* bottom half of a mostly empty song page */
 .chartgrid { display:flex; flex-wrap:wrap; gap:.3em .7em; justify-content:center; }
 .pbook .pchart { margin-top:2.5em; }
 .btoc { font-size:var(--fs); }
@@ -3555,6 +3556,17 @@ function drawBooklet(b, list, root, fsPt) {
       const song = (pages[f] && songPages.has(pages[f]) ? songAt[f] : songAt[k]) || nextAt[k];
       const seed = b.name + "|" + (song ? song.title + "|" + (song.artist || "") : "") + "|" + (k + 1);
       p.firstChild.append(randomArt(plan(nth++), seed, cell, "[" + (song ? song.title : "Dissonance") + "]", "[" + (k + 1) + "]", (k + 1) % 2 ? "right" : "left"));
+    });
+    // song pages that are more than three quarters empty (a short song, the last page of a long one): half a page of
+    // art at the bottom; no page number in its frame, the page's own number is right below it
+    const half = { ...cell, rows: Math.floor(cell.rows / 2) };
+    pages.forEach((p, k) => {
+      const body = p.querySelector(".bbody"), box = body && body.firstChild;
+      if (!songPages.has(p) || p.classList.contains("bblank") || !box || box.offsetHeight > body.clientHeight / 4) return;
+      const song = songAt[k] || nextAt[k];
+      const seed = b.name + "|" + (song ? song.title + "|" + (song.artist || "") : "") + "|" + (k + 1) + "|half";
+      const pre = randomArt(plan(nth++), seed, half, "[" + (song ? song.title : "Dissonance") + "]", "", (k + 1) % 2 ? "right" : "left");
+      pre.classList.add("half"); body.append(pre);
     });
   }
   pages.forEach((p, k) => {
