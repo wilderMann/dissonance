@@ -1,11 +1,20 @@
+<p align="center"><img src="icons/amber/icon-192.png" width="96" alt="Dissonance logo: a pixel-art D shaped like a note, with a rainbow glitch"></p>
+
 # Dissonance
 
 **A self-hosted online songbook for playing guitar or ukulele with friends** – at the campfire, in a rehearsal room or
 on the couch.
 
-| Play mode | Songbook |
+| Play mode (dark) | Editor with live preview |
 |---|---|
-| ![Play mode with chord diagrams](docs/screenshots/play-desktop-dark.png) | ![Songbook](docs/screenshots/songbook.png) |
+| ![Play mode with chord diagrams](docs/screenshots/play-desktop-dark.png) | ![Editor with live preview and insert buttons](docs/screenshots/editor-dark.png) |
+
+| Songbook | A5 booklet print |
+|---|---|
+| ![Songbook](docs/screenshots/songbook.png) | ![Booklet: cover with every chord of the book, ASCII art on blank pages](docs/screenshots/booklet.png) |
+
+<p align="center"><img src="docs/screenshots/phone-list.png" width="260" alt="Song list on a phone">
+<img src="docs/screenshots/phone-play.png" width="260" alt="Play mode on a phone"></p>
 
 ## What it is
 
@@ -15,10 +24,13 @@ them the way you need them while playing:
 - chords above the lyrics, chord diagrams for guitar or ukulele, transposition, German (H) or international chord names
 - auto-scroll with a tempo per song and device, screen stays on, page-turner keys, a tuner
 - import from Ultimate Guitar, Ukulele-Tabs.com, ChordPro files or "chords over lyrics" text
-- songbooks you can play in order, print on A4 or as a folded A5 booklet, and export
-- an editor with live preview and a full version history
+- songbooks you can play in order, export, and print on A4 or as a folded A5 booklet – with a cover, a page of every
+  chord in the book, an optimised song order and ASCII art on otherwise blank pages
+- an editor with live preview and a full version history; edit several songs at once
+- favorites, a campfire mode that opens a songbook to everybody for a few days, short introductions to every page
 - optional users via your own login provider (OpenID Connect): private songs, share links, collaboration
-- installable as an app on phones and tablets, works offline, English and German, light and dark
+- six colour schemes in light and dark (dark by default), pixel-art icons that glitch when you tap them
+- installable as an app on phones and tablets, works offline, English and German
 
 **Built on:** the [ChordPro](https://www.chordpro.org/) file format and its chord tables, Python (standard library plus
 the [Waitress](https://docs.pylonsproject.org/projects/waitress/) web server), SQLite for history and songbooks, and a
@@ -44,9 +56,10 @@ The image `ghcr.io/wildermann/dissonance` is a multi-arch image – pulling it g
 | Tag | Meaning |
 |---|---|
 | `1` | newest 1.x release – recommended |
-| `1.0` | newest 1.0.x (bug fixes only) |
-| `1.0.0` | exactly this release |
+| `1.2` | newest 1.2.x (bug fixes only) |
+| `1.2.0` | exactly this release |
 | `latest` | newest release, also across major versions |
+| `beta` | newest test release – only for trying out what comes next |
 
 ### docker-compose (recommended)
 

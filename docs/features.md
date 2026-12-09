@@ -6,7 +6,7 @@
 |---|---|
 | ![Play mode with chord diagrams](screenshots/play-desktop-dark.png) | ![Editor with live preview and insert buttons](screenshots/editor-dark.png) |
 | **Songbook** | **A5 booklet print** |
-| ![Songbook](screenshots/songbook.png) | ![Booklet sheet](screenshots/booklet.png) |
+| ![Songbook](screenshots/songbook.png) | ![Booklet: cover with every chord of the book, ASCII art on blank pages](screenshots/booklet.png) |
 
 <p align="center"><img src="screenshots/phone-list.png" width="260" alt="Song list on a phone">
 <img src="screenshots/phone-play.png" width="260" alt="Play mode on a phone"></p>

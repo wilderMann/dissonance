@@ -1,7 +1,8 @@
 """Regenerate the README screenshots (docs/screenshots/) from the invented test songs, in English.
 
 usage: python3 tools/screenshots.py      (needs Firefox, like the browser tests)
-The booklet screenshot (booklet.png) is not made here: it shows the print view, which changes rarely.
+The booklet screenshot (booklet.png) is not made here: it is cut from the booklet test in English
+(LANG_PREF=en python3 tests/browser/run.py test_booklet --width 1400 → out/booklet-art-1400.png, sheets 1 and 3).
 """
 import base64
 import json

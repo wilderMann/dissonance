@@ -3,8 +3,10 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org/): a new major version means you may
 have to change something in your setup (see the notes of that release).
 
-## [Unreleased]
+## [1.2.0] – 2026-12-09
 
+- README: new screenshots (pixel icons, editor, phone, A5 booklet with cover and ASCII art) and feature list;
+  `docs/social-preview.png` for the repository's preview image.
 - New logo and app icon: a pixel-art capital D whose bar is a note stem, with a retro rainbow glitch. The note takes
   the accent colour of the server's colour scheme – in the header, the browser tab, bookmarks and on the home screen
   (an app installed before may keep its old icon until the system refreshes it). When the page loads, an
@@ -14,7 +16,7 @@ have to change something in your setup (see the notes of that release).
 - Pixel-art icons: the emoji and symbols on buttons, in menus and tags (play, print, share, favorite, lock, tuner,
   campfire …) are now pixel drawings in the same style as the logo, in the accent colour of the colour scheme with
   colours from the logo's rainbow. While a button is pressed, its icon glitches like the logo (not with "reduce
-  motion"). Screen readers still read the symbols; the choices in drop-down lists keep their emoji.
+  motion"). Screen readers still read the symbols; the choices in other drop-down lists keep their emoji.
 - Dark by default: admins choose in the Server settings whether the app is dark, light or follows the device for
   everybody who hasn't picked their own; in the settings, "Default (…)" follows the server, or pick your own.
 - Visibility of a song (editor menu and editing several songs) is now a button that switches between public and

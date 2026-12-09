@@ -20,8 +20,8 @@ everybody who can reach the app may edit – fine for your own computer or a tru
 
 The quick setup is in the [README](../README.md#deployment). Some more details:
 
-- Image tags: `1.0.0` (exactly this release), `1.0` (bug fixes only), `1` (all 1.x releases – recommended) and
-  `latest`. A new major version (`2`) may need changes to your setup; read its notes in the
+- Image tags: `1.2.0` (exactly this release), `1.2` (bug fixes only), `1` (all 1.x releases – recommended) and
+  `latest`; `beta` is the newest test release. A new major version (`2`) may need changes to your setup; read its notes in the
   [changelog](../CHANGELOG.md) first.
 - To build the image yourself, clone the repository and replace `image:` with `build: .` in the compose file.
 - The songs folder must be writable by the user the container runs as – uid 1000 by default (`sudo chown 1000 songs`);
