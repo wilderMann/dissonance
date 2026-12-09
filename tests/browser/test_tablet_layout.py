@@ -32,8 +32,8 @@ try:
            " body: JSON.stringify(arguments[1])}).then(r => r.json().then(done))")
     for t in ("Ein ziemlich langer Liedtitel ohne Ende", "Supercalifragilisticexpialidocious", "Kurz"):
         m.cmd("WebDriver:ExecuteAsyncScript", {"script": API, "args": ["api/songs", {"content": "{title: %s}\n{artist: Eine sehr lange Interpretenbezeichnung}\n{key: F#m}\n{x_instrument: ukulele}\n[C]x\n" % t, "public": False}]})
-    views = [("song list", "/#/"), ("songbooks", "/#/buecher"), ("song", "/#/lied/Die%20Testband%20-%20Gr%C3%BC%C3%9Fe%20aus%20Wien.cho"),
-             ("editor", "/#/bearbeiten/Die%20Testband%20-%20Gr%C3%BC%C3%9Fe%20aus%20Wien.cho"), ("import", "/#/import"), ("settings", "/#/einstellungen")]
+    views = [("song list", "/#/"), ("songbooks", "/#/songbooks"), ("song", "/#/song/Die%20Testband%20-%20Gr%C3%BC%C3%9Fe%20aus%20Wien.cho"),
+             ("editor", "/#/edit/Die%20Testband%20-%20Gr%C3%BC%C3%9Fe%20aus%20Wien.cho"), ("import", "/#/import"), ("settings", "/#/settings")]
     for name, url in views:
         m.cmd("WebDriver:Navigate", {"url": BASE + url}); time.sleep(0.8)
         vw, sw, out = m.js(PROBE)

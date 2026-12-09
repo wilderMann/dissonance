@@ -64,7 +64,7 @@ try:
     check("their songbooks", m.js("return [...document.querySelectorAll('#ud-books .tt')].map(e=>e.textContent)") == ["Alices Liederbuch"])
     acts = m.js("return [...document.querySelectorAll('#ud-acts .tt')].map(e=>e.textContent)")
     check("activity: login, new song, songbook created/renamed", all(a in acts for a in ("angemeldet", "neu", "Liederbuch angelegt", "Liederbuch umbenannt")), acts)
-    check("activity links to the song", m.js("return [...document.querySelectorAll('#ud-acts a')].some(a => a.getAttribute('href').includes('Alices%20Lied'))"))
+    check("activity links to the song", m.js("return [...document.querySelectorAll('#ud-acts a')].some(a => (a.getAttribute('href') || '').includes('alices-lied'))"))
     b.shot(f"user-page-{W}")
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/server/benutzer/c-3"})
     check("admin's own activity shows the owner change",

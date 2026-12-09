@@ -51,15 +51,15 @@ def main():
         ids = [s["id"] for s in sorted(api("GET", "api/songs")["songs"], key=lambda s: s["title"])]
         book = api("POST", "api/books", {"name": "Campfire"})["id"]
         for i in ids:
-            api("POST", f"api/books/{book}/lied", {"song": i, "add": True})
-        song = "/lied/" + urllib.parse.quote(SONG)
+            api("POST", f"api/books/{book}/songs", {"song": i, "add": True})
+        song = "/song/" + urllib.parse.quote(SONG)
 
         go(desktop, song, "dark", "document.querySelector('#sheet .c') && document.querySelector('.dg')")
         m.js("document.querySelector('#p-more').click()"); time.sleep(0.4)
         shot(desktop, "play-desktop-dark")
         go(desktop, "/bearbeiten/" + urllib.parse.quote(SONG), "dark", "!document.querySelector('#edit').hidden")
         shot(desktop, "editor-dark")
-        go(desktop, f"/buch/{book}", "light", "document.querySelectorAll('#b-songs li').length === 2")
+        go(desktop, f"/songbook/{book}", "light", "document.querySelectorAll('#b-songs li').length === 2")
         shot(desktop, "songbook")
         desktop.close()
 

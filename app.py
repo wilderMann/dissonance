@@ -158,6 +158,19 @@ def song_path(name):
     return SONG_DIR / name
 
 
+def song_ref(ref):
+    """A song in an API path: its id ("42") or its file name ("Artist - Title.cho"). File names always end in .cho, so
+    the two cannot be mixed up. An unknown id is a 404, just like a private song of someone else."""
+    ref = urllib.parse.unquote(ref)
+    if re.fullmatch(r"[0-9]{1,18}", ref):
+        with tx() as c:
+            row = c.execute("SELECT file FROM songs WHERE id=? AND file IS NOT NULL", (int(ref),)).fetchone()
+        if not row:
+            raise HttpError(404, "Lied nicht gefunden.")
+        return SONG_DIR / row[0]
+    return song_path(ref)
+
+
 def mtime_of(p):
     return p.stat().st_mtime_ns // 1_000_000  # ms, fits JS numbers
 
@@ -1150,7 +1163,7 @@ def campfire_list():
 
 
 # ---------------------------------------------------------------- share links
-# A songbook can be shared with a secret link (#/teilen/<token>), also when it is private: whoever has the link may
+# A songbook can be shared with a secret link (#/share/<token>), also when it is private: whoever has the link may
 # read, play, print and download it without an account. The token is random (144 bit); a new one replaces the old
 # link, switching sharing off makes the link invalid. Links expire after a number of days (chosen when sharing;
 # the default is an admin setting, 0 = never); an expired link can be extended and then works again.
@@ -1471,11 +1484,15 @@ def cookie_header(value, max_age):
 
 
 def safe_return(r):
-    """Only hash routes of this app (#/lied/…) – no open redirect."""
+    """Only hash routes of this app (#/song/…) – no open redirect."""
     return r if isinstance(r, str) and re.fullmatch(r"#/[^\s]{0,500}", r) else "#/"
 
 
 # ---------------------------------------------------------------- http
+
+# German sub-paths of the API before 1.1.0, still accepted so that older clients and scripts keep working
+OLD_SUBPATHS = {"/inhalt": "/contents", "/lied": "/songs"}
+
 
 class Headers(dict):
     """Request headers with lower-case keys; get() ignores case like http.server's header object."""
@@ -1610,7 +1627,7 @@ class Request:
             if method == "POST":
                 return self.send_json(200, save_song(self.body(), u))
         if path.startswith("/api/songs/"):
-            p = song_path(path[len("/api/songs/"):])
+            p = song_ref(path[len("/api/songs/"):])
             if not p.exists():
                 raise HttpError(404, "Lied nicht gefunden.")
             if method == "GET":
@@ -1638,21 +1655,21 @@ class Request:
                 return self.send_json(200, {"ok": True, "books": books(u)})
             if method == "POST":
                 return self.send_json(200, create_book(self.body(), u))
-        if (m := re.fullmatch(r"/api/shared/([A-Za-z0-9_-]{1,64})(/inhalt|/export\.cho|/export\.zip|/songs/[^/]+)?", path)) \
+        if (m := re.fullmatch(r"/api/shared/([A-Za-z0-9_-]{1,64})(/contents|/inhalt|/export\.cho|/export\.zip|/songs/[^/]+)?", path)) \
                 and method == "GET":
-            tok, sub = m[1], m[2]
-            if sub in (None, "/inhalt"):
+            tok, sub = m[1], OLD_SUBPATHS.get(m[2], m[2])
+            if sub in (None, "/contents"):
                 return self.send_json(200, get_book(0, content=bool(sub), u=u, token=tok))
             if sub.startswith("/export"):
                 data, ctype, name = export_book(0, sub[-3:], u, tok)
                 return self.send(200, data.encode() if isinstance(data, str) else data, ctype, attachment(name))
-            p = song_path(sub[len("/songs/"):])
+            p = song_ref(sub[len("/songs/"):])
             if not p.exists():
                 raise HttpError(404, "Lied nicht gefunden.")
             return self.send_json(200, get_song(p, u, tok))
-        if m := re.fullmatch(r"/api/books/(\d+)(/inhalt|/lied|/share|/campfire|/export\.cho|/export\.zip)?", path):
-            bid, sub = int(m[1]), m[2]
-            if method == "GET" and sub in (None, "/inhalt"):
+        if m := re.fullmatch(r"/api/books/(\d+)(/contents|/songs|/inhalt|/lied|/share|/campfire|/export\.cho|/export\.zip)?", path):
+            bid, sub = int(m[1]), OLD_SUBPATHS.get(m[2], m[2])
+            if method == "GET" and sub in (None, "/contents"):
                 return self.send_json(200, get_book(bid, content=bool(sub), u=u))
             if method == "GET" and sub and sub.startswith("/export"):
                 data, ctype, name = export_book(bid, sub[-3:], u)
@@ -1663,7 +1680,7 @@ class Request:
                 return self.send_json(200, set_share(bid, self.body(), u))
             if method == "POST" and sub == "/campfire":
                 return self.send_json(200, set_campfire(bid, self.body(), u))
-            if method == "POST" and sub == "/lied":
+            if method == "POST" and sub == "/songs":
                 return self.send_json(200, toggle_book_song(bid, self.body(), u))
             if method == "DELETE" and not sub:
                 return self.send_json(200, delete_book(bid, u))

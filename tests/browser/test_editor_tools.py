@@ -13,7 +13,7 @@ try:
     val = lambda: m.js("return document.querySelector('#e-text').value")
     sel = lambda: m.js("const t=document.querySelector('#e-text'); return [t.selectionStart, t.selectionEnd]")
     setv = lambda v, a, b=None: m.js("const t=document.querySelector('#e-text'); t.value=arguments[0]; t.dispatchEvent(new Event('input')); t.focus(); t.setSelectionRange(arguments[1], arguments[2]);", v, a, a if b is None else b)
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/bearbeiten/" + urllib.request.quote("Die Testband - Grüße aus Wien.cho")})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/edit/" + urllib.request.quote("Die Testband - Grüße aus Wien.cho")})
     check("editor + buttons", wait("!document.querySelector('#edit').hidden && document.querySelectorAll('#e-syntax .ib').length===10"))
     chords = m.js("return [...document.querySelectorAll('#e-chords .chord')].map(b=>b.textContent)")
     check("chord buttons = chords of the song, in order", chords[:4] == ["Em", "D", "G", "B"], chords)

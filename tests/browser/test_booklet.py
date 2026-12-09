@@ -37,7 +37,7 @@ try:
         m.cmd("WebDriver:Navigate", {"url": BASE + "/#/"})
         m.js("localStorage.setItem('lb.diagDefault', JSON.stringify(arguments[0]))", os.environ["DIAG"])
         m.cmd("WebDriver:Navigate", {"url": "about:blank"})
-    m.cmd("WebDriver:Navigate", {"url": BASE + f"/#/buch/{bid}/druck"})
+    m.cmd("WebDriver:Navigate", {"url": BASE + f"/#/songbook/{bid}/print"})
     wait("document.querySelectorAll('#pbook .psong').length===7")
     if os.environ.get("DIAG"):
         check("diagrams in print", m.js("return document.querySelectorAll('#pbook .diag .dg').length") > 10)

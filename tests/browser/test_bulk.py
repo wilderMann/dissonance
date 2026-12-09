@@ -81,12 +81,12 @@ try:
     m.js("document.querySelector('#s-more').click()")
     check("⧉ own version offered in the song's ⋯", m.js("return document.querySelector('#s-copy').offsetParent !== null"))
     m.js("document.querySelector('#s-copy').click()")
-    check("copy opens in the editor as alice's own song", wait("!document.querySelector('#edit').hidden && location.hash.includes('Bobs%20Lied%20(alice)')"),
+    check("copy opens in the editor as alice's own song", wait("!document.querySelector('#edit').hidden && location.hash.includes('-bobs-lied-alice')"),
           m.js("return location.hash"))
     check("⧉ hidden in the editor", m.js("return document.querySelector('#s-copy').offsetParent === null"))
     m.js("const t=document.querySelector('#e-text'); t.value=t.value.replace('[C]x','[G]Alices Fassung'); t.dispatchEvent(new Event('input'))")
     m.js("document.querySelector('#e-save').click()")
-    check("saved under the same name", wait("!document.querySelector('#play').hidden && location.hash.includes('Bobs%20Lied%20(alice)') && document.querySelector('#sheet').textContent.includes('Alices Fassung')"),
+    check("saved under the same name", wait("!document.querySelector('#play').hidden && location.hash.includes('-bobs-lied-alice') && document.querySelector('#sheet').textContent.includes('Alices Fassung')"),
           m.js("return location.hash"))
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/"})
     wait("[...document.querySelectorAll('#songs li.row2 .tt')].filter(e => e.textContent==='Bobs Lied').length === 2")

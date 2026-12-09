@@ -19,12 +19,12 @@ try:
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/"})
     wait("document.querySelectorAll('#songs a').length>0")
     st, r = api("POST", "api/songs", {"content": "{title: Notation}\n{key: B}\n[B]eins [Bb]zwei [Bm7]drei [F#/Bb]vier [H7]fünf\n"})
-    song = BASE + "/#/lied/" + urllib.parse.quote(r["file"])
+    song = BASE + "/#/song/" + urllib.parse.quote(r["file"])
     m.cmd("WebDriver:Navigate", {"url": song})
     wait("document.querySelector('#sheet .c')")
     check("default: international (an H in the file shows as B)", txt("#sheet .c") == ["B", "Bb", "Bm7", "F#/Bb", "B7"], txt("#sheet .c"))
     # switch to German in the settings (guest / no login: stored in this browser)
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/einstellungen"})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/settings"})
     check("setting offered", wait("document.querySelector('#set-notation') && document.querySelector('#set-notation').offsetParent"))
     check("hint: this browser", "diesem Browser" in m.js("return document.querySelector('#set-notation-hint').textContent"))
     m.js("const s=document.querySelector('#set-notation'); s.value='german'; s.dispatchEvent(new Event('change'))")
@@ -69,7 +69,7 @@ try:
     m.js("document.querySelector('#out .result h2 .ib.pri').click()")
     check("saved", wait("document.querySelector('#out .result a.ib')"))
     href = m.js("return document.querySelector('#out .result a.ib').getAttribute('href')")
-    st, saved = api("GET", "api/songs/" + href.rsplit("/", 1)[1])
+    st, saved = api("GET", "api/songs/" + href.rsplit("/", 1)[1].split("-")[0])
     check("file has international names", "[B]Hier [Bb]ist" in saved["content"], saved.get("content"))
     # an international sheet without B/H chords: no switch shown
     with open(path, "w") as f:

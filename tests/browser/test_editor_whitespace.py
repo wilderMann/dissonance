@@ -9,7 +9,7 @@ tag = f"{W}"
 b = Browser(capabilities={"unhandledPromptBehavior": "accept"})
 m, wait = b.m, b.wait
 try:
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/bearbeiten/" + urllib.request.quote("Die Testband - Grüße aus Wien.cho")})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/edit/" + urllib.request.quote("Die Testband - Grüße aus Wien.cho")})
     check("markers shown by default", wait("document.querySelectorAll('#e-back .sp').length>100"))
     stats = m.js("""const ta=document.querySelector('#e-text'), b=document.querySelector('#e-back');
       return { spaces: (ta.value.match(/ /g)||[]).length, sp: b.querySelectorAll('.sp').length,
@@ -31,7 +31,7 @@ try:
     m.js("document.querySelector('#e-ws').click()")
     check("toggle hides", m.js("return getComputedStyle(document.querySelector('#e-back')).display") == "none")
     m.cmd("WebDriver:Navigate", {"url": "about:blank"})
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/bearbeiten/" + urllib.request.quote("Die Testband - Grüße aus Wien.cho")})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/edit/" + urllib.request.quote("Die Testband - Grüße aus Wien.cho")})
     wait("document.querySelector('#e-text').value.length>100")
     check("hidden state remembered", m.js("return getComputedStyle(document.querySelector('#e-back')).display") == "none"
           and not m.js("return document.querySelector('#e-ws').classList.contains('on')"))

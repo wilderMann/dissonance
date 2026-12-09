@@ -23,21 +23,21 @@ try:
     check("guest song view: no edit/books/key-save", not vis("#to-edit") and not vis("#s-books")
           and m.js("return document.querySelector('#p-keep').hidden"))
     open(os.path.join(SHOTS, f"auth-guest-{W}.png"), "wb").write(base64.b64decode(m.cmd("WebDriver:TakeScreenshot", {})["value"]))
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/neu"})
-    check("guest: #/neu refused", wait("!document.querySelector('#v-list').hidden"))
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/new"})
+    check("guest: #/new refused", wait("!document.querySelector('#v-list').hidden"))
     # --- sign in as alice
     json.dump({"sub": "a-1", "preferred_username": "alice", "name": "Alice"}, open(WHO, "w"))
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/buecher"})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/songbooks"})
     wait("document.querySelector('#acct').textContent==='Anmelden'")
     m.js("window.confirm = () => true; setTimeout(() => document.querySelector('#acct').click(), 50)"); time.sleep(2)
-    check("signed in, back on #/buecher", wait("document.querySelector('#acct').textContent==='👤 Alice' && location.hash==='#/buecher'", 10),
+    check("signed in, back on #/songbooks", wait("document.querySelector('#acct').textContent==='👤 Alice' && location.hash==='#/songbooks'", 10),
           m.js("return [location.href, document.querySelector('#acct').textContent]"))
     check("user: Import/＋ visible, new book form", vis("#new-btn") and vis("#nb-name") and not vis("#gear"))
     # private song
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/neu"})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/new"})
     wait("!document.querySelector('#edit').hidden")
     m.js("const t=document.querySelector('#e-text'); t.value='{title: Mein Geheimnis}\\n{artist: Alice}\\n[G]psst\\n'; t.oninput(); document.querySelector('#e-vis').value='0'; document.querySelector('#e-save').click()")
-    check("private song saved", wait("location.hash.includes('Mein%20Geheimnis')"))
+    check("private song saved", wait("location.hash.includes('-alice-mein-geheimnis')"))
     check("user can edit own song", vis("#to-edit"))
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/"})
     check("list shows 🔒 tag", wait("[...document.querySelectorAll('#songs .tag')].some(t=>t.textContent.includes('privat'))"))
@@ -46,7 +46,7 @@ try:
     wait("!document.querySelector('#v-song').hidden && document.querySelector('#sheet .c')")
     check("song without owner: no edit button for a normal user", not vis("#to-edit") and vis("#s-more"))
     # book + visibility toggle
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/buecher"})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/songbooks"})
     m.js("document.querySelector('#nb-name').value='Alices Buch'; document.querySelector('#nb-go').click()")
     check("book created", wait("document.querySelector('#b-title').textContent==='Alices Buch' && document.querySelector('#b-vis').textContent.includes('öffentlich')"))
     m.js("document.querySelector('#b-vis').click()")
@@ -63,7 +63,7 @@ try:
     m.js("const s=document.querySelector('#set-theme'); s.value='dark'; s.onchange({target:s}); const f=document.querySelector('#set-fs'); f.value='30'; f.onchange({target:f});")
     check("settings applied", m.js("return document.documentElement.dataset.theme==='dark' && localStorage.getItem('lb.font')==='30'"))
     open(os.path.join(SHOTS, f"settings-{W}.png"), "wb").write(base64.b64decode(m.cmd("WebDriver:TakeScreenshot", {})["value"]))
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/benutzer"})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/server"})
     check("users page refused for normal user", wait("!document.querySelector('#v-list').hidden"))
     # --- sign out (via menu)
     m.js("document.querySelector('#acct').click()")
@@ -73,7 +73,7 @@ try:
     wait("document.querySelectorAll('#songs a').length>0")
     check("private song gone for guest", wait("![...document.querySelectorAll('#songs a')].some(a=>a.textContent.includes('Geheimnis'))"),
           m.js("return [...document.querySelectorAll('#songs .tt')].map(e=>e.textContent)"))
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/buecher"})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/songbooks"})
     check("private book gone for guest", wait("document.querySelector('#books .empty')"))
     # --- admin sees everything
     json.dump({"sub": "c-3", "preferred_username": "carol", "groups": ["admin"]}, open(WHO, "w"))

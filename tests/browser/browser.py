@@ -95,7 +95,9 @@ class Browser:
                 f.write(f"user_pref({json.dumps(k)}, {json.dumps(v)});\n")
         self.ff = subprocess.Popen(["firefox", "--headless", "--marionette", "--no-remote", "--profile", self.prof,
                                     *(["-remote-allow-system-access"] if zoom != 1.0 else []),
-                                    f"--window-size={width},{height}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                                    f"--window-size={width},{height}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                   # newer Firefox wants this as well for the chrome context (zoom)
+                                   env={**os.environ, **({"MOZ_REMOTE_ALLOW_SYSTEM_ACCESS": "1"} if zoom != 1.0 else {})})
         self.m = Marionette(self.port)
         self.m.cmd("WebDriver:NewSession", {"capabilities": capabilities or {}})
         self.m.cmd("WebDriver:SetWindowRect", {"width": width, "height": height})

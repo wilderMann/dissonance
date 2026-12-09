@@ -20,10 +20,10 @@ try:
         check("server is down", False)
     except OSError:
         check("server is down", True)
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/lied/" + urllib.parse.quote("Beispiel Chor - Abendlied.cho")})
-    check("song renders offline", wait("document.querySelectorAll('#sheet .c').length>20", 12))
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/"})
     check("list offline", wait("document.querySelectorAll('#songs a').length===2", 12))
+    m.js("[...document.querySelectorAll('#songs a')].find(a => a.textContent.includes('Abendlied')).click()")
+    check("song renders offline", wait("document.querySelectorAll('#sheet .c').length>20", 12))
 finally:
     b.close()
 finish()

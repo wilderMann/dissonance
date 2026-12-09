@@ -3,6 +3,15 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org/): a new major version means you may
 have to change something in your setup (see the notes of that release).
 
+## [Unreleased]
+
+- Addresses in English and with a number plus a readable name, without `.cho`: `#/song/42-artist-title`,
+  `#/songbook/4-name`, `#/edit/…`, `#/share/<token>`, `#/settings`, … A link keeps working when a song is renamed,
+  songs with the same title cannot be mixed up. Old links (`#/lied/…`, `#/buch/4`, `#/teilen/…`, bookmarks, share
+  links already sent) are forwarded to the new address.
+- API: songs can be fetched by id (`/api/songs/42`, also through share links); `/api/books/<id>/contents` and
+  `/api/books/<id>/songs` replace `/inhalt` and `/lied`, which keep working.
+
 ## [1.0.0] – 2026-11-08
 
 First public release.

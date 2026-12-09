@@ -412,14 +412,14 @@ body.fullsheet main { max-width:none; }
   <a class="brand" href="#/">🎸 <span>Dissonance</span></a>
   <nav>
     <a class="ib" href="#/" data-nav="list">Lieder</a>
-    <a class="ib" href="#/buecher" data-nav="books">Bücher</a>
+    <a class="ib" href="#/songbooks" data-nav="books">Bücher</a>
     <button class="ib needs-user" id="new-btn" data-nav="new" aria-haspopup="menu" aria-expanded="false" title="Neues Lied oder Import">＋</button>
     <button class="ib" id="gear" aria-haspopup="menu" aria-expanded="false" title="Einstellungen, Stimmgerät, Design" hidden>⚙</button>
     <a class="ib acct" id="acct" hidden></a>
   </nav>
 </header>
 <div class="menu" id="new-menu" role="menu" hidden>
-  <a href="#/neu" role="menuitem">✎ Neues Lied</a>
+  <a href="#/new" role="menuitem">✎ Neues Lied</a>
   <a href="#/import" role="menuitem">📥 Importieren</a>
 </div>
 <div class="menu" id="acct-menu" hidden></div>
@@ -445,7 +445,7 @@ body.fullsheet main { max-width:none; }
     <ul class="songs" id="songs"></ul>
     <nav class="az" id="az" hidden aria-label="Springen zu Buchstabe"></nav>
     <p class="hint" id="count"></p>
-    <p class="hint needs-user"><a href="#/geloescht">Gelöschte Lieder wiederherstellen</a></p>
+    <p class="hint needs-user"><a href="#/deleted">Gelöschte Lieder wiederherstellen</a></p>
     <p class="hint" id="install-hint" hidden>Als App installieren: im Browser-Menü (⋮) „App installieren“ bzw.
       „Zum Startbildschirm hinzufügen“ wählen (Safari: Teilen → „Zum Home-Bildschirm“).</p>
   </section>
@@ -461,7 +461,7 @@ body.fullsheet main { max-width:none; }
 
   <section id="v-book" hidden>
     <div class="play-head">
-      <a class="ib" href="#/buecher" title="Alle Liederbücher">←</a>
+      <a class="ib" href="#/songbooks" title="Alle Liederbücher">←</a>
       <h1 id="b-title"></h1>
     </div>
     <div class="row" style="margin:0 0 12px;align-items:center">
@@ -1546,7 +1546,7 @@ function openAcctMenu(e) {
     who.append(el("small", "", me.user.username + (me.user.admin ? " · Admin" : "")));
     m.append(who);
   }
-  m.append(item("a", "⚙ " + $t("Einstellungen"), { href: "#/einstellungen" }));
+  m.append(item("a", "⚙ " + $t("Einstellungen"), { href: "#/settings" }));
   if (me.user && me.user.admin) m.append(item("a", "🛠 " + $t("Servereinstellungen"), { href: "#/server" }));
   const tuner = item("button", "🎵 " + $t("Stimmgerät"));
   tuner.onclick = () => {
@@ -2080,46 +2080,74 @@ function show(v) {
   if (v !== "song") document.title = "Dissonance";
   if (v !== "print") pageStyle(false);
 }
+/* Routes before 1.1.0 had German names (#/lied/…, #/buch/4, #/teilen/…). Old bookmarks and share links are sent on
+   to the new address; works on the raw hash so that encoded file names stay as they are. */
+const OLD_ROUTES = [
+  [/^\/teilen\//, "/share/"], [/^\/buch\//, "/songbook/"], [/^\/buecher$/, "/songbooks"],
+  [/^(\/(?:share\/[^/]+|songbook\/[^/]+))\/druck$/, "$1/print"], [/^(\/(?:share\/[^/]+|songbook\/[^/]+))\/lied\//, "$1/song/"],
+  [/^\/lied\//, "/song/"], [/^\/bearbeiten\//, "/edit/"], [/^\/neu$/, "/new"], [/^\/verlauf\//, "/history/"],
+  [/^\/geloescht$/, "/deleted"], [/^\/einstellungen$/, "/settings"], [/^\/server\/benutzer\//, "/server/users/"],
+  [/^\/benutzer$/, "/server"]];
+function modernRoute(raw) {
+  let h = raw;
+  for (const [re, to] of OLD_ROUTES) h = h.replace(re, to);
+  return h === raw ? null : h;
+}
+/* Readable addresses: the number decides what opens, the name after it is only for people ("#/song/42-artist-title").
+   A song can be given by its file name as well (old links); the address is then corrected to id and name. */
+const slug = t => (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/\.cho$/, "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-+|-+$/g, "").slice(0, 60).replace(/-+$/, "");
+const seg = (id, name) => { const t = slug(name); return id + (t ? "-" + t : ""); };
+const songSeg = s => seg(s.id, s.file || [s.artist, s.title].filter(Boolean).join(" - "));
+const bookSeg = b => typeof b === "object" && b ? seg(b.id, b.name) : String(b);
+const songRef = x => (m => m ? m[1] : x)(x.match(/^(\d+)(?:-[^/]*)?$/));  // "42-name" → "42"; a file name stays
+const ID = "(\\d+)(?:-[^/]*)?";
 async function route() {
   stopScroll();
-  const h = decodeURIComponent(location.hash.slice(1) || "/");
+  const raw = location.hash.slice(1) || "/", modern = modernRoute(raw);
+  if (modern) { history.replaceState(null, "", "#" + modern); return route(); }
+  const h = decodeURIComponent(raw);
   let m;
-  /* share link of a songbook: #/teilen/<token>[/druck | /lied/<file>] – read-only, works without an account */
-  if ((m = h.match(/^\/teilen\/([\w-]{16,64})(?:\/(druck)|\/lied\/(.+))?$/))) {
+  /* share link of a songbook: #/share/<token>[/print | /song/<id>] – read-only, works without an account */
+  if ((m = h.match(/^\/share\/([\w-]{16,64})(?:\/(print)|\/song\/(.+))?$/))) {
     shareTok = m[1];
-    if (m[3]) return openSong(m[3], false, "shared");
+    if (m[3]) return openSong(songRef(m[3]), false, "shared");
     bookCtx = null; setPlaying(false);
     return m[2] ? showPrint(0) : showBook(0);
   }
   shareTok = null;
   if (me.auth && !me.user && me.guest_access === false) {  // this server shows nothing to guests (GUEST_ACCESS=off) …
-    const fires = me.campfire || [], fireBook = (m = h.match(/^\/buch\/(\d+)(\/|$)/)) && fires.some(f => f.id === +m[1]);
+    const fires = me.campfire || [], fireBook = (m = h.match(new RegExp("^/songbook/" + ID + "(/|$)"))) && fires.some(f => f.id === +m[1]);
     if (!fireBook) {  // … except songbooks in campfire mode
-      if (fires.length === 1 && h === "/") { location.replace("#/buch/" + fires[0].id); return; }
+      if (fires.length === 1 && h === "/") { location.replace(bookHash(fires[0])); return; }
       $("#login-go").href = "auth/login?r=" + encodeURIComponent("#" + h);
       drawFireLanding(fires);
       setPlaying(false); return show("login");
     }
   }
-  if ((m = h.match(/^\/buch\/(\d+)\/lied\/(.+)$/))) return openSong(m[2], false, +m[1]);
+  if ((m = h.match(new RegExp("^/songbook/" + ID + "/song/(.+)$")))) return openSong(songRef(m[2]), false, +m[1]);
   bookCtx = null;
-  if (h.startsWith("/lied/")) return openSong(h.slice(6), false);
-  if (h.startsWith("/bearbeiten/")) return openSong(h.slice(12), true);
+  if (h.startsWith("/song/")) return openSong(songRef(h.slice(6)), false);
+  if (h.startsWith("/edit/")) return openSong(songRef(h.slice(6)), true);
   setPlaying(false);
-  if ((h === "/neu" || h === "/import" || h === "/geloescht") && !loggedIn()) {
+  if ((h === "/new" || h === "/import" || h === "/deleted") && !loggedIn()) {
     toast($t("Dafür bitte zuerst anmelden")); show("list"); loadList(); return;
   }
-  if (h === "/neu") return newSong();
+  if (h === "/new") return newSong();
   if (h === "/import") { show("import"); fillImportBooks(); return; }
-  if (h === "/buecher") return showBooks();
-  if ((m = h.match(/^\/buch\/(\d+)\/druck$/))) return showPrint(+m[1]);
-  if ((m = h.match(/^\/buch\/(\d+)$/))) return showBook(+m[1]);
-  if ((m = h.match(/^\/verlauf\/(\d+)$/))) return showHistory(+m[1]);
-  if (h === "/geloescht") return showDeleted();
-  if (h === "/einstellungen") return showSettings();
-  if ((m = h.match(/^\/server\/benutzer\/(.+)$/))) { if (me.user && me.user.admin) return showUser(m[1]); toast($t("Nur für Admins")); }
-  if (h === "/server" || h === "/benutzer") { if (me.user && me.user.admin) return showUsers(); toast($t("Nur für Admins")); }
+  if (h === "/songbooks") return showBooks();
+  if ((m = h.match(new RegExp("^/songbook/" + ID + "/print$")))) return showPrint(+m[1]);
+  if ((m = h.match(new RegExp("^/songbook/" + ID + "$")))) return showBook(+m[1]);
+  if ((m = h.match(/^\/history\/(\d+)$/))) return showHistory(+m[1]);
+  if (h === "/deleted") return showDeleted();
+  if (h === "/settings") return showSettings();
+  if ((m = h.match(/^\/server\/users\/(.+)$/))) { if (me.user && me.user.admin) return showUser(m[1]); toast($t("Nur für Admins")); }
+  if (h === "/server") { if (me.user && me.user.admin) return showUsers(); toast($t("Nur für Admins")); }
   show("list"); loadList();
+}
+/* after loading: put id and current name into the address (old link, renamed song) without a new history entry */
+function canonical(hash) {
+  if (decodeURIComponent(location.hash) !== decodeURIComponent(hash)) history.replaceState(null, "", hash);
 }
 let ignoreHash = false;
 cpReady.then(ok => { if (ok && cur && !$("#v-song").hidden && !$("#play").hidden) drawSheet(); });
@@ -2130,11 +2158,11 @@ window.addEventListener("hashchange", () => {
 });
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 let shareTok = null;  // set while a songbook is open through its share link
-const bookHash = id => shareTok ? "#/teilen/" + shareTok : "#/buch/" + id;
+const bookHash = b => shareTok ? "#/share/" + shareTok : "#/songbook/" + bookSeg(b);  // b: songbook (or its id)
 const bookApi = id => shareTok ? "api/shared/" + shareTok : "api/books/" + id;
 const songApi = f => (shareTok ? "api/shared/" + shareTok + "/songs/" : "api/songs/") + encodeURIComponent(f);
-const songHref = (f, edit, book = bookCtx && bookCtx.id) =>
-  edit ? "#/bearbeiten/" + encodeURIComponent(f) : (book ? bookHash(book) + "/" : "#/") + "lied/" + encodeURIComponent(f);
+const songHref = (s, edit, book = bookCtx) =>  // s: a song with id (and file or title); book: songbook or its id
+  edit ? "#/edit/" + songSeg(s) : (book ? bookHash(book) + "/" : "#/") + "song/" + songSeg(s);
 const fmtDate = ms => new Date(ms).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
 const failed = msg => () => ({ ok: false, error: msg || $t("Keine Verbindung.") });
 
@@ -2232,7 +2260,7 @@ function drawList() {
         groups.push([sort === "owner" && !s.owner ? "–" : /[A-Z]/.test(L) ? L : "#", h]);
       }
     }
-    const a = el("a"); a.href = songHref(s.file);
+    const a = el("a"); a.href = songHref(s);
     a.append(el("span", "tt", s.title), el("span", "ar", s.artist), privTag(s), coTag(s), instTag(s),
       s.owner ? el("span", "own", "👤 " + s.owner) : document.createTextNode(""), el("span", "ky", showChord(s.key)));
     const li = el("li", "row2");
@@ -2259,7 +2287,7 @@ $("#sort").value = store.get("sort", "title");
 $("#sort").onchange = drawList;
 $("#offline-all").onclick = async () => {
   const b = $("#offline-all"); b.disabled = true; let n = 0;
-  for (const s of songs) { try { await fetch("api/songs/" + encodeURIComponent(s.file)); n++; b.textContent = n + " / " + songs.length; } catch {} }
+  for (const s of songs) { try { await fetch("api/songs/" + s.id); n++; b.textContent = n + " / " + songs.length; } catch {} }
   try { for (const x of await loadBooks()) await fetch("api/books/" + x.id); } catch {}
   b.disabled = false; b.textContent = $t("Offline speichern");
   toast($t("{n} Lieder auf diesem Gerät gespeichert", { n }));
@@ -2278,6 +2306,7 @@ async function openSong(file, edit, book) {
           editable: r.editable !== false, manage: r.manage !== false, collab: !!r.collab,
           public: r.public !== false, owner: r.owner || "", mine: !!r.mine, fav: !!r.fav, viaShare: !!r.via_share };
   steps = (baseTranspose(cur.content) || { n: 0 }).n;
+  canonical(songHref(cur, edit, bookCtx || book));
   setTitle(); setMode(edit);
 }
 function newSong() {
@@ -2300,13 +2329,13 @@ function setNav() {
   const list = bookCtx ? bookCtx.songs.filter(s => !s.deleted) : [];
   const i = cur ? list.findIndex(s => s.id === cur.id) : -1;
   const prev = i > 0 ? list[i - 1] : null, next = i >= 0 && i < list.length - 1 ? list[i + 1] : null;
-  $("#s-back").href = bookCtx ? bookHash(bookCtx.id) : "#/";
+  $("#s-back").href = bookCtx ? bookHash(bookCtx) : "#/";
   $("#s-back").title = bookCtx ? $t("Zurück zu „{name}“", { name: bookCtx.name }) : $t("Zurück zur Liste");
   for (const [a, s] of [[$("#s-prev"), prev], [$("#s-next"), next]]) {
-    a.hidden = !s; if (s) { a.href = songHref(s.file); a.title = s.title; }
+    a.hidden = !s; if (s) { a.href = songHref(s); a.title = s.title; }
   }
   const nb = $("#s-next-big"); nb.hidden = !next;
-  if (next) { nb.href = songHref(next.file); nb.textContent = $t("Nächstes Lied: {name}", { name: next.title }) + " ›"; }
+  if (next) { nb.href = songHref(next); nb.textContent = $t("Nächstes Lied: {name}", { name: next.title }) + " ›"; }
   return i >= 0 ? bookCtx.name + " · " + (i + 1) + "/" + list.length : "";
 }
 function setMode(edit) {
@@ -2322,7 +2351,7 @@ function setMode(edit) {
   if (cur) $("#e-vis").value = cur.public ? "1" : "0";
   $("#e-msg").textContent = "";
   // in the editor the back arrow leads to the song itself (not to the list/songbook); a new song: back to the list
-  if (edit && cur && !cur.isNew) { $("#s-back").href = songHref(cur.file); $("#s-back").title = $t("Zurück zum Lied"); }
+  if (edit && cur && !cur.isNew) { $("#s-back").href = songHref(cur); $("#s-back").title = $t("Zurück zum Lied"); }
   else setNav();
   setPlaying(!edit);
   if (edit) {
@@ -2338,12 +2367,12 @@ $("#s-copy").onclick = async () => {
   const r = await api("POST", "api/copy", { file: cur.file }).catch(failed());
   if (!r.ok) { toast(r.error); return; }
   toast($t("Deine eigene Version – jetzt bearbeiten. Das Original bleibt unverändert."), 3500);
-  location.hash = songHref(r.file, true);
+  location.hash = songHref(r, true);
 };
-$("#to-edit").onclick = () => { history.replaceState(null, "", songHref(cur.file, true)); stopScroll(); setMode(true); };
+$("#to-edit").onclick = () => { history.replaceState(null, "", songHref(cur, true)); stopScroll(); setMode(true); };
 function backToPlay() {
   if (dirty && !confirm($t("Ungespeicherte Änderungen verwerfen?"))) return;
-  dirty = false; history.replaceState(null, "", songHref(cur.file)); setMode(false);
+  dirty = false; history.replaceState(null, "", songHref(cur)); setMode(false);
 }
 $("#e-cancel").onclick = () => { if (cur.isNew) { location.hash = "#/"; return; } backToPlay(); };
 $("#e-text").oninput = () => { dirty = true; $("#e-inst").value = instOfText($("#e-text").value); render($("#e-text").value, $("#e-preview"), { head: true }); };
@@ -2480,11 +2509,11 @@ async function saveSong(content, overwrite = false, extra = {}) {
 }
 $("#e-save").onclick = async () => {
   if (await saveSong($("#e-text").value, false, { public: $("#e-vis").value === "1" })) {
-    dirty = false; history.replaceState(null, "", songHref(cur.file)); setTitle(); setMode(false); toast($t("Gespeichert"));
+    dirty = false; history.replaceState(null, "", songHref(cur)); setTitle(); setMode(false); toast($t("Gespeichert"));
     if (bookCtx) api("GET", "api/books/" + bookCtx.id).then(b => { if (b.ok) { bookCtx = b; setTitle(); } }).catch(() => {});
   }
 };
-$("#e-history").onclick = () => { location.hash = "#/verlauf/" + cur.id; };
+$("#e-history").onclick = () => { location.hash = "#/history/" + cur.id; };
 $("#e-delete").onclick = async () => {
   if (!confirm($t("„{name}“ löschen?\n(Lässt sich unter „Gelöschte Lieder“ wiederherstellen.)", { name: cur.file }))) return;
   const r = await api("DELETE", "api/songs/" + encodeURIComponent(cur.file)).catch(failed());
@@ -2664,7 +2693,7 @@ async function showBooks() {
   show("books"); await loadBooks();
   const ul = $("#books"); ul.replaceChildren();
   for (const b of bookList) {
-    const a = el("a"); a.href = "#/buch/" + b.id;
+    const a = el("a"); a.href = bookHash(b);
     a.append(el("span", "tt", b.name), el("span", "ar", plural(b.count, "{n} Lied", "{n} Lieder")), privTag(b), coTag(b),
       b.shared && me.auth ? el("span", "tag", "🔗 " + $t("geteilt")) : document.createTextNode(""),
       b.campfire_until ? Object.assign(el("span", "tag"), { title: $t("Lagerfeuer bis {date}", { date: fireUntil(b.campfire_until) }) }) : document.createTextNode(""));
@@ -2676,7 +2705,7 @@ async function showBooks() {
 $("#nb-go").onclick = async () => {
   const name = $("#nb-name").value.trim(); if (!name) return;
   const r = await api("POST", "api/books", { name }).catch(failed());
-  if (r.ok) { $("#nb-name").value = ""; location.hash = "#/buch/" + r.id; } else toast(r.error);
+  if (r.ok) { $("#nb-name").value = ""; location.hash = bookHash({ id: r.id, name }); } else toast(r.error);
 };
 $("#nb-name").onkeydown = e => { if (e.key === "Enter") $("#nb-go").onclick(); };
 
@@ -2685,6 +2714,7 @@ async function showBook(id) {
   const [r] = await Promise.all([api("GET", bookApi(id)).catch(failed()), loadSongs()]);
   book = r.ok ? r : null;
   if (!book) { $("#b-title").textContent = r.error; $("#b-songs").replaceChildren(); $("#b-add").replaceChildren(); $("#b-share").hidden = true; return; }
+  canonical(bookHash(book));
   drawBook();
 }
 function drawBook() {
@@ -2696,10 +2726,10 @@ function drawBook() {
   $("#b-share").classList.toggle("on", !!book.share);
   const live = book.songs.filter(s => !s.deleted);
   $("#b-play").hidden = $("#b-random").hidden = !live.length;
-  if (live.length) $("#b-play").href = songHref(live[0].file, false, book.id);
+  if (live.length) $("#b-play").href = songHref(live[0], false, book);
   drawFireBadge(); $("#b-menu").hidden = true;
   $("#b-fire-badge").classList.toggle("fire-btn", !!book.manage);
-  $("#b-print").href = bookHash(book.id) + "/druck";
+  $("#b-print").href = bookHash(book) + "/print";
   $("#b-cho").href = bookApi(book.id) + "/export.cho";
   $("#b-zip").href = bookApi(book.id) + "/export.zip";
   const ul = $("#b-songs"); ul.replaceChildren();
@@ -2709,8 +2739,8 @@ function drawBook() {
   book.songs.forEach((s, i) => {
     const li = el("li", "row2" + (s.deleted ? " gone" : "")), a = el("a");
     li.dataset.i = i;
-    if (s.deleted) { a.href = "#/verlauf/" + s.id; a.title = $t("Gelöscht – im Verlauf wiederherstellen"); }
-    else a.href = songHref(s.file, false, book.id);
+    if (s.deleted) { a.href = "#/history/" + s.id; a.title = $t("Gelöscht – im Verlauf wiederherstellen"); }
+    else a.href = songHref(s, false, book);
     a.append(el("span", "num", s.deleted ? "–" : String(++n)), el("span", "tt", s.title), el("span", "ar", s.artist), privTag(s), coTag(s), instTag(s),
       s.owner ? el("span", "own", "👤 " + s.owner) : document.createTextNode(""), el("span", "ky", showChord(s.key)));
     if (ordering) {
@@ -2718,7 +2748,7 @@ function drawBook() {
       grip.type = "button"; grip.title = $t("Ziehen zum Verschieben (oder Pfeiltasten)");
       grip.setAttribute("aria-label", $t("{name} verschieben", { name: s.title }));
       rm.title = $t("aus dem Buch nehmen (das Lied bleibt erhalten)");
-      rm.onclick = () => bookOp(api("POST", "api/books/" + book.id + "/lied", { song: s.id, add: false }));
+      rm.onclick = () => bookOp(api("POST", "api/books/" + book.id + "/songs", { song: s.id, add: false }));
       grip.onkeydown = e => {
         const d = e.key === "ArrowUp" ? -1 : e.key === "ArrowDown" ? 1 : 0;
         if (!d || i + d < 0 || i + d >= book.songs.length) return;
@@ -2812,7 +2842,7 @@ function drawAdd() {
   for (const s of list.slice(0, 60)) {
     const b = el("button", "pick"); b.title = $t("Zum Buch hinzufügen");
     b.append(el("span", "tt", s.title), el("span", "ar", s.artist), privTag(s), el("span", "plus", "＋"));
-    b.onclick = () => bookOp(api("POST", "api/books/" + book.id + "/lied", { song: s.id, add: true }));
+    b.onclick = () => bookOp(api("POST", "api/books/" + book.id + "/songs", { song: s.id, add: true }));
     const li = el("li"); li.append(b); ul.append(li);
   }
   if (!list.length) ul.append(el("li", "empty", songs.length ? $t("Keine weiteren Lieder.") : $t("Noch keine Lieder vorhanden.")));
@@ -2832,7 +2862,7 @@ $("#b-rename").onclick = () => {
 $("#b-delete").onclick = async () => {
   if (!confirm($t("Liederbuch „{name}“ löschen?\n\nDie Lieder selbst bleiben erhalten.", { name: book.name }))) return;
   const r = await api("DELETE", "api/books/" + book.id).catch(failed());
-  if (r.ok) { toast($t("Liederbuch gelöscht")); location.hash = "#/buecher"; } else toast(r.error);
+  if (r.ok) { toast($t("Liederbuch gelöscht")); location.hash = "#/songbooks"; } else toast(r.error);
 };
 
 /* campfire mode: the songbook is open to everybody for a few days – plain at the app address, no login, no link */
@@ -2856,7 +2886,7 @@ function drawFireLanding(fires) {
   $("#login-fires").hidden = !fires.length; $("#login-plea").hidden = !!fires.length;
   $("#login-fire-list").replaceChildren(...fires.map(f => {
     const li = el("li"), a = el("a"), t = el("span", "", f.name);
-    a.href = "#/buch/" + f.id; t.append(el("small", "", $t("offen bis {date}", { date: fireUntil(f.until) })));
+    a.href = bookHash(f); t.append(el("small", "", $t("offen bis {date}", { date: fireUntil(f.until) })));
     a.append(fireIcon(), t); li.append(a); return li;
   }));
 }
@@ -2891,7 +2921,7 @@ $("#ex-close").onclick = () => $("#dlg-export").close();
 document.querySelectorAll("#dlg-export a").forEach(a => a.addEventListener("click", () => $("#dlg-export").close()));
 $("#b-random").onclick = () => {
   const live = book ? book.songs.filter(x => !x.deleted) : [];
-  if (live.length) location.hash = songHref(live[Math.floor(Math.random() * live.length)].file, false, book.id);
+  if (live.length) location.hash = songHref(live[Math.floor(Math.random() * live.length)], false, book);
 };
 
 /* adding songs to a songbook: behind "＋ Lieder hinzufügen" (so nobody adds songs by accident) */
@@ -2921,7 +2951,7 @@ addEventListener("keydown", e => { if (e.key === "Escape") closeMenus(); });
 addEventListener("hashchange", closeMenus);
 
 /* share: a secret link opens the book read-only for anyone who has it (also private books, see app.py) */
-const shareUrl = tok => location.origin + location.pathname + "#/teilen/" + tok;
+const shareUrl = tok => location.origin + location.pathname + "#/share/" + tok;
 async function setShare(req) {
   const r = await api("POST", "api/books/" + book.id + "/share", req).catch(failed());
   if (!r.ok) { toast(r.error); return false; }
@@ -2949,7 +2979,7 @@ function drawShare() {
     fillDays($("#sh-days"), book.share_expires == null ? 0 : SHARE_DAYS.includes(left) ? left : book.share_days ?? 30);
     drawExpiry();
   }
-  const own = !!book.manage, link = own ? shareUrl(book.share) : shareTok ? shareUrl(shareTok) : location.origin + location.pathname + "#/buch/" + book.id;
+  const own = !!book.manage, link = own ? shareUrl(book.share) : shareTok ? shareUrl(shareTok) : location.origin + location.pathname + "#/songbook/" + bookSeg(book);
   $("#sh-link").value = link;
   $("#sh-text").textContent = own
     ? $t("Wer diesen Link hat, kann das Liederbuch ansehen, spielen, drucken und herunterladen – ohne Konto, auch wenn es privat ist. Ändern kann es nur, wer es auch jetzt schon darf. Private Lieder anderer Personen bleiben verborgen.")
@@ -2990,7 +3020,7 @@ function drawDlg() {
     const lab = el("label", "check"), cb = el("input");
     cb.type = "checkbox"; cb.checked = cur.books.includes(b.id);
     cb.onchange = async () => {
-      const r = await api("POST", "api/books/" + b.id + "/lied", { song: cur.id, add: cb.checked }).catch(failed());
+      const r = await api("POST", "api/books/" + b.id + "/songs", { song: cur.id, add: cb.checked }).catch(failed());
       if (!r.ok) { cb.checked = !cb.checked; toast(r.error); return; }
       cur.books = cb.checked ? [...cur.books, b.id] : cur.books.filter(x => x !== b.id);
     };
@@ -3002,7 +3032,7 @@ $("#dlg-new-go").onclick = async () => {
   const name = $("#dlg-new").value.trim(); if (!name) return;
   const r = await api("POST", "api/books", { name }).catch(failed());
   if (!r.ok) return toast(r.error);
-  await api("POST", "api/books/" + r.id + "/lied", { song: cur.id, add: true }).catch(failed());
+  await api("POST", "api/books/" + r.id + "/songs", { song: cur.id, add: true }).catch(failed());
   cur.books.push(r.id); $("#dlg-new").value = "";
   await loadBooks(); drawDlg();
 };
@@ -3030,7 +3060,7 @@ function pageStyle(on) {
 async function showPrint(id) {
   show("print"); $("#pr-back").href = bookHash(id);
   $("#pbook").replaceChildren(el("p", "hint", $t("Lade …")));
-  const [r] = await Promise.all([api("GET", bookApi(id) + "/inhalt").catch(failed()), cpReady]);
+  const [r] = await Promise.all([api("GET", bookApi(id) + "/contents").catch(failed()), cpReady]);
   printBook = r.ok ? r : null;
   if (!r.ok) { $("#pbook").replaceChildren(el("p", "err", r.error)); return; }
   drawPrint();
@@ -3243,7 +3273,7 @@ async function showUsers() {
   if (!r.ok) { ul.append(el("li", "empty", r.error)); return; }
   for (const u of r.users) {
     const li = el("li", "row2"), info = el("a");
-    info.href = "#/server/benutzer/" + encodeURIComponent(u.sub); info.title = $t("Lieder, Liederbücher und Aktivität ansehen");
+    info.href = "#/server/users/" + encodeURIComponent(u.sub); info.title = $t("Lieder, Liederbücher und Aktivität ansehen");
     const stats = plural(u.songs, "{n} Lied", "{n} Lieder") + (u.private ? " (" + $t("{n} privat", { n: u.private }) + ")" : "") + " · "
       + plural(u.books, "{n} Buch", "{n} Bücher") + (u.last_login ? " · " + $t("zuletzt {date}", { date: fmtDate(u.last_login) }) : "");
     info.append(el("span", "tt", u.name), el("span", "ar", u.username + " · " + stats));
@@ -3277,20 +3307,20 @@ async function showUser(sub) {
   $("#ud-books-h").textContent = $t("Liederbücher") + " (" + r.books.length + ")";
   const empty = t => el("li", "empty", t);
   $("#ud-songs").replaceChildren(...(r.songs.length ? r.songs.map(s => {
-    const li = el("li", "row2"), a = el("a"); a.href = songHref(s.file);
+    const li = el("li", "row2"), a = el("a"); a.href = songHref(s);
     a.append(el("span", "tt", s.title), el("span", "ar", s.artist), privTag(s), el("span", "ky", showChord(s.key)));
     li.append(a); return li;
   }) : [empty($t("Keine Lieder"))]));
   $("#ud-books").replaceChildren(...(r.books.length ? r.books.map(b => {
-    const li = el("li", "row2"), a = el("a"); a.href = "#/buch/" + b.id;
+    const li = el("li", "row2"), a = el("a"); a.href = bookHash(b);
     a.append(el("span", "tt", b.name), el("span", "ar", plural(b.songs, "{n} Lied", "{n} Lieder")), privTag(b));
     li.append(a); return li;
   }) : [empty($t("Keine Liederbücher"))]));
   $("#ud-acts").replaceChildren(...(r.activity.length ? r.activity.map(x => {
     const li = el("li", "row2 act"), what = ACTIVITY.includes(x.action) ? $t(x.action) : actionName(x.action);
     const t = el("a");  // without href when there is nothing to open (deleted songbook, login)
-    if (x.kind === "song" && x.file) t.href = songHref(x.file);
-    else if (x.kind === "book" && x.id) t.href = "#/buch/" + x.id;
+    if (x.kind === "song" && x.file) t.href = songHref(x);
+    else if (x.kind === "book" && x.id) t.href = bookHash(x.id);
     t.append(el("span", "tt", what), el("span", "when", fmtDate(x.at)));
     if (x.detail) t.insertBefore(el("span", "ar", (x.kind === "book" ? "📚 " : x.kind === "song" ? "♪ " : "") + x.detail), t.lastChild);
     li.append(t); return li;
@@ -3504,7 +3534,7 @@ async function showHistory(id) {
   const vs = r.versions, title = directive(vs[0].content, "title|t") || vs[0].file.replace(/\.cho$/, "");
   $("#h-title").replaceChildren(document.createTextNode($t("Verlauf: {name}", { name: title })),
     el("small", "", (r.file ? "" : $t("gelöscht") + " · ") + plural(vs.length, "{n} Version", "{n} Versionen")));
-  $("#h-back").href = r.file ? songHref(r.file) : "#/geloescht";
+  $("#h-back").href = r.file ? songHref(r) : "#/deleted";
   vs.forEach((v, i) => {
     const prev = vs[i + 1], li = el("li"), hd = el("button", "pick"), body = el("div", "vbody");
     const renamed = prev && prev.file !== v.file ? " → " + v.file.replace(/\.cho$/, "") : "";
@@ -3536,7 +3566,7 @@ function drawVersion(body, r, i) {
 }
 async function restoreVersion(id, overwrite = false) {
   const r = await api("POST", "api/restore", { version: id, overwrite }).catch(failed());
-  if (r.ok) { toast($t("Wiederhergestellt")); location.hash = songHref(r.file); return; }
+  if (r.ok) { toast($t("Wiederhergestellt")); location.hash = songHref(r); return; }
   if (r.status === 409 && confirm(r.error + "\n\n" + $t("Das andere Lied überschreiben? (Es bleibt in seinem Verlauf erhalten.)"))) return restoreVersion(id, true);
   if (r.status !== 409) toast(r.error, 3500);
 }
@@ -3547,7 +3577,7 @@ async function showDeleted() {
   if (!r.ok) { ul.append(el("li", "empty", r.error)); return; }
   for (const s of r.songs) {
     const li = el("li", "row2"), a = el("a"), acts = el("span", "acts"), b = el("button", "ib", $t("Wiederherstellen"));
-    a.href = "#/verlauf/" + s.id; a.title = $t("Verlauf ansehen");
+    a.href = "#/history/" + s.id; a.title = $t("Verlauf ansehen");
     a.append(el("span", "tt", s.title), el("span", "ar", s.artist), el("span", "ky hide-s", fmtDate(s.deleted)));
     b.onclick = () => restoreVersion(s.version);
     acts.append(b); li.append(a, acts); ul.append(li);
@@ -3640,10 +3670,10 @@ function showResult(r) {
     if (x.ok) {
       const bid = $("#imp-book").value;
       if (bid && bid !== "new") {
-        const b = await api("POST", "api/books/" + bid + "/lied", { song: x.id, add: true }).catch(failed());
+        const b = await api("POST", "api/books/" + bid + "/songs", { song: x.id, add: true }).catch(failed());
         if (!b.ok) toast($t("Gespeichert, aber nicht ins Liederbuch aufgenommen: {err}", { err: b.error }), 3500);
       }
-      r.saved = x.file; save.replaceWith(Object.assign(el("a", "ib", $t("Öffnen") + " ▶"), { href: songHref(x.file) })); return true;
+      r.saved = x.file; save.replaceWith(Object.assign(el("a", "ib", $t("Öffnen") + " ▶"), { href: songHref(x) })); return true;
     }
     if (x.status === 409 && x.conflict === "exists") {
       const old = await api("GET", songApi(x.file)).catch(failed());

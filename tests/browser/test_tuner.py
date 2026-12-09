@@ -43,7 +43,7 @@ try:
     m.js("document.querySelector('#tu-close').click()")
     check("closing stops the microphone", wait("!document.querySelector('#dlg-tuner').open && document.querySelector('#dlg-tuner').dataset.mic==='off'"))
     # from a song: the ⚙ menu opens the tuner for the song's instrument
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/lied/Beispiel%20Chor%20-%20Abendlied.cho"})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/song/Beispiel%20Chor%20-%20Abendlied.cho"})
     wait("document.querySelector('#sheet .c')")
     m.js("document.querySelector('#p-more').click(); document.querySelector('#p-inst').click(); document.querySelector('#p-inst').click()")
     inst = m.js("return document.querySelector('#p-inst').textContent")

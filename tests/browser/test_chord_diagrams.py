@@ -74,7 +74,7 @@ try:
     # --- UI: song with a {define}
     req = urllib.request.Request(BASE + "/api/songs", json.dumps({"content": "{title: Griffe}\n{artist: Test}\n{define: Am base-fret 5 frets x 1 3 3 2 1}\n\n[C]Eins [Am]zwei [F]drei [G7]vier\n[Dm]fünf [E7]sechs\n", "overwrite": True}).encode(), {"Content-Type": "application/json"})
     f = json.loads(urllib.request.urlopen(req).read())["file"]
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/lied/" + urllib.request.quote(f)})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/song/" + urllib.request.quote(f)})
     wait("document.querySelectorAll('#sheet .c').length>3")
     check("default: no diagrams", m.js("return document.querySelectorAll('#sheet .dg').length") == 0)
     m.js("document.querySelector('#p-more').click(); document.querySelector('#p-diag').click()")
@@ -93,7 +93,7 @@ try:
     check("transposed diagrams follow (D first)", m.js("return document.querySelector('#sheet .dg').getAttribute('aria-label')") == "D")
     m.js("document.querySelector('#p-tr-down').click(); document.querySelector('#p-tr-down').click()")
     m.cmd("WebDriver:Navigate", {"url": "about:blank"})
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/lied/" + urllib.request.quote(f)})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/song/" + urllib.request.quote(f)})
     wait("document.querySelectorAll('#sheet .dg').length>3")
     check("setting remembered after reload (right, ukulele)", m.js("return !!document.querySelector(arguments[0]) && document.querySelectorAll('#sheet .dg')[0].querySelectorAll('line').length===9 && document.querySelector('#p-diag').textContent==='Griffe rechts'", "#sheet .diag.d-side" if side else "#sheet .diag.d-top"))
     open(os.path.join(SHOTS, f"diag-uke-{W}.png"), "wb").write(base64.b64decode(m.cmd("WebDriver:TakeScreenshot", {"full": False})["value"]))

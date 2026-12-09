@@ -18,7 +18,7 @@ try:
     m.js("const q=document.querySelector('#q'); q.value=''; q.oninput();")
 
     # --- play mode + autoscroll
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/lied/" + urllib.parse.quote("Die Testband - Grüße aus Wien.cho")})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/song/" + urllib.parse.quote("Die Testband - Grüße aus Wien.cho")})
     check("song renders", wait("document.querySelectorAll('#sheet .c').length>50"))
     check("control bar visible", m.js("return !document.querySelector('#bar').hidden"))
     first = m.js("return document.querySelector('#sheet .c').textContent")
@@ -56,14 +56,14 @@ try:
     m.js("document.querySelector('#p-keep').click()")
     check("key saved to file", wait("document.querySelector('#toast').textContent.includes('Tonart -1 gespeichert')"),
           m.js("return document.querySelector('#toast').textContent"))
-    tempos = m.js_async("const done=arguments[arguments.length-1]; fetch('api/songs/' + location.hash.split('/').pop(), {cache:'no-store'}).then(r=>r.json()).then(j=>done(j.tempos))")
+    tempos = m.js_async("const done=arguments[arguments.length-1]; fetch('api/songs/' + parseInt(location.hash.split('/').pop()), {cache:'no-store'}).then(r=>r.json()).then(j=>done(j.tempos))")
     check("tempo auto-saved for PC in the database", tempos == {"pc": 20}, tempos)
     check("device shown in bar", "PC" in m.js("return document.querySelector('#p-speed-v').textContent"))
 
     # --- edit mode: change, save, reopen
     m.js("document.querySelector('#to-edit').click()")
     check("editor shown", m.js("return !document.querySelector('#edit').hidden && document.querySelector('#bar').hidden"))
-    check("editor: back arrow leads to the song", m.js("return document.querySelector('#s-back').getAttribute('href')").startswith("#/lied/"),
+    check("editor: back arrow leads to the song", m.js("return document.querySelector('#s-back').getAttribute('href')").startswith("#/song/"),
           m.js("return document.querySelector('#s-back').getAttribute('href')"))
     txt = m.js("return document.querySelector('#e-text').value")
     check("file has {transpose} (ChordPro), no x_transpose/x_autoscroll", "{transpose: -1}" in txt and "x_transpose" not in txt
@@ -74,7 +74,7 @@ try:
     m.js("const t=document.querySelector('#e-text'); t.value=t.value.replace('{title: Grüße aus Wien}','{title: Grüße aus Wien (Test)}'); t.oninput();")
     check("preview live", "Grüße" in m.js("return document.querySelector('#e-preview').textContent"))
     m.js("document.querySelector('#e-save').click()")
-    check("saved + renamed", wait("location.hash.includes('Wien%20(Test)')"), m.js("return location.hash"))
+    check("saved + renamed", wait("/^#\\/song\\/\\d+-die-testband-gruße-aus-wien-test$/.test(decodeURIComponent(location.hash))"), m.js("return location.hash"))
     check("back in play mode", m.js("return !document.querySelector('#play').hidden"))
     check("reopen uses saved tempo", m.js("return document.querySelector('#p-speed').value") == "20")
     m.js("document.querySelector('#p-more').click(); document.querySelector('#p-diag').click()")
@@ -87,11 +87,11 @@ try:
           m.js("return [...document.querySelectorAll('#songs .tag')].map(t=>t.textContent)"))
 
     # --- new song
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/neu"})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/new"})
     wait("!document.querySelector('#edit').hidden")
     m.js("const t=document.querySelector('#e-text'); t.value='{title: Testlied}\\n{artist: Lagerfeuer}\\n\\n[G]Hallo [D]Welt\\n'; t.oninput();")
     m.js("document.querySelector('#e-save').click()")
-    check("new song saved", wait("location.hash.includes('Lagerfeuer%20-%20Testlied')"), m.js("return location.hash"))
+    check("new song saved", wait("/^#\/song\/\d+-lagerfeuer-testlied$/.test(location.hash)"), m.js("return location.hash"))
 
     # --- theme toggle (⚙ menu, the entry stays open and cycles)
     check("no login: ⚙ menu instead of 👤", m.js("return !document.querySelector('#gear').hidden && document.querySelector('#acct').hidden"))

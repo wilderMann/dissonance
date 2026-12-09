@@ -7,7 +7,7 @@ b = Browser(capabilities={"unhandledPromptBehavior": "accept"})
 m, wait = b.m, b.wait
 LAST = "[...document.querySelectorAll('#sheet .ln')].pop().getBoundingClientRect().bottom"
 try:
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/lied/" + urllib.parse.quote("Die Testband - Grüße aus Wien.cho")})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/song/" + urllib.parse.quote("Die Testband - Grüße aus Wien.cho")})
     wait("document.querySelectorAll('#sheet .c').length>50")
     m.js("document.querySelector('#p-more').click()")
     check("extra controls open", m.js("return !document.querySelector('#p-extra').hidden"))

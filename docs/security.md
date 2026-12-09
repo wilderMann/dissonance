@@ -6,6 +6,9 @@
   authentication in front of it.
 - With login: sessions are random tokens in an HttpOnly, Secure, SameSite=Lax cookie, stored hashed; requests that
   change data are refused from foreign origins; private songs of others are invisible (404).
+- Songs and songbooks have numbers in their addresses (`#/song/42-…`, `#/songbook/4-…`). Guessing numbers gets you
+  nowhere: every request is checked on the server, and a private song or songbook of someone else answers exactly like
+  one that does not exist. Only share links, which bypass these checks, use secret random tokens.
 - Share links are random 144-bit tokens; anyone who has one can read that songbook (and the owner's songs in it), so
   treat them like a password and use "New link" / "Stop sharing" when one got too far. They expire after the chosen
   lifetime (default 30 days, set by admins).

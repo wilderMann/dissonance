@@ -21,7 +21,7 @@ try:
     check("filter: only favorites", wait("document.querySelectorAll('#songs li.row2').length===1")
           and "Abendlied" in m.js("return document.querySelector('#songs').textContent"))
     m.js("document.querySelector('#favonly').click()")
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/lied/" + urllib.parse.quote("Beispiel Chor - Abendlied.cho")})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/song/" + urllib.parse.quote("Beispiel Chor - Abendlied.cho")})
     check("song view shows ♥", wait("document.querySelector('#s-fav').textContent==='♥'"))
     m.js("document.querySelector('#s-fav').click()")
     check("unlike in the song view", wait("document.querySelector('#s-fav').textContent==='♡'"))

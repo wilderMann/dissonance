@@ -54,7 +54,7 @@ try:
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/"})
     check("sorttitle puts it first", wait("document.querySelector('#songs a .tt') && document.querySelector('#songs a .tt').textContent==='Kompatibel'"),
           txt("#songs a .tt")[:3])
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/lied/" + urllib.parse.quote(r["file"])})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/song/" + urllib.parse.quote(r["file"])})
     wait("document.querySelector('#sheet .c')")
     check("song transposition from {transpose: 2}", m.js("return document.querySelector('#p-tr-v').textContent").startswith("+2"),
           m.js("return document.querySelector('#p-tr-v').textContent"))
@@ -99,14 +99,14 @@ try:
           and "x_transpose" not in content, [l for l in content.splitlines() if "transpose" in l])
     # an old song with x_transpose is read too, and saving converts it
     st, old = api("POST", "api/songs", {"content": "{title: Alt}\n{x_transpose: -2}\n[D]alt\n"})
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/lied/" + urllib.parse.quote(old["file"])})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/song/" + urllib.parse.quote(old["file"])})
     check("x_transpose still works", wait("document.querySelector('#sheet .c') && document.querySelector('#sheet .c').textContent==='C'"))
     m.js("document.querySelector('#p-keep').click()")
     wait("document.querySelector('#toast').textContent.includes('gespeichert')")
     content = api("GET", "api/songs/" + urllib.parse.quote(old["file"]))[1]["content"]
     check("…and becomes {transpose: -2}", "{transpose: -2}" in content and "x_transpose" not in content, content)
     # editor: ♯ transposes grid chords in the text as well
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/bearbeiten/" + urllib.parse.quote(r["file"])})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/edit/" + urllib.parse.quote(r["file"])})
     wait("!document.querySelector('#edit').hidden")
     m.js("document.querySelector('#e-tr-up').click()")
     t = m.js("return document.querySelector('#e-text').value")

@@ -73,7 +73,7 @@ try:
     check("search: no index", wait("document.querySelector('#az').hidden"))
     m.js("const q=document.querySelector('#q'); q.value=''; q.dispatchEvent(new Event('input'))")
     check("index back after clearing the search", wait("!document.querySelector('#az').hidden"))
-    m.js("location.hash = '#/buecher'")
+    m.js("location.hash = '#/songbooks'")
     check("index hidden outside the song list", wait("document.querySelector('#az').hidden"))
 finally:
     b.close()

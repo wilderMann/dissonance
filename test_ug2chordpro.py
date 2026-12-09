@@ -481,8 +481,8 @@ class Server(unittest.TestCase):
         self.assertEqual(st, 200)
         st, r2 = self.call("PUT", f"/api/books/{bid}", {"name": "x", "base_updated": b["updated"]})
         self.assertEqual((st, r2["conflict"]), (409, "changed"))
-        self.call("POST", f"/api/books/{bid}/lied", {"song": ids[1], "add": True})
-        st, b = self.call("GET", f"/api/books/{bid}/inhalt")
+        self.call("POST", f"/api/books/{bid}/songs", {"song": ids[1], "add": True})
+        st, b = self.call("GET", f"/api/books/{bid}/contents")
         self.assertEqual([s["title"] for s in b["songs"]], ["Gamma", "Alpha", "Beta"])
         self.assertIn("[G]Gamma", b["songs"][0]["content"])
         st, s = self.call("GET", "/api/songs/" + urllib.parse.quote("Buch - Beta.cho"))
@@ -670,8 +670,8 @@ class Users(unittest.TestCase):
         opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar))
         if who:
             self.kc.next = who
-            with opener.open(self.base + "/auth/login?r=" + urllib.parse.quote("#/buecher")) as r:
-                self.assertTrue(r.url.endswith("/#/buecher"), r.url)
+            with opener.open(self.base + "/auth/login?r=" + urllib.parse.quote("#/songbooks")) as r:
+                self.assertTrue(r.url.endswith("/#/songbooks"), r.url)
         return opener
 
     def call(self, opener, method, path, obj=None, headers=None):
@@ -690,7 +690,7 @@ class Users(unittest.TestCase):
         admin = self.client({"sub": "c-3", "preferred_username": "carol", "name": "Carol", "groups": ["/admin"]})
         st, song = self.call(dave, "POST", "/api/songs", {"content": "{title: Daves Lied}\n[C]x\n"})
         st, book = self.call(dave, "POST", "/api/books", {"name": "Daves Buch"})
-        self.call(dave, "POST", f"/api/books/{book['id']}/lied", {"song": song["id"], "add": True})
+        self.call(dave, "POST", f"/api/books/{book['id']}/songs", {"song": song["id"], "add": True})
         self.call(dave, "PUT", f"/api/books/{book['id']}", {"name": "Daves Liederbuch"})
         self.call(dave, "POST", "/api/visibility", {"book": book["id"], "public": False})
         self.call(dave, "POST", f"/api/books/{book['id']}/share", {"on": True})
@@ -740,8 +740,8 @@ class Users(unittest.TestCase):
         st, pub = self.call(alice, "POST", "/api/songs", {"content": "{title: Offen}\n{artist: A}\n[C]x\n"})
         st, priv = self.call(alice, "POST", "/api/songs", {"content": "{title: Geheim}\n{artist: A}\n[D]y\n", "public": False})
         st, book = self.call(alice, "POST", "/api/books", {"name": "Alices Buch", "public": False})
-        self.call(alice, "POST", f"/api/books/{book['id']}/lied", {"song": priv["id"], "add": True})
-        self.call(alice, "POST", f"/api/books/{book['id']}/lied", {"song": pub["id"], "add": True})
+        self.call(alice, "POST", f"/api/books/{book['id']}/songs", {"song": priv["id"], "add": True})
+        self.call(alice, "POST", f"/api/books/{book['id']}/songs", {"song": pub["id"], "add": True})
         titles = lambda o: sorted(s["title"] for s in self.call(o, "GET", "/api/songs")[1]["songs"])
         self.assertEqual(titles(guest), ["Altes Lied", "Offen"])
         self.assertEqual(titles(bob), ["Altes Lied", "Offen"])
@@ -778,10 +778,10 @@ class Users(unittest.TestCase):
             guest.open(self.base + f"/api/books/{book['id']}/export.zip")
         self.assertEqual(cm.exception.code, 404)
         st, bb = self.call(bob, "POST", "/api/books", {"name": "Bobs Buch"})
-        self.assertEqual(self.call(bob, "POST", f"/api/books/{bb['id']}/lied", {"song": pub["id"], "add": True})[0], 200)
-        self.assertEqual(self.call(bob, "POST", f"/api/books/{bb['id']}/lied", {"song": priv["id"], "add": True})[0], 404)
-        self.assertEqual(self.call(bob, "POST", f"/api/books/{book['id']}/lied", {"song": pub["id"], "add": False})[0], 404)
-        self.assertEqual(self.call(alice, "POST", f"/api/books/{bb['id']}/lied", {"song": pub["id"], "add": False})[0], 403)
+        self.assertEqual(self.call(bob, "POST", f"/api/books/{bb['id']}/songs", {"song": pub["id"], "add": True})[0], 200)
+        self.assertEqual(self.call(bob, "POST", f"/api/books/{bb['id']}/songs", {"song": priv["id"], "add": True})[0], 404)
+        self.assertEqual(self.call(bob, "POST", f"/api/books/{book['id']}/songs", {"song": pub["id"], "add": False})[0], 404)
+        self.assertEqual(self.call(alice, "POST", f"/api/books/{bb['id']}/songs", {"song": pub["id"], "add": False})[0], 403)
         self.assertEqual([b["name"] for b in self.call(guest, "GET", "/api/books")[1]["books"]], ["Bobs Buch"])
         # alice makes her book public: guests see it, but only the public song in it
         self.assertEqual(self.call(bob, "POST", "/api/visibility", {"book": book["id"], "public": True})[0], 404)
@@ -795,7 +795,7 @@ class Users(unittest.TestCase):
         self.assertNotIn("Geheim", text)
         # reordering by alice keeps songs she can see; an admin-added private song of someone else stays in the book
         st, carols = self.call(admin, "POST", "/api/songs", {"content": "{title: Carols}\n[E]e\n", "public": False})
-        self.call(admin, "POST", f"/api/books/{book['id']}/lied", {"song": carols["id"], "add": True})
+        self.call(admin, "POST", f"/api/books/{book['id']}/songs", {"song": carols["id"], "add": True})
         st, ab = self.call(alice, "GET", f"/api/books/{book['id']}")
         self.call(alice, "PUT", f"/api/books/{book['id']}", {"songs": [pub["id"], priv["id"]], "base_updated": ab["updated"]})
         self.assertEqual([s["title"] for s in self.call(admin, "GET", f"/api/books/{book['id']}")[1]["songs"]], ["Offen", "Geheim", "Carols"])
@@ -939,8 +939,8 @@ class Users(unittest.TestCase):
         st, book = self.call(hans, "POST", "/api/books", {"name": "Hans Buch", "public": False})
         bid = book["id"]
         for s in (mine, pub):
-            self.call(hans, "POST", f"/api/books/{bid}/lied", {"song": s["id"], "add": True})
-        self.call(admin, "POST", f"/api/books/{bid}/lied", {"song": other["id"], "add": True})  # someone else's private song
+            self.call(hans, "POST", f"/api/books/{bid}/songs", {"song": s["id"], "add": True})
+        self.call(admin, "POST", f"/api/books/{bid}/songs", {"song": other["id"], "add": True})  # someone else's private song
         self.assertIsNone(self.call(hans, "GET", f"/api/books/{bid}")[1]["share"])
         # only who may edit the book can share it
         self.assertEqual(self.call(ida, "POST", f"/api/books/{bid}/share", {"on": True})[0], 404)
@@ -964,7 +964,7 @@ class Users(unittest.TestCase):
         self.assertEqual((st, iv["via_share"]), (200, False))
         st, s = self.call(ida, "GET", q(pub["file"]))
         self.assertEqual((st, s["via_share"]), (200, False))
-        self.assertEqual(self.call(guest, "GET", f"/api/shared/{tok}/inhalt")[1]["songs"][0]["content"], "{title: Hans privat}\n[C]x\n")
+        self.assertEqual(self.call(guest, "GET", f"/api/shared/{tok}/contents")[1]["songs"][0]["content"], "{title: Hans privat}\n[C]x\n")
         with guest.open(self.base + f"/api/shared/{tok}/export.cho") as r:
             text = r.read().decode()
         self.assertIn("Hans privat", text)
@@ -984,6 +984,50 @@ class Users(unittest.TestCase):
             self.call(admin, "DELETE", "/api/songs/" + urllib.parse.quote(f["file"]))
         self.call(admin, "DELETE", "/api/songs/" + urllib.parse.quote(other["file"]))
         self.call(admin, "DELETE", f"/api/books/{bid}")
+
+    def test_ids_in_addresses(self):
+        """Links use numbers (#/song/42-…, #/songbook/4-…): guessing one must not tell whether something private
+        exists – a private song or songbook of someone else answers exactly like one that does not exist."""
+        nora = self.client({"sub": "n-1", "preferred_username": "nora"})  # own user: her deleted songs stay out of other tests
+        bob = self.client({"sub": "b-2", "preferred_username": "bob", "groups": []})
+        guest = self.client()
+        st, priv = self.call(nora, "POST", "/api/songs", {"content": "{title: Nummer geheim}\n[C]x\n", "public": False})
+        st, pub = self.call(nora, "POST", "/api/songs", {"content": "{title: Nummer offen}\n[C]x\n"})
+        st, book = self.call(nora, "POST", "/api/books", {"name": "Nummernbuch", "public": False})
+        bid = book["id"]
+        self.call(nora, "POST", f"/api/books/{bid}/songs", {"song": priv["id"], "add": True})
+        # the owner opens songs by id as by file name
+        st, s = self.call(nora, "GET", f"/api/songs/{priv['id']}")
+        self.assertEqual((st, s["id"], s["file"]), (200, priv["id"], priv["file"]))
+        self.assertEqual(self.call(guest, "GET", f"/api/songs/{pub['id']}")[1]["file"], pub["file"])
+        # others: same answer as for nothing at all
+        for who in (bob, guest):
+            self.assertEqual(self.call(who, "GET", f"/api/songs/{priv['id']}"), self.call(who, "GET", "/api/songs/999999"))
+            self.assertEqual(self.call(who, "GET", "/api/songs/" + urllib.parse.quote(priv["file"])),
+                             self.call(who, "GET", "/api/songs/" + urllib.parse.quote("Gibt es - nicht.cho")))
+            for sub in ("", "/contents", "/inhalt"):
+                self.assertEqual(self.call(who, "GET", f"/api/books/{bid}{sub}"), self.call(who, "GET", f"/api/books/999999{sub}"))
+        self.assertEqual(self.call(bob, "GET", f"/api/songs/{priv['id']}")[0], 404)
+        self.assertEqual(self.call(nora, "GET", "/api/songs/0")[0], 404)
+        # the German sub-paths from before 1.1.0 still work
+        self.assertEqual(self.call(nora, "GET", f"/api/books/{bid}/inhalt"), self.call(nora, "GET", f"/api/books/{bid}/contents"))
+        st, r = self.call(nora, "POST", f"/api/books/{bid}/lied", {"song": pub["id"], "add": True})
+        self.assertEqual(st, 200)
+        self.assertEqual([x["id"] for x in self.call(nora, "GET", f"/api/books/{bid}")[1]["songs"]], [priv["id"], pub["id"]])
+        # through a share link: songs of the book by id, nothing else
+        tok = self.call(nora, "POST", f"/api/books/{bid}/share", {"on": True})[1]["share"]
+        st, s = self.call(guest, "GET", f"/api/shared/{tok}/songs/{priv['id']}")
+        self.assertEqual((st, s["file"], s["via_share"]), (200, priv["file"], True))
+        st, lone = self.call(nora, "POST", "/api/songs", {"content": "{title: Nummer allein}\n[C]x\n", "public": False})
+        self.assertEqual(self.call(guest, "GET", f"/api/shared/{tok}/songs/{lone['id']}"),
+                         self.call(guest, "GET", f"/api/shared/{tok}/songs/999999"))
+        self.assertEqual(self.call(guest, "GET", f"/api/shared/{tok}/inhalt"), self.call(guest, "GET", f"/api/shared/{tok}/contents"))
+        # a deleted song's id leads nowhere
+        self.call(nora, "DELETE", f"/api/songs/{lone['id']}")
+        self.assertEqual(self.call(nora, "GET", f"/api/songs/{lone['id']}")[0], 404)
+        for f in (priv, pub):
+            self.call(nora, "DELETE", f"/api/songs/{f['id']}")
+        self.call(nora, "DELETE", f"/api/books/{bid}")
 
     def test_share_lifetime(self):
         hans = self.client({"sub": "h-1", "preferred_username": "hans"})
@@ -1022,7 +1066,7 @@ class Users(unittest.TestCase):
             c.execute("UPDATE books SET share_expires=? WHERE id=?", (int(now) - 1000, bid))
         st, err = self.call(guest, "GET", f"/api/shared/{tok}")
         self.assertEqual((st, err["error"]), (404, "This link has expired."))
-        self.assertEqual(self.call(guest, "GET", f"/api/shared/{tok}/inhalt")[0], 404)
+        self.assertEqual(self.call(guest, "GET", f"/api/shared/{tok}/contents")[0], 404)
         self.assertFalse([b for b in self.call(hans, "GET", "/api/books")[1]["books"] if b["id"] == bid][0]["shared"])
         self.assertEqual(self.call(hans, "GET", f"/api/books/{bid}")[1]["share"], tok)  # the owner still sees it
         self.assertEqual(self.call(hans, "POST", f"/api/books/{bid}/share", {"on": True, "days": 90})[1]["share"], tok)
@@ -1087,8 +1131,8 @@ class Users(unittest.TestCase):
         st, bk = self.call(ann, "POST", "/api/books", {"name": "Bandbuch", "public": False})
         bid = bk["id"]
         for x in (song, own2):
-            self.call(ann, "POST", f"/api/books/{bid}/lied", {"song": x["id"], "add": True})
-        self.call(ann, "POST", f"/api/books/{bid}/lied", {"song": catsong["id"], "add": True})
+            self.call(ann, "POST", f"/api/books/{bid}/songs", {"song": x["id"], "add": True})
+        self.call(ann, "POST", f"/api/books/{bid}/songs", {"song": catsong["id"], "add": True})
         self.assertEqual(self.call(ben, "GET", f"/api/books/{bid}")[0], 404)
         self.call(ann, "PUT", f"/api/collab/book/{bid}", {"users": ["b-9"]})
         st, b = self.call(ben, "GET", f"/api/books/{bid}")
@@ -1101,7 +1145,7 @@ class Users(unittest.TestCase):
         self.assertEqual(self.call(ben, "POST", "/api/songs", {"content": "{title: Cats Lied}\n[E]y\n", "old": catsong["file"]})[0], 403)
         self.assertEqual(self.call(ben, "PUT", f"/api/books/{bid}", {"name": "Bandbuch 2"})[0], 200)
         self.assertIn(bid, self.call(ben, "GET", q(own2["file"]))[1]["books"])  # shows in his 📚 dialog
-        self.assertEqual(self.call(ben, "POST", f"/api/books/{bid}/lied", {"song": own2["id"], "add": False})[0], 200)
+        self.assertEqual(self.call(ben, "POST", f"/api/books/{bid}/songs", {"song": own2["id"], "add": False})[0], 200)
         self.assertEqual(self.call(ben, "GET", q(own2["file"]))[0], 404)  # out of the book: private again for him
         for path, body in ((f"/api/books/{bid}/share", {"on": True}), ("/api/visibility", {"book": bid, "public": True})):
             self.assertEqual(self.call(ben, "POST", path, body)[0], 403, path)
@@ -1165,7 +1209,7 @@ class Users(unittest.TestCase):
         q = lambda f: "/api/songs/" + urllib.parse.quote(f)
         st, song = self.call(ann, "POST", "/api/songs", {"content": "{title: Offenes Lied}\n[C]x\n"})
         st, book = self.call(ann, "POST", "/api/books", {"name": "Offenes Buch"})
-        self.call(ann, "POST", f"/api/books/{book['id']}/lied", {"song": song["id"], "add": True})
+        self.call(ann, "POST", f"/api/books/{book['id']}/songs", {"song": song["id"], "add": True})
         tok = self.call(ann, "POST", f"/api/books/{book['id']}/share", {"on": True})[1]["share"]
         self.assertEqual(self.call(guest, "GET", q(song["file"]))[0], 200)  # default: guests read public songs
         self.app.GUEST_ACCESS = False
@@ -1271,7 +1315,7 @@ class Users(unittest.TestCase):
         alone = mk(ann, "{title: Nicht im Buch}\n[E]z\n", False)
         bid = self.call(ann, "POST", "/api/books", {"name": "Sommerlager", "public": False})[1]["id"]
         for x in (mine, other):
-            self.call(admin, "POST", f"/api/books/{bid}/lied", {"song": x["id"], "add": True})
+            self.call(admin, "POST", f"/api/books/{bid}/songs", {"song": x["id"], "add": True})
         # default lifetime: admin setting, 1–21 days
         self.assertEqual(self.call(admin, "GET", "/api/admin/settings")[1]["campfire_days"], 7)
         for bad in (0, 22, "3", True):
@@ -1393,7 +1437,7 @@ class Users(unittest.TestCase):
                 self.assertEqual(e.code, 400)
         # only own hash routes as return target
         self.assertEqual(self.app.safe_return("https://evil.example/"), "#/")
-        self.assertEqual(self.app.safe_return("#/lied/x"), "#/lied/x")
+        self.assertEqual(self.app.safe_return("#/song/x"), "#/song/x")
         # forged cookie
         forged = self.client()
         forged.addheaders = [("Cookie", "diss_session=abc")]

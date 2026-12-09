@@ -16,7 +16,7 @@ try:
     wait("document.querySelectorAll('#songs li.row2').length===2")
     check("no account button", m.js("return document.querySelector('#acct').hidden"))
     st, bk = api("POST", "api/books", {"name": "Mein Buch"})
-    m.cmd("WebDriver:Navigate", {"url": BASE + f"/#/buch/{bk['id']}"})
+    m.cmd("WebDriver:Navigate", {"url": BASE + f"/#/songbook/{bk['id']}"})
     wait("document.querySelector('#b-title').textContent==='Mein Buch'")
     m.js("document.querySelector('#b-more').click()")
     wait("!document.querySelector('#b-menu').hidden")
@@ -24,7 +24,7 @@ try:
     check("songbook menu: no share, campfire, visibility, collaborators",
           not m.js(f"return {shown('#b-share')} || {shown('#b-campfire')} || {shown('#b-vis')} || {shown('#b-collab')}"))
     check("no campfire badge", not m.js(f"return {shown('#b-fire-badge')}"))
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/neu"})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/new"})
     wait("!document.querySelector('#edit').hidden")
     check("editor: no visibility, no collaborators", not m.js(f"return {shown('#e-vis')} || {shown('#e-collab')}"))
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/import"})

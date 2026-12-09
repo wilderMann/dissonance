@@ -14,7 +14,7 @@ def api(method, path, body=None):
 
 
 def logout():
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/einstellungen"})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/settings"})
     if m.js("return document.querySelector('#acct').textContent==='Anmelden'"):
         return
     m.js("document.querySelector('#acct').click()")
@@ -25,7 +25,7 @@ def logout():
 def login(who):
     logout()
     json.dump(who, open(WHO, "w"))
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/einstellungen"})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/settings"})
     m.js("setTimeout(() => document.querySelector('#acct').click(), 50)"); time.sleep(2)
     wait(f"document.querySelector('#acct').textContent==='👤 {who['name']}'", 10)
 
@@ -45,8 +45,8 @@ try:
     login({"sub": "a-1", "preferred_username": "alice", "name": "Alice"})
     st, song = api("POST", "api/songs", {"content": "{title: Lagerfeuerlied}\n{artist: Alice}\n[G]Funken [D]fliegen\n", "public": False})
     st, bk = api("POST", "api/books", {"name": "Sommerlager", "public": False})
-    api("POST", f"api/books/{bk['id']}/lied", {"song": song["id"], "add": True})
-    m.cmd("WebDriver:Navigate", {"url": BASE + f"/#/buch/{bk['id']}"})
+    api("POST", f"api/books/{bk['id']}/songs", {"song": song["id"], "add": True})
+    m.cmd("WebDriver:Navigate", {"url": BASE + f"/#/songbook/{bk['id']}"})
     wait("document.querySelector('#b-title').textContent==='Sommerlager'")
     check("toolbar: play + random + sort + ⋯ only", vis("#b-play") and vis("#b-random") and vis("#b-order") and vis("#b-more")
           and not vis("#b-print") and not vis("#b-delete"))
@@ -73,14 +73,14 @@ try:
     check("3 days", abs(until / 1000 - time.time() - 3 * 86400) < 120, until)
     m.js("document.querySelector('#b-random').click()")
     check("🎲 in the songbook opens a random song of it (with the book as context)",
-          wait("location.hash.startsWith('#/buch/%d/lied/') && document.querySelector('#sheet').textContent.includes('Funken')" % bk["id"]))
+          wait("location.hash.startsWith('#/songbook/%d-sommerlager/song/') && document.querySelector('#sheet').textContent.includes('Funken')" % bk["id"]))
     check("song view shows the owner", wait("document.querySelector('#s-title').textContent.includes('von alice')"))
-    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/buecher"})
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/songbooks"})
     check("book list: campfire tag", wait("[...document.querySelectorAll('#books a')].some(a => a.textContent.includes('Sommerlager') && a.textContent.includes('Lagerfeuer'))"))
     # guest: plain address -> straight into the campfire songbook
     logout()
     m.cmd("WebDriver:Navigate", {"url": "about:blank"}); m.cmd("WebDriver:Navigate", {"url": BASE + "/"})
-    check("guest at the plain address lands in the songbook", wait("location.hash==='#/buch/%d' && document.querySelector('#b-title').textContent==='Sommerlager'" % bk["id"]))
+    check("guest at the plain address lands in the songbook", wait("location.hash==='#/songbook/%d-sommerlager' && document.querySelector('#b-title').textContent==='Sommerlager'" % bk["id"]))
     check("guest: read only (no sort, rename, delete, campfire)", not vis("#b-order") and not m.js("return [...document.querySelectorAll('#b-menu .needs-edit, #b-menu .needs-manage')].some(e => getComputedStyle(e).display !== 'none')"))
     b.shot(f"campfire-guest-{W}")
     m.js("document.querySelector('#b-songs a').click()")
@@ -99,7 +99,7 @@ try:
     for x in (bk, bk2):
         api("POST", f"api/books/{x['id']}/campfire", {"days": 0})
     logout()
-    m.cmd("WebDriver:Navigate", {"url": "about:blank"}); m.cmd("WebDriver:Navigate", {"url": BASE + f"/#/buch/{bk['id']}"})
+    m.cmd("WebDriver:Navigate", {"url": "about:blank"}); m.cmd("WebDriver:Navigate", {"url": BASE + f"/#/songbook/{bk['id']}"})
     check("after the end: login page only", wait("!document.querySelector('#v-login').hidden && document.querySelector('#login-fires').hidden"))
 finally:
     b.close()
