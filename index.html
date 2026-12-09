@@ -421,6 +421,18 @@ body.fullsheet main { max-width:none; }
 .tour-nav { display:flex; align-items:center; gap:6px; margin-top:10px; }
 .tour-pos { flex:1; text-align:center; color:var(--mute); font-size:.9em; }
 @media (prefers-reduced-motion: reduce) { .tour-hole { transition:none; } }
+/* server settings: colour schemes */
+.palettes { display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); gap:8px; margin:0 0 6px; }
+.pal { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; align-items:start; padding:10px 12px; border:1px solid var(--line);
+  border-radius:12px; background:var(--card); cursor:pointer; }
+.pal:has(input:checked) { border-color:var(--acc); box-shadow:0 0 0 1px var(--acc); }
+.pal input { margin:3px 0 0; accent-color:var(--acc); }
+.pal-txt { display:flex; flex-direction:column; }
+.pal-txt small { color:var(--mute); }
+.pal-demos { grid-column:2; display:flex; gap:6px; }
+.pal-demo { flex:1; display:flex; align-items:center; gap:2px; border:1px solid; border-radius:8px; padding:4px 8px; font-size:.9rem; }
+.pal-demo b { font-weight:700; }
+.pal-demo i { margin-left:auto; font-style:normal; border-radius:6px; padding:0 7px; font-size:.8rem; }
 /* the server is still reading the songs after a (re)start */
 .starting { position:fixed; inset:0; z-index:60; background:var(--bg); display:flex; flex-direction:column;
   align-items:center; justify-content:center; gap:8px; padding:24px; text-align:center; }
@@ -626,6 +638,9 @@ body.fullsheet main { max-width:none; }
       <label for="set-notation-default">Akkordnamen für alle (wer nichts gewählt hat)</label>
       <select id="set-notation-default"><option value="intl">international (B, B♭)</option><option value="german">deutsch (H, B = B♭)</option></select>
     </div>
+    <h2 class="sub">Farben</h2>
+    <div class="palettes" id="set-palette" role="radiogroup" aria-label="Farben"></div>
+    <p class="hint">Gilt für alle auf diesem Server. Hell oder dunkel wählt weiterhin jeder selbst in den Einstellungen.</p>
     <p class="hint needs-auth">Die Standard-Gültigkeit gilt für neue Teilen-Links; wer teilt, kann im Teilen-Fenster eine andere wählen. Bestehende Links behalten ihr Ablaufdatum.</p>
     <h2 class="sub needs-auth">Benutzer</h2>
     <ul class="songs needs-auth" id="u-list"></ul>
@@ -1466,6 +1481,21 @@ const I18N_EN = {
 "Gilt für dein Konto auf allen Geräten. In den Dateien bleiben die Akkorde international (wie bei ChordPro).": "Applies to your account on all devices. In the files, chords stay international (as in ChordPro).",
 "Gilt in diesem Browser. In den Dateien bleiben die Akkorde international (wie bei ChordPro).": "Applies in this browser. In the files, chords stay international (as in ChordPro).",
 "Akkordnamen für alle (wer nichts gewählt hat)": "Chord names for everybody (who hasn't chosen)",
+"Farben": "Colours",
+"Gilt für alle auf diesem Server. Hell oder dunkel wählt weiterhin jeder selbst in den Einstellungen.": "Applies to everybody on this server. Light or dark is still everybody's own choice in the settings.",
+"Hallo": "Hello",
+"Bernstein": "Amber",
+"Das ursprüngliche Dissonance-Orange": "The original Dissonance orange",
+"Glut": "Embers",
+"Warmes Rot wie Kohlen – schont die Nachtsicht am Lagerfeuer": "Warm red like glowing coals – easy on night vision by the campfire",
+"Wald": "Forest",
+"Ruhiges Grün auf Moosgrund": "Calm green on moss",
+"Nachthimmel": "Night sky",
+"Sanftes Violett, gedämpft für dunkle Räume": "Soft violet, muted for dark rooms",
+"Lagune": "Lagoon",
+"Klares Türkis, frisch und gut lesbar": "Clear turquoise, fresh and easy to read",
+"Pergament": "Parchment",
+"Altes Liederbuch: Papier und weinrote Tinte": "Old songbook: paper and wine-red ink",
 "Akkorde international (B = B, Bb)": "Chords international (B = B, Bb)",
 "Akkorde deutsch (H = B, B = Bb)": "Chords German (H = B, B = Bb)",
 "Deutsche Schreibweise erkannt (H-Akkorde) – wird international gespeichert.": "German notation detected (H chords) – saved with international names.",
@@ -1606,7 +1636,47 @@ function applyLang() {
 applyLang();
 
 /* ---------------- user (OpenID Connect login, see app.py / auth.py) ---------------- */
+/* ---------------- colour schemes ----------------
+   Admins pick one for the whole server (Server settings → api/admin/settings "palette"); each has a light and a dark
+   variant, light/dark stays the user's choice. All text colours keep at least 4.5:1 contrast (WCAG AA) on their
+   background. "amber" is the original look (same values as the CSS at the top); the dark variants avoid cold blue
+   light and pure white, so they stay pleasant at night and by the campfire. Applied as a <style> after the main one. */
+const PALETTES = {
+  amber: { name: "Bernstein", note: "Das ursprüngliche Dissonance-Orange",
+    light: { bg: "#f6f5f1", card: "#ffffff", fg: "#1d1d1f", mute: "#6b6b70", line: "#dedcd5", acc: "#b45309", "acc-fg": "#ffffff", chord: "#b4410c", annot: "#7c3aed", err: "#b91c1c", ok: "#15803d", chorus: "#b45309", bar: "rgba(255,255,255,.94)" },
+    dark: { bg: "#121214", card: "#1c1c1f", fg: "#ececee", mute: "#9a9aa0", line: "#323238", acc: "#f59e0b", "acc-fg": "#1a1205", chord: "#fbbf24", annot: "#c4b5fd", err: "#f87171", ok: "#4ade80", chorus: "#f59e0b", bar: "rgba(28,28,31,.95)" } },
+  ember: { name: "Glut", note: "Warmes Rot wie Kohlen – schont die Nachtsicht am Lagerfeuer",
+    light: { bg: "#faf5f2", card: "#ffffff", fg: "#241a17", mute: "#75665f", line: "#e6d9d2", acc: "#b3261e", "acc-fg": "#ffffff", chord: "#a8321f", annot: "#6d28d9", err: "#b91c1c", ok: "#15803d", chorus: "#b3261e", bar: "rgba(255,255,255,.94)" },
+    dark: { bg: "#140e0c", card: "#1f1714", fg: "#f3e6dc", mute: "#a8968b", line: "#3a2c26", acc: "#ff7a59", "acc-fg": "#1f0a04", chord: "#ff9a76", annot: "#d8b4fe", err: "#fca5a5", ok: "#86efac", chorus: "#ff7a59", bar: "rgba(31,23,20,.95)" } },
+  forest: { name: "Wald", note: "Ruhiges Grün auf Moosgrund",
+    light: { bg: "#f3f6f2", card: "#ffffff", fg: "#17211b", mute: "#5f6e64", line: "#d6dfd7", acc: "#1d6b43", "acc-fg": "#ffffff", chord: "#17603b", annot: "#9a3412", err: "#b91c1c", ok: "#15803d", chorus: "#1d6b43", bar: "rgba(255,255,255,.94)" },
+    dark: { bg: "#0e1411", card: "#16201a", fg: "#e3ece5", mute: "#91a397", line: "#2a3830", acc: "#6fcf97", "acc-fg": "#062012", chord: "#9be3b5", annot: "#fcd34d", err: "#fca5a5", ok: "#86efac", chorus: "#6fcf97", bar: "rgba(22,32,26,.95)" } },
+  night: { name: "Nachthimmel", note: "Sanftes Violett, gedämpft für dunkle Räume",
+    light: { bg: "#f5f4fa", card: "#ffffff", fg: "#1b1a2b", mute: "#676480", line: "#dcdaea", acc: "#5a3fc0", "acc-fg": "#ffffff", chord: "#4d32b0", annot: "#a21caf", err: "#b91c1c", ok: "#15803d", chorus: "#5a3fc0", bar: "rgba(255,255,255,.94)" },
+    dark: { bg: "#11111b", card: "#1a1a28", fg: "#e7e5f3", mute: "#9d9ab6", line: "#2f2e45", acc: "#a996ff", "acc-fg": "#140c33", chord: "#c3b6ff", annot: "#f9a8d4", err: "#fca5a5", ok: "#86efac", chorus: "#a996ff", bar: "rgba(26,26,40,.95)" } },
+  lagoon: { name: "Lagune", note: "Klares Türkis, frisch und gut lesbar",
+    light: { bg: "#f2f7f7", card: "#ffffff", fg: "#142224", mute: "#5d7173", line: "#d4e0e0", acc: "#0f6e68", "acc-fg": "#ffffff", chord: "#0b6560", annot: "#9d174d", err: "#b91c1c", ok: "#15803d", chorus: "#0f6e68", bar: "rgba(255,255,255,.94)" },
+    dark: { bg: "#0d1516", card: "#152022", fg: "#e1eeee", mute: "#8fa7a9", line: "#283a3c", acc: "#3fd3c2", "acc-fg": "#03201d", chord: "#7ee8db", annot: "#fda4af", err: "#fca5a5", ok: "#86efac", chorus: "#3fd3c2", bar: "rgba(21,32,34,.95)" } },
+  parchment: { name: "Pergament", note: "Altes Liederbuch: Papier und weinrote Tinte",
+    light: { bg: "#f3ebd9", card: "#fbf6ea", fg: "#2a2018", mute: "#6f6352", line: "#e0d4bb", acc: "#8c2a3c", "acc-fg": "#ffffff", chord: "#862638", annot: "#1d4ed8", err: "#b91c1c", ok: "#15803d", chorus: "#8c2a3c", bar: "rgba(251,246,234,.94)" },
+    dark: { bg: "#18130e", card: "#221b14", fg: "#eadfc9", mute: "#a6987f", line: "#3b3226", acc: "#e8899a", "acc-fg": "#2a0a11", chord: "#f0a6b3", annot: "#a5c8ff", err: "#fca5a5", ok: "#86efac", chorus: "#e8899a", bar: "rgba(34,27,20,.95)" } },
+};
+function applyPalette(name) {
+  const p = PALETTES[name] || PALETTES.amber;
+  const vars = v => Object.entries(v).map(([k, x]) => "--" + k + ":" + x).join(";");
+  let st = $("#palette-css");
+  if (!st) { st = document.createElement("style"); st.id = "palette-css"; document.head.append(st); }
+  // screen only: printing keeps its own black-on-white colours
+  st.textContent = "@media screen{:root{" + vars(p.light) + "}" +
+    "@media (prefers-color-scheme: dark){:root:not([data-theme=\"light\"]){" + vars(p.dark) + "}}" +
+    ":root[data-theme=\"dark\"]{" + vars(p.dark) + "}}";
+  document.documentElement.dataset.palette = PALETTES[name] ? name : "amber";
+  const metas = document.querySelectorAll('meta[name="theme-color"]');
+  if (metas[0]) metas[0].content = p.light.bg;
+  if (metas[1]) metas[1].content = p.dark.bg;
+}
 let me = store.get("me", { auth: false, user: null });
+applyPalette(me.palette);  // the last known one at once (no flash); api/me may change it
 const loggedIn = () => !me.auth || !!me.user;
 function applyNotation() {
   const n = effNotation(); if (n === notation) return;
@@ -1673,8 +1743,8 @@ async function loadMe() {
   if (r && r.ok) {
     me = { auth: r.auth, user: r.user, provider: r.provider || "", account: r.account_url || "", notation: r.notation || null,
            notation_default: r.notation_default || "intl", version: r.version || "", guest_access: r.guest_access !== false, campfire: r.campfire || [],
-           tours: Array.isArray(r.tours) ? r.tours : null };
-    store.set("me", me); mergeGuestFavs();
+           tours: Array.isArray(r.tours) ? r.tours : null, palette: r.palette || "amber" };
+    store.set("me", me); mergeGuestFavs(); applyPalette(me.palette);
     if (r.starting) waitForStart();
   }
   drawMe(); applyNotation();
@@ -3423,7 +3493,8 @@ $("#set-clear").onclick = async () => {
 async function showUsers() {
   show("users");
   const ul = $("#u-list"); ul.replaceChildren(el("li", "empty", $t("Lade …")));
-  api("GET", "api/admin/settings").then(s => { if (s.ok) { fillDays($("#set-share-days"), s.share_days); $("#set-notation-default").value = s.notation; fillFireDays($("#set-campfire-default"), s.campfire_days); } }).catch(() => {});
+  drawPalettes(me.palette);
+  api("GET", "api/admin/settings").then(s => { if (s.ok) { fillDays($("#set-share-days"), s.share_days); $("#set-notation-default").value = s.notation; fillFireDays($("#set-campfire-default"), s.campfire_days); drawPalettes(s.palette); } }).catch(() => {});
   const r = await api("GET", "api/admin/users").catch(failed());
   ul.replaceChildren();
   if (!r.ok) { ul.append(el("li", "empty", r.error)); return; }
@@ -3481,6 +3552,29 @@ async function showUser(sub) {
     if (x.detail) t.insertBefore(el("span", "ar", (x.kind === "book" ? "📚 " : x.kind === "song" ? "♪ " : "") + x.detail), t.lastChild);
     li.append(t); return li;
   }) : [empty($t("Noch nichts aufgezeichnet"))]));
+}
+/* Server settings: colour schemes as cards, each with a small song line in its light and dark variant */
+function drawPalettes(cur) {
+  $("#set-palette").replaceChildren(...Object.entries(PALETTES).map(([key, p]) => {
+    const card = el("label", "pal");
+    const radio = el("input"); radio.type = "radio"; radio.name = "palette"; radio.value = key; radio.checked = key === cur;
+    radio.onchange = () => setPalette(key);
+    const demo = v => {
+      const d = el("span", "pal-demo"); d.style.background = v.bg; d.style.color = v.fg; d.style.borderColor = v.line;
+      const ch = el("b", "", "Am"); ch.style.color = v.chord;
+      const bt = el("i", "", "▶"); bt.style.background = v.acc; bt.style.color = v["acc-fg"];
+      d.append(ch, " " + $t("Hallo"), bt); return d;
+    };
+    const txt = el("span", "pal-txt"); txt.append(el("strong", "", $t(p.name)), el("small", "", $t(p.note)));
+    card.append(radio, txt, el("span", "pal-demos"));
+    card.lastChild.append(demo(p.light), demo(p.dark));
+    return card;
+  }));
+}
+async function setPalette(key) {
+  const r = await api("PUT", "api/admin/settings", { palette: key }).catch(failed());
+  if (!r.ok) { toast(r.error); drawPalettes(me.palette); return; }
+  me.palette = r.palette; store.set("me", me); applyPalette(me.palette); toast($t("Standard gespeichert"));
 }
 $("#set-notation-default").onchange = async () => {
   const r = await api("PUT", "api/admin/settings", { notation: $("#set-notation-default").value }).catch(failed());

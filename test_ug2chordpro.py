@@ -768,7 +768,7 @@ class Users(unittest.TestCase):
         self.assertTrue(self.call(admin, "GET", "/api/me")[1]["user"]["admin"])
         self.assertEqual(self.call(guest, "GET", "/api/me")[1], {"ok": True, "auth": True, "user": None, "provider": "", "account_url": "",
                                                               "notation": None, "notation_default": "intl", "guest_access": True, "version": self.app.VERSION,
-                                                              "campfire": [], "tours": None, "starting": False})
+                                                              "campfire": [], "tours": None, "starting": False, "palette": "amber"})
         # guests can't change anything
         self.assertEqual(self.call(guest, "POST", "/api/songs", {"content": "{title: G}\n"})[0], 401)
         self.assertEqual(self.call(guest, "POST", "/api/convert", {"source": "text", "value": "C\nx"})[0], 401)
@@ -1082,6 +1082,24 @@ class Users(unittest.TestCase):
         for f in (priv, pub):
             self.call(nora, "DELETE", f"/api/songs/{f['id']}")
         self.call(nora, "DELETE", f"/api/books/{bid}")
+
+    def test_palette(self):
+        """Colour scheme: one for the whole server, set by admins, everybody (guests too) gets it with api/me."""
+        hans = self.client({"sub": "h-1", "preferred_username": "hans"})
+        admin = self.client({"sub": "c-3", "preferred_username": "carol", "groups": ["admin"]})
+        guest = self.client()
+        self.assertEqual(self.call(admin, "GET", "/api/admin/settings")[1]["palette"], "amber")  # out of the box
+        self.assertEqual(self.call(hans, "PUT", "/api/admin/settings", {"palette": "ember"})[0], 403)
+        self.assertEqual(self.call(guest, "PUT", "/api/admin/settings", {"palette": "ember"})[0], 403)
+        for bad in ("pink", "", None, 3, ["ember"]):
+            self.assertEqual(self.call(admin, "PUT", "/api/admin/settings", {"palette": bad})[0], 400, bad)
+        try:
+            self.assertEqual(self.call(admin, "PUT", "/api/admin/settings", {"palette": "ember"})[1]["palette"], "ember")
+            for who in (hans, admin, guest):
+                self.assertEqual(self.call(who, "GET", "/api/me")[1]["palette"], "ember")
+            self.assertEqual(self.call(admin, "PUT", "/api/admin/settings", {"share_days": 30})[1]["palette"], "ember")  # untouched
+        finally:
+            self.call(admin, "PUT", "/api/admin/settings", {"palette": "amber"})
 
     def test_share_lifetime(self):
         hans = self.client({"sub": "h-1", "preferred_username": "hans"})

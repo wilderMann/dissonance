@@ -1259,13 +1259,23 @@ def notation_value(v, allow_none=False):
     return v
 
 
+# Colour scheme of the whole app (accent, chords, backgrounds – each in a light and a dark variant; the user still picks
+# light/dark). Set by admins; the palettes themselves are defined in index.html (PALETTES).
+PALETTES = ("amber", "ember", "forest", "night", "lagoon", "parchment")
+
+
+def palette_default(c):
+    v = setting(c, "palette", "amber")
+    return v if v in PALETTES else "amber"
+
+
 def get_settings(u):
     """Settings for everybody (admin page); only admins see them."""
     if not (u and u["admin"]):
         raise HttpError(403, "Nur für Admins.")
     with tx() as c:
         return {"ok": True, "share_days": share_days_default(c), "notation": notation_default(c),
-                "campfire_days": campfire_days_default(c)}
+                "campfire_days": campfire_days_default(c), "palette": palette_default(c)}
 
 
 def put_settings(req, u):
@@ -1284,15 +1294,20 @@ def put_settings(req, u):
                 raise HttpError(400, "Ungültige Gültigkeitsdauer.")
             c.execute("INSERT INTO settings (key, value) VALUES ('campfire_days', ?) "
                       "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (str(d),))
+        if "palette" in req:
+            if req["palette"] not in PALETTES:
+                raise HttpError(400, "Ungültige Anfrage.")
+            c.execute("INSERT INTO settings (key, value) VALUES ('palette', ?) "
+                      "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (req["palette"],))
         return {"ok": True, "share_days": share_days_default(c), "notation": notation_default(c),
-                "campfire_days": campfire_days_default(c)}
+                "campfire_days": campfire_days_default(c), "palette": palette_default(c)}
 
 
 def me_info(u):
     with tx() as c:
         own = c.execute("SELECT notation FROM users WHERE sub=?", (u["sub"],)).fetchone() if u and u["sub"] else None
         info = {"notation": own[0] if own else None, "notation_default": notation_default(c),
-                "guest_access": GUEST_ACCESS or OIDC is None, "version": VERSION,
+                "guest_access": GUEST_ACCESS or OIDC is None, "version": VERSION, "palette": palette_default(c),
                 "tours": tours_seen(c, u)}
     return info | {"campfire": campfire_list()}  # own transaction (tx() is not re-entrant)
 

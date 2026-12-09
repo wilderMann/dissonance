@@ -3,6 +3,12 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org/): a new major version means you may
 have to change something in your setup (see the notes of that release).
 
+## [Unreleased]
+
+- Colour schemes: admins choose the colours of the whole app in the Server settings – Amber (as before), Embers,
+  Forest, Night sky, Lagoon or Parchment, each in a light and a dark variant made for reading at night and by the
+  campfire. Everybody, guests included, gets the chosen scheme; the default stays Amber.
+
 ## [1.1.0] – 2026-12-09
 
 - Introductions: on the first visit of a page, signed-in users (and the single user without login) get a short,
