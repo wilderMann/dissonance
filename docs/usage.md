@@ -19,7 +19,8 @@
 - **Songbooks** – create one, add songs, order them (⇅ Sort), then **Play** (with "next song"); **⋯** → *Print /
   download* for print/PDF, one `.cho` file or a ZIP. In a song, **⋯** → *Add to songbooks*.
 - **Booklet** – in the print view choose "A5 booklet", print on A4 landscape, double-sided (flip on the short edge,
-  scale 100 %, no headers/footers), fold the stack in the middle.
+  scale 100 %, no headers/footers), fold the stack in the middle. Page 1 is the cover, page 2 the table of contents
+  (optional), the back cover shows the diagrams of all chords in the book (optional).
 - **On the phone** – open the site and choose "Install app" / "Add to Home screen" in the browser menu. "Save offline"
   in the song list stores all songs on the device.
 - **Settings** – language, theme, chord diagrams, font size, default tempo, editor whitespace (stored per browser).

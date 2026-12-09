@@ -372,6 +372,15 @@ body.fullsheet main { max-width:none; }
 .bcover { display:flex; flex-direction:column; justify-content:center; text-align:center; }
 .bcover h1 { font-size:24pt; margin:0 0 .4em; }
 .bcover p { color:#555; font-size:11pt; }
+.bcover p.by, .pbook .cover p.by { color:inherit; font-size:13pt; margin:0 0 1.2em; }
+.bcover p.made { position:absolute; left:0; right:0; bottom:14mm; font-size:9pt; color:#777; margin:0; }
+.pbook .cover p.made { font-size:.85rem; margin-top:3em; }
+.chart { font-size:var(--fs, 11pt); }
+.chart .charth { font-size:1.4em; margin:0 0 .6em; text-align:center; }
+.chart .chartg { font-size:1.05em; margin:.6em 0 .3em; color:#555; }
+.bart { margin:0; font:7pt/1.2 ui-monospace, "DejaVu Sans Mono", Menlo, Consolas, monospace; color:#777; white-space:pre; overflow:hidden; }
+.chartgrid { display:flex; flex-wrap:wrap; gap:.3em .7em; justify-content:center; }
+.pbook .pchart { margin-top:2.5em; }
 .btoc { font-size:var(--fs); }
 .btoc .toch { font-size:1.5em; margin:0 0 .6em; }
 .tocl { display:flex; gap:.4em; line-height:1.5; }
@@ -398,10 +407,16 @@ body.fullsheet main { max-width:none; }
   .pbook { border:0; padding:0; border-radius:0; }
   .pbook .cover { break-after:page; padding:30vh 0 0; }
   .pbook .toc { break-after:page; }
+  .pbook .pchart { break-before:page; margin-top:0; }
   .pbook .toc ol { columns:2; column-gap:2em; }
   .pbook .toc li { break-inside:avoid; }
   .pbook.newpage .psong + .psong { break-before:page; margin-top:0; }
-  @page { margin:14mm 12mm; }
+  /* empty page margin boxes: Chromium browsers (131+) then print none of their own header/footer (address, date,
+     title) – Chrome on Android has no switch for that. Nothing of our own in them: Firefox and Safari don't support
+     margin boxes (there the print dialog switches headers/footers off), so the print looks the same everywhere. */
+  @page { margin:14mm 12mm;
+    @top-left { content:""; } @top-center { content:""; } @top-right { content:""; }
+    @bottom-left { content:""; } @bottom-center { content:""; } @bottom-right { content:""; } }
   .bsheets { zoom:1 !important; display:block; }
   .bsheet { box-shadow:none; break-after:page; }
   .bwrap:last-child .bsheet { break-after:auto; }
@@ -555,9 +570,12 @@ body.fullsheet main { max-width:none; }
         <label class="check">Format <select id="pr-format" style="width:auto"><option value="a4">A4-Seiten</option><option value="heft">A5-Heft (A4 beidseitig, falten)</option></select></label>
         <label class="check"><input type="checkbox" id="pr-chords" checked> Akkorde</label>
         <label class="check"><input type="checkbox" id="pr-toc" checked> Inhaltsverzeichnis</label>
+        <label class="check" title="Eine Seite mit den Griffbildern aller Akkorde des Liederbuchs – im Heft die Rückseite"><input type="checkbox" id="pr-chart" checked> Griffbilder (Rückseite)</label>
         <label class="check"><input type="checkbox" id="pr-page" checked> Jedes Lied auf neuer Seite</label>
         <label class="check"><input type="checkbox" id="pr-cols"> Zwei Spalten</label>
         <label class="check" title="Lieder mit 2 oder mehr Seiten beginnen links, damit man beim Spielen nicht umblättern muss"><input type="checkbox" id="pr-spread" checked> Lange Lieder auf Doppelseite</label>
+        <label class="check" title="Zieht einseitige Lieder um bis zu drei Plätze vor, damit vor langen Liedern keine Leerseite nötig ist"><input type="checkbox" id="pr-opt"> Liedanordnung optimieren</label>
+        <label class="check" title="Füllt leere Seiten mit zufälliger ASCII-Kunst, wie ssh-keygen sie für neue Schlüssel zeichnet"><input type="checkbox" id="pr-art"> Leerseiten mit ASCII-Kunst</label>
         <label class="check">Drucker wendet an der <select id="pr-flip" style="width:auto"><option value="short">kurzen Kante</option><option value="long">langen Kante</option></select></label>
         <label class="check">Schrift <select id="pr-fs" style="width:auto"><option value="9">klein</option><option value="11">normal</option><option value="13">groß</option></select></label>
         <button class="ib pri" id="pr-go">🖨 Drucken / als PDF</button>
@@ -1288,7 +1306,7 @@ const I18N_EN = {
 "{n} Lied gespeichert": "{n} song saved",
 "{n} Lieder gespeichert": "{n} songs saved",
 " – im Liederbuch „{name}“": " – in the songbook “{name}”",
-"Für ein PDF im Druckdialog „Als PDF speichern“ wählen. Mit „Merken“ gespeicherte Transponierungen werden übernommen.": "For a PDF choose “Save as PDF” in the print dialog. Transpositions saved with “Remember key” are used.",
+"Für ein PDF im Druckdialog „Als PDF speichern“ wählen. Mit „Merken“ gespeicherte Transponierungen werden übernommen. In Firefox und Safari im Druckdialog „Kopf- und Fußzeilen“ ausschalten.": "For a PDF choose “Save as PDF” in the print dialog. Transpositions saved with “Remember key” are used. In Firefox and Safari switch off “Headers and footers” in the print dialog.",
 "Drucken mit: Papier A4 quer, beidseitig – wenden an der gewählten Kante, Skalierung 100 % („Tatsächliche Größe“, nicht „An Seite anpassen“), Kopf- und Fußzeilen aus. Danach den Stapel so wie er aus dem Drucker kommt in der Mitte falten (und heften). Ohne Duplex-Drucker: zuerst nur die ungeraden PDF-Seiten drucken, den Stapel gewendet wieder einlegen, dann die geraden.": "Print with: A4 landscape, double-sided – flip on the chosen edge, scale 100 % (“Actual size”, not “Fit to page”), headers and footers off. Then fold the stack in the middle as it comes out of the printer (and staple it). Without a duplex printer: first print only the odd PDF pages, put the stack back in turned over, then the even ones.",
 "Stimmgerät (Gitarre, Ukulele)": "Tuner (guitar, ukulele)",
 "Stimmen": "Tune",
@@ -1483,6 +1501,19 @@ const I18N_EN = {
 "Gilt für dein Konto auf allen Geräten. In den Dateien bleiben die Akkorde international (wie bei ChordPro).": "Applies to your account on all devices. In the files, chords stay international (as in ChordPro).",
 "Gilt in diesem Browser. In den Dateien bleiben die Akkorde international (wie bei ChordPro).": "Applies in this browser. In the files, chords stay international (as in ChordPro).",
 "Akkordnamen für alle (wer nichts gewählt hat)": "Chord names for everybody (who hasn't chosen)",
+"Griffbilder (Rückseite)": "Chord diagrams (back cover)",
+"Eine Seite mit den Griffbildern aller Akkorde des Liederbuchs – im Heft die Rückseite": "A page with the diagrams of every chord in the songbook – the back cover of the booklet",
+"Griffe in diesem Liederbuch": "Chords in this songbook",
+"Griffe (Forts.)": "Chords (cont.)",
+"Erstellt mit Dissonance": "Made with Dissonance",
+"Liedanordnung optimieren": "Optimise song order",
+"Zieht einseitige Lieder um bis zu drei Plätze vor, damit vor langen Liedern keine Leerseite nötig ist": "Moves one-page songs up to three places forward so that long songs need no blank page in front of them",
+"Leerseiten mit ASCII-Kunst": "ASCII art on blank pages",
+"Füllt leere Seiten mit zufälliger ASCII-Kunst, wie ssh-keygen sie für neue Schlüssel zeichnet": "Fills blank pages with random ASCII art, the way ssh-keygen draws it for new keys",
+"Liedanordnung optimiert: {n} verschoben, {b}.": "Song order optimised: {n} moved, {b}.",
+"{n} Seite weniger": "{n} page fewer",
+"{n} Seiten weniger": "{n} pages fewer",
+"Liedanordnung: keine Leerseite zu sparen, die Reihenfolge bleibt.": "Song order: no blank page to save, the order stays.",
 "Farben": "Colours",
 "Gilt für alle auf diesem Server. Hell oder dunkel wählt weiterhin jeder selbst in den Einstellungen.": "Applies to everybody on this server. Light or dark is still everybody's own choice in the settings.",
 "Hallo": "Hello",
@@ -3267,12 +3298,13 @@ $("#dlg-close").onclick = () => $("#dlg-books").close();
 
 /* print view: the browser's print dialog makes the PDF */
 let printBook = null;
-const PRINT_DEF = { format: "a4", chords: true, toc: true, page: true, cols: false, spread: true, flip: "short", fs: "11" };
+const PRINT_DEF = { format: "a4", chords: true, toc: true, chart: true, page: true, cols: false, spread: true, opt: false, art: false, flip: "short", fs: "11" };
 const PRINT_OPTS = Object.keys(PRINT_DEF);
 const popts = { ...PRINT_DEF, ...store.get("print", {}) };
 for (const k of PRINT_OPTS) { const i = $("#pr-" + k); if (i.type === "checkbox") i.checked = !!popts[k]; else i.value = popts[k]; }
 const PRINT_HINT = {
-  a4: "Für ein PDF im Druckdialog „Als PDF speichern“ wählen. Mit „Merken“ gespeicherte Transponierungen werden übernommen.",
+  a4: "Für ein PDF im Druckdialog „Als PDF speichern“ wählen. Mit „Merken“ gespeicherte Transponierungen werden übernommen. " +
+    "In Firefox und Safari im Druckdialog „Kopf- und Fußzeilen“ ausschalten.",
   heft: "Drucken mit: Papier A4 quer, beidseitig – wenden an der gewählten Kante, Skalierung 100 % („Tatsächliche Größe“, " +
     "nicht „An Seite anpassen“), Kopf- und Fußzeilen aus. Danach den Stapel so wie er aus dem Drucker kommt in der Mitte falten " +
     "(und heften). Ohne Duplex-Drucker: zuerst nur die ungeraden PDF-Seiten drucken, den Stapel gewendet wieder einlegen, dann die geraden.",
@@ -3304,23 +3336,91 @@ function drawPrint() {
   $("#pr-cols").parentNode.hidden = heft;
   $("#pr-flip").parentNode.hidden = !heft;
   $("#pr-spread").parentNode.hidden = !heft || !$("#pr-page").checked;
+  $("#pr-opt").parentNode.hidden = !heft || !$("#pr-page").checked || !$("#pr-spread").checked;
+  $("#pr-art").parentNode.hidden = !heft;
+  $("#pr-chart").parentNode.hidden = !$("#pr-chords").checked;
   $("#pr-hint").textContent = $t(PRINT_HINT[heft ? "heft" : "a4"]);
   pageStyle(heft);
   document.title = b.name;  // default PDF file name
   root.replaceChildren();
   if (heft) return drawBooklet(b, list, root, fsPt);
   root.className = "pbook" + ($("#pr-page").checked ? " newpage" : "") + ($("#pr-cols").checked ? " cols2" : "");
-  const cover = el("div", "cover");
-  cover.append(el("h1", "", b.name), el("p", "", plural(list.length, "{n} Lied", "{n} Lieder") + " · "
-    + new Date().toLocaleDateString(locale(), { dateStyle: "long" })));
-  root.append(cover);
+  root.append(coverOf(b, list, "cover"));
   if ($("#pr-toc").checked && list.length) {
     const toc = el("div", "toc"), ol = el("ol");
     for (const s of list) { const li = el("li"); li.append(el("span", "", s.title), el("span", "ar", s.artist ? " – " + s.artist : "")); ol.append(li); }
     toc.append(el("h2", "", $t("Inhalt")), ol); root.append(toc);
   }
-  list.forEach((s, i) => { const d = el("div", "psong"); d.append(songSheet(s, i, fsPt)); root.append(d); });
+  const used = [];
+  list.forEach((s, i) => { const d = el("div", "psong"), sh = songSheet(s, i, fsPt); used.push(chordsOfSheet(s, sh)); d.append(sh); root.append(d); });
   if (!list.length) root.append(el("p", "empty", $t("Das Liederbuch ist leer.")));
+  const groups = wantChart() ? bookChords(used) : [];
+  if (groups.length) {
+    const c = el("div", "pchart"), box = chartBox(true);
+    box.style.setProperty("--fs", "16pt");  // a whole A4 page: bigger than in the A5 booklet
+    for (const g of groups) { if (groups.length > 1) box.append(el("h3", "chartg", INST_NAME[g.inst])); const grid = el("div", "chartgrid"); g.chords.forEach(x => grid.append(chartDiagram(g.inst, x))); box.append(grid); }
+    c.append(box); root.append(c);
+  }
+}
+/* cover: name, author (the songbook's owner, shown to signed-in users), number of songs and date, "made with" */
+function coverOf(b, list, cls) {
+  const c = el("div", cls);
+  c.append(el("h1", "", b.name));
+  if (b.owner) c.append(el("p", "by", $t("von {name}", { name: b.owner })));
+  c.append(el("p", "", plural(list.length, "{n} Lied", "{n} Lieder") + " · " + new Date().toLocaleDateString(locale(), { dateStyle: "long" })),
+    el("p", "made", $t("Erstellt mit Dissonance")));
+  return c;
+}
+/* chord overview (back cover): every chord of the printed songs as they are printed (transposed, chord names as set),
+   per instrument (the one the song's diagrams use), sorted by root note */
+const wantChart = () => $("#pr-chart").checked && $("#pr-chords").checked;
+function chordsOfSheet(s, sh) {
+  return { inst: instFor(s.id, s.content), text: s.content, names: [...sh.querySelectorAll(".c[data-c]")].map(e => e.dataset.c) };
+}
+function bookChords(used) {
+  const by = {};
+  for (const u of used) {
+    const m = by[u.inst] || (by[u.inst] = new Map()), defs = songDefines(u.text, TUNING[u.inst].length);
+    for (const c of u.names) if (CHORD.test(c) && !m.has(c)) m.set(c, defs[c] || null);
+  }
+  const key = c => { const x = c.match(CHORD); return [IDX[x[1]], x[2].length, x[3] ? 1 : 0]; };
+  const cmp = ([a], [b]) => { const x = key(a), y = key(b); return x[0] - y[0] || x[2] - y[2] || x[1] - y[1] || a.localeCompare(b); };
+  return Object.entries(by).filter(([, m]) => m.size).sort(([a], [b]) => a.localeCompare(b))
+    .map(([inst, m]) => ({ inst, chords: [...m].sort(cmp) }));
+}
+const chartDiagram = (inst, [c, def]) => diagram(showChord(c), def || chordShape(c, inst), TUNING[inst].length);
+function chartBox(first) {
+  const box = el("div", "chart");
+  box.append(el("h2", "charth", $t(first ? "Griffe in diesem Liederbuch" : "Griffe (Forts.)")));
+  return box;
+}
+/* booklet: one A5 page; the diagrams shrink until all fit (down to 6 pt), only beyond that more pages */
+function chartPages(groups, host) {
+  const page = (fs, first) => {
+    const p = el("div", "bpage bchart"), body = el("div", "bbody"), box = chartBox(first);
+    box.style.setProperty("--fs", fs + "pt"); body.append(box); p.append(body); host.append(p);
+    return { p, box, fits: () => box.offsetHeight <= body.clientHeight - 6 };
+  };
+  const fill = (pg, g, chords) => {
+    if (groups.length > 1) pg.box.append(el("h3", "chartg", INST_NAME[g.inst]));
+    const grid = el("div", "chartgrid"); pg.box.append(grid); return grid;
+  };
+  for (let fs = 12; fs >= 6; fs -= 0.5) {
+    const pg = page(fs, true);
+    for (const g of groups) { const grid = fill(pg, g); g.chords.forEach(x => grid.append(chartDiagram(g.inst, x))); }
+    if (pg.fits()) return [pg.p];
+    pg.p.remove();
+  }
+  const pages = []; let pg = page(6, true); pages.push(pg.p);
+  for (const g of groups) {
+    let grid = fill(pg, g);
+    for (const x of g.chords) {
+      const d = chartDiagram(g.inst, x); grid.append(d);
+      if (pg.fits()) continue;
+      d.remove(); pg = page(6, false); pages.push(pg.p); grid = fill(pg, g); grid.append(d);
+    }
+  }
+  return pages;
 }
 
 /* Pages are filled block by block (title, line, section …) in an off-screen box of the real A5 size;
@@ -3375,43 +3475,67 @@ function drawBooklet(b, list, root, fsPt) {
   root.className = "pbook booklet";
   const host = el("div", "bmeasure"); document.body.append(host);
   const blank = () => { const p = el("div", "bpage bblank"); p.append(el("div", "bbody")); return p; };
-  const cover = el("div", "bpage bcover");
-  cover.append(el("h1", "", b.name), el("p", "", plural(list.length, "{n} Lied", "{n} Lieder") + " · "
-    + new Date().toLocaleDateString(locale(), { dateStyle: "long" })));
-  const pages = [cover], titles = [], tocNums = [];
+  const cover = coverOf(b, list, "bpage bcover");
+  const pages = [cover], titles = [], tocRows = [], used = [];
+  const tocText = s => s.title + (s.artist ? " – " + s.artist : "");
   if ($("#pr-toc").checked && list.length) {
+    // one line per song: the number of TOC pages does not depend on the order (songs may be reordered below)
     const toc = makeFlow(host, "btoc", fsPt); toc.page(); toc.add(el("h2", "toch", $t("Inhalt")));
     list.forEach((s, i) => {
-      const r = el("div", "tocl"), n = el("span", "tp", "000");
-      r.append(el("span", "tn", (i + 1) + "."), el("span", "tt", s.title + (s.artist ? " – " + s.artist : "")), n);
-      tocNums.push(n); toc.add(r);
+      const r = el("div", "tocl"), n = el("span", "tn", (i + 1) + "."), t = el("span", "tt", tocText(s)), p = el("span", "tp", "000");
+      r.append(n, t, p); tocRows.push({ n, t, p }); toc.add(r);
     });
     pages.push(...toc.pages);
   }
   const newpage = $("#pr-page").checked, spread = newpage && $("#pr-spread").checked;
-  let shared = null;
+  let shared = null, order = [];
   list.forEach((s, i) => {
-    const sh = songSheet(s, i, fsPt);
-    titles.push(sh.querySelector(".ttl"));
+    const sh = songSheet(s, i, fsPt), title = sh.querySelector(".ttl");
+    used.push(chordsOfSheet(s, sh));
     if (!newpage) {
       if (!shared) { shared = makeFlow(host, sh.className, fsPt); shared.page(); }
       else shared.add(el("div", "blank"));
       [...sh.children].forEach(n => shared.add(n));
+      order.push({ s, title });
       return;
     }
     const f = makeFlow(host, sh.className, fsPt); f.page();
     [...sh.children].forEach(n => f.add(n));
-    // page numbers: odd = right, even = left. A song of 2+ pages should start left so the first two pages face each other.
-    if (spread && f.pages.length > 1 && (pages.length + 1) % 2 === 1) pages.push(blank());
-    pages.push(...f.pages);
+    order.push({ s, title, n: f.pages.length, pages: f.pages });
   });
+  // the chord overview is the outside back cover (last page); blank pages to fill the last sheet go in front of it
+  const chart = wantChart() ? bookChords(used) : [], back = chart.length ? chartPages(chart, host) : [];
+  let moved = 0, saved = 0;
+  if (newpage) {
+    // page numbers: odd = right, even = left. A song of 2+ pages should start left so the first two pages face each other.
+    if (spread && $("#pr-opt").checked) {
+      const total = o => { const t = pages.length + o.reduce((a, x) => a + x.n, 0) + blanksFor(o, pages.length) + back.length; return t + (4 - t % 4) % 4; };
+      const before = total(order);
+      order = optimizeOrder(order, pages.length); moved = order.moved;
+      saved = before - total(order);
+    }
+    for (const x of order) {
+      if (spread && x.n > 1 && (pages.length + 1) % 2 === 1) pages.push(blank());
+      pages.push(...x.pages);
+    }
+  }
   if (shared) pages.push(...shared.pages);
-  while (pages.length % 4) pages.push(blank());
+  // numbers in the printed order (titles "1. …" and the table of contents)
+  order.forEach((x, k) => {
+    titles.push(x.title); x.title.querySelector(".pnum").textContent = (k + 1) + ". ";
+    if (tocRows[k]) { tocRows[k].n.textContent = (k + 1) + "."; tocRows[k].t.textContent = tocText(x.s); }
+  });
+  while ((pages.length + back.length) % 4) pages.push(blank());
+  pages.push(...back);
+  if ($("#pr-art").checked) {
+    const cell = artCell(host, fsPt);
+    pages.forEach((p, k) => { if (p.classList.contains("bblank")) p.firstChild.append(randomArt(b.name + ":" + (k + 1), cell, k + 1)); });
+  }
   pages.forEach((p, k) => {
     p.classList.add((k + 1) % 2 ? "right" : "left");
-    if (k && !p.classList.contains("bblank")) p.append(el("div", "pno", String(k + 1)));
+    if (k && !p.classList.contains("bblank") && !p.classList.contains("bchart")) p.append(el("div", "pno", String(k + 1)));
   });
-  titles.forEach((t, i) => { if (tocNums[i]) tocNums[i].textContent = pages.indexOf(t.closest(".bpage")) + 1; });
+  titles.forEach((t, i) => { if (tocRows[i]) tocRows[i].p.textContent = pages.indexOf(t.closest(".bpage")) + 1; });
   // imposition: sheet s front = pages N-2s | 2s+1, back = 2s+2 | N-2s-1 (1-based); folded stack reads 1…N
   const N = pages.length, sheets = el("div", "bsheets"), flipLong = $("#pr-flip").value === "long";
   for (let s = 0; s < N / 4; s++) {
@@ -3422,8 +3546,78 @@ function drawBooklet(b, list, root, fsPt) {
     }
   }
   host.remove();
-  root.append(el("p", "hint noprint", $t(N === 4 ? "{n} Seiten A5 auf {m} Blatt A4 (beidseitig)." : "{n} Seiten A5 auf {m} Blättern A4 (beidseitig).", { n: N, m: N / 4 })), sheets);
+  const info = el("p", "hint noprint", $t(N === 4 ? "{n} Seiten A5 auf {m} Blatt A4 (beidseitig)." : "{n} Seiten A5 auf {m} Blättern A4 (beidseitig).", { n: N, m: N / 4 }));
+  if ($("#pr-opt").checked && spread) info.append(" " + (saved ? $t("Liedanordnung optimiert: {n} verschoben, {b}.", { n: plural(moved, "{n} Lied", "{n} Lieder"), b: plural(saved, "{n} Seite weniger", "{n} Seiten weniger") })
+    : $t("Liedanordnung: keine Leerseite zu sparen, die Reihenfolge bleibt.")));
+  root.append(info, sheets);
   sheets.style.zoom = Math.min(1, root.clientWidth / (297 * 96 / 25.4));
+}
+/* blank pages the "long songs on a spread" rule adds for this order, starting after `used` pages */
+function blanksFor(order, used) {
+  let n = used, b = 0;
+  for (const x of order) { if (x.n > 1 && (n + 1) % 2 === 1) { b++; n++; } n += x.n; }
+  return b;
+}
+/* "Optimise song order": where a song of 2+ pages would start on a right page (and need a blank page in front), pull
+   the next one-page song from at most three places further on in front of it. The order stays the chosen one apart
+   from these small moves. */
+function optimizeOrder(order, used, reach = 3) {
+  const rest = [...order], out = [];
+  let n = used;
+  out.moved = 0;  // songs pulled forward
+  while (rest.length) {
+    let pick = 0;
+    if (rest[0].n > 1 && (n + 1) % 2 === 1) {
+      const j = rest.slice(1, reach + 1).findIndex(x => x.n === 1);
+      if (j >= 0) { pick = j + 1; out.moved++; }
+    }
+    const [x] = rest.splice(pick, 1);
+    if (x.n > 1 && (n + 1) % 2 === 1) n++;
+    n += x.n; out.push(x);
+  }
+  return out;
+}
+/* ASCII art for blank pages – the "drunken bishop" of ssh-keygen's key fingerprints, page-sized: a few bishops walk
+   diagonally from random places; every field shows how often it was visited (" .o+=*BOX@%&#/^"), S = start, E = end.
+   Seeded by songbook name and page number: the same booklet always gets the same pictures (preview = print). */
+function artCell(host, fsPt) {
+  const p = el("div", "bpage"), body = el("div", "bbody"), pre = el("pre", "bart", ("M".repeat(100) + "\n").repeat(9) + "M".repeat(100));
+  pre.style.display = "inline-block";  // as wide as its text (a block would be as wide as the page)
+  body.append(pre); p.append(body); host.append(p);
+  const r = { w: pre.offsetWidth / 100, h: pre.offsetHeight / 10, cols: 0, rows: 0 };
+  r.cols = Math.floor(body.clientWidth / r.w); r.rows = Math.floor((body.clientHeight - 6) / r.h);
+  p.remove(); return r;
+}
+function randomArt(seed, cell, pageNo) {
+  let a = 2166136261;
+  for (const ch of seed) a = Math.imul(a ^ ch.charCodeAt(0), 16777619);
+  const rnd = () => {  // mulberry32
+    a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+  const W = Math.max(4, cell.cols - 2), H = Math.max(3, cell.rows - 2), field = new Array(W * H).fill(0);
+  const SYM = " .o+=*BOX@%&#/^", bishops = Math.max(1, Math.round(W * H / 500)), steps = Math.round(W * H * 0.7 / bishops);
+  let start = -1, end = -1;
+  for (let k = 0; k < bishops; k++) {
+    let x = rnd() * W | 0, y = rnd() * H | 0;
+    if (k === 0) start = y * W + x;
+    for (let i = 0; i < steps; i++) {
+      const d = rnd() * 4 | 0;
+      x = Math.min(W - 1, Math.max(0, x + (d & 1 ? 1 : -1)));
+      y = Math.min(H - 1, Math.max(0, y + (d & 2 ? 1 : -1)));
+      field[y * W + x]++;
+    }
+    end = y * W + x;
+  }
+  const label = (t, w) => { const l = Math.max(0, (w - t.length) >> 1); return "-".repeat(l) + t + "-".repeat(Math.max(0, w - l - t.length)); };
+  const lines = ["+" + label("[Dissonance]", W) + "+"];
+  for (let y = 0; y < H; y++) {
+    let row = "";
+    for (let x = 0; x < W; x++) { const i = y * W + x; row += i === start ? "S" : i === end ? "E" : SYM[Math.min(field[i], SYM.length - 1)]; }
+    lines.push("|" + row + "|");
+  }
+  lines.push("+" + label("[" + pageNo + "]", W) + "+");
+  return el("pre", "bart", lines.join("\n"));
 }
 for (const k of PRINT_OPTS) $("#pr-" + k).onchange = () => {
   const o = {}; for (const x of PRINT_OPTS) { const i = $("#pr-" + x); o[x] = i.type === "checkbox" ? i.checked : i.value; }

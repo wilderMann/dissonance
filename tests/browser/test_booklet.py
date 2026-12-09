@@ -27,6 +27,9 @@ songs = call("GET", "/api/songs")["songs"]
 ids = [s["id"] for s in songs]
 for t, v in [("Kurz", 2), ("Sehr lang", 18), ("Mittel", 5), ("Lang", 9), ("Noch eins", 3)]:
     ids.append(call("POST", "/api/songs", {"content": gen(t, v), "overwrite": True})["id"])
+# many different chords: the chord overview on the back cover has to shrink (or take more than one page)
+many = " ".join(f"[{r}{q}]la" for r in ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B") for q in ("", "m", "7", "maj7", "m7", "sus4"))
+ids.append(call("POST", "/api/songs", {"content": "{title: Akkordreich}\n" + many + "\n", "overwrite": True})["id"])
 bid = call("POST", "/api/books", {"name": "Heft-Test"})["id"]
 call("PUT", f"/api/books/{bid}", {"songs": ids})
 
@@ -38,7 +41,9 @@ try:
         m.js("localStorage.setItem('lb.diagDefault', JSON.stringify(arguments[0]))", os.environ["DIAG"])
         m.cmd("WebDriver:Navigate", {"url": "about:blank"})
     m.cmd("WebDriver:Navigate", {"url": BASE + f"/#/songbook/{bid}/print"})
-    wait("document.querySelectorAll('#pbook .psong').length===7")
+    wait("document.querySelectorAll('#pbook .psong').length===8")
+    check("A4: cover says made with Dissonance", m.js("return document.querySelector('#pbook .cover .made').textContent") == "Erstellt mit Dissonance")
+    check("A4: chord overview at the end", m.js("return document.querySelector('#pbook > :last-child').classList.contains('pchart') && document.querySelectorAll('#pbook .pchart .dg').length") > 70)
     if os.environ.get("DIAG"):
         check("diagrams in print", m.js("return document.querySelectorAll('#pbook .diag .dg').length") > 10)
     m.js("const s=document.querySelector('#pr-format'); s.value='heft'; s.onchange();")
@@ -55,6 +60,26 @@ try:
         pagestyle: document.querySelector('#pstyle') && document.querySelector('#pstyle').textContent,
         label: document.querySelector('#pbook .blabel').textContent,
       };""")
+    chart = m.js("""
+      const pages = [...document.querySelectorAll('#pbook .bpage')], num = p => +(p.querySelector('.pno') || {textContent: 0}).textContent;
+      const order = [...document.querySelectorAll('#pbook .bsheet')].flatMap(s => [...s.children]);
+      const N = order.length, byPage = new Array(N);
+      // page number of every page from the imposition (sheet s front = N-2s | 2s+1, back = 2s+2 | N-2s-1)
+      for (let s = 0; s < N / 4; s++) [[N - 2 * s, 2 * s + 1], [2 * s + 2, N - 2 * s - 1]].forEach(([l, r], k) => { byPage[l - 1] = order[4 * s + 2 * k]; byPage[r - 1] = order[4 * s + 2 * k + 1]; });
+      const used = new Set([...document.querySelectorAll('#pbook .bpage:not(.bchart) .c[data-c]')].map(e => e.textContent));
+      const shown = [...document.querySelectorAll('#pbook .bchart .dg .dn')].map(t => t.textContent);
+      return { last: byPage[N - 1].classList.contains('bchart'), lastNo: !byPage[N - 1].querySelector('.pno'),
+               blanksBefore: byPage.map((p, i) => p.classList.contains('bblank') ? i + 1 : 0).filter(Boolean),
+               chartPages: byPage.map((p, i) => p.classList.contains('bchart') ? i + 1 : 0).filter(Boolean), N,
+               missing: [...used].filter(c => !shown.includes(c)), extra: shown.filter(c => !used.has(c)), dup: shown.length - new Set(shown).size,
+               made: document.querySelector('#pbook .bcover .made').textContent,
+               firstChords: shown.slice(0, 4) };""")
+    print("chart:", chart["chartPages"], "blanks:", chart["blanksBefore"], "of", chart["N"])
+    check("back cover = chord overview, without page number", chart["last"] and chart["lastNo"], chart)
+    check("chord overview at the end, blank pages in front of it", all(b < min(chart["chartPages"]) for b in chart["blanksBefore"]), chart)
+    check("every chord of the songs in the overview, once", not chart["missing"] and not chart["extra"] and not chart["dup"], chart)
+    check("sorted by root note", chart["firstChords"][0] == "C", chart["firstChords"])
+    check("cover: made with Dissonance", chart["made"] == "Erstellt mit Dissonance")
     sheets = info["sheets"]
     N = len(sheets) * 2
     print("pages:", len(sheets) * 2)
@@ -78,13 +103,57 @@ try:
     pdf = base64.b64decode(m.cmd("WebDriver:Print", {"background": True, "orientation": "landscape", "shrinkToFit": False,
         "page": {"width": 21.0, "height": 29.7}, "margin": {"top": 0, "bottom": 0, "left": 0, "right": 0}})["value"])
     open(os.path.join(SHOTS, "booklet%s.pdf" % os.environ.get("DIAG", "")), "wb").write(pdf)
+    # optimise song order: one-page songs move up (at most 3 places) so that long songs need no blank page in front
+    STATE = """
+      const pages = [...document.querySelectorAll('#pbook .bsheet')].flatMap(s => [...s.children]), N = pages.length, byPage = new Array(N);
+      for (let s = 0; s < N / 4; s++) [[N - 2 * s, 2 * s + 1], [2 * s + 2, N - 2 * s - 1]].forEach(([l, r], k) => { byPage[l - 1] = pages[4 * s + 2 * k]; byPage[r - 1] = pages[4 * s + 2 * k + 1]; });
+      const songs = []; byPage.forEach((p, i) => p.querySelectorAll('.ttl').forEach(t => songs.push([t.textContent, i + 1])));
+      const len = {}; songs.forEach(([t], k) => { const nx = songs[k + 1]; len[t] = (nx ? nx[1] : byPage.findIndex(p => p.classList.contains('bchart')) + 1 || N + 1) - songs[k][1]; });
+      return { songs, N, blanks: byPage.filter(p => p.classList.contains('bblank')).length,
+               toc: [...document.querySelectorAll('#pbook .tocl')].map(r => [r.querySelector('.tn').textContent, r.querySelector('.tt').textContent, +r.querySelector('.tp').textContent]),
+               hint: document.querySelector('#pbook > p.hint').textContent,
+               overflow: [...document.querySelectorAll('#pbook .bbody')].filter(b => b.scrollHeight > b.clientHeight + 1).length };"""
+    plain = m.js(STATE)
+    m.js("const o=document.querySelector('#pr-opt'); o.checked=true; o.onchange();")
+    opt = m.js(STATE)
+    print("blanks:", plain["blanks"], "->", opt["blanks"], "|", opt["hint"])
+    names = lambda st: [t.split(". ", 1)[1] for t, _ in st["songs"]]
+    check("optimised: fewer blank pages", opt["blanks"] < plain["blanks"], (plain["blanks"], opt["blanks"]))
+    check("optimised: same songs, numbered 1…n in the new order", sorted(names(opt)) == sorted(names(plain))
+          and [t.split(". ")[0] for t, _ in opt["songs"]] == [str(k + 1) for k in range(len(opt["songs"]))], opt["songs"])
+    check("optimised: songs move at most 3 places", all(abs(names(opt).index(t) - k) <= 3 for k, t in enumerate(names(plain))), (names(plain), names(opt)))
+    check("optimised: long songs still start left", all(p % 2 == 0 for t, p in opt["songs"] if t.split(". ", 1)[1] in ("Sehr lang", "Lang")), opt["songs"])
+    check("optimised: table of contents follows", all(f"{n}." == f"{t.split('. ')[0]}." and tt.split(" – ")[0] == t.split(". ", 1)[1] and tp == p
+                                                     for (n, tt, tp), (t, p) in zip([(r[0][:-1], r[1], r[2]) for r in opt["toc"]], opt["songs"])), (opt["toc"], opt["songs"]))
+    check("optimised: hint says what changed", "verschoben" in opt["hint"] and f"{plain['N'] - opt['N']} Seiten weniger" in opt["hint"], opt["hint"])
+    m.js("const o=document.querySelector('#pr-opt'); o.checked=false; o.onchange();")
+    # ASCII art on blank pages
+    m.js("const a=document.querySelector('#pr-art'); a.checked=true; a.onchange();")
+    art = m.js("""return { blanks: document.querySelectorAll('#pbook .bblank').length, art: document.querySelectorAll('#pbook .bblank .bart').length,
+                           first: (document.querySelector('#pbook .bblank .bart') || {}).textContent || '',
+                           overflow: [...document.querySelectorAll('#pbook .bart')].filter(a => a.offsetHeight > a.parentNode.clientHeight || a.scrollWidth > a.parentNode.clientWidth + 1).length,
+                           wide: [...document.querySelectorAll('#pbook .bart')].every(a => a.offsetWidth > a.parentNode.clientWidth * 0.9) };""")
+    lines = art["first"].split("\n")
+    check("art on every blank page", art["blanks"] > 0 and art["art"] == art["blanks"], art)
+    check("art: framed like ssh-keygen", lines[0].startswith("+") and "[Dissonance]" in lines[0] and lines[1].startswith("|") and "S" in art["first"] and "E" in art["first"], lines[:3])
+    check("art fills the page without overflowing", not art["overflow"] and art["wide"] and len(lines) > 30, (art["overflow"], art["wide"], len(lines)))
+    b.shot(f"booklet-art-{W}")
+    m.js("const a=document.querySelector('#pr-art'); a.onchange();")
+    check("art: same picture when drawn again (preview = print)", m.js("return document.querySelector('#pbook .bblank .bart').textContent") == art["first"])
+    pdf = base64.b64decode(m.cmd("WebDriver:Print", {"background": True, "orientation": "landscape", "shrinkToFit": False,
+        "page": {"width": 21.0, "height": 29.7}, "margin": {"top": 0, "bottom": 0, "left": 0, "right": 0}})["value"])
+    open(os.path.join(SHOTS, "booklet-art.pdf"), "wb").write(pdf)
+    m.js("const a=document.querySelector('#pr-art'); a.checked=false; a.onchange();")
     m.js("const s=document.querySelector('#pr-flip'); s.value='long'; s.onchange();")
     check("long-edge: back sides rotated", m.js("return document.querySelectorAll('#pbook .bsheet.flip').length") == N // 4)
     m.js("const s=document.querySelector('#pr-flip'); s.value='short'; s.onchange(); const p=document.querySelector('#pr-page'); p.checked=false; p.onchange();")
     check("flowing mode (no new page per song) fits", m.js("return [...document.querySelectorAll('#pbook .bbody')].every(b => b.scrollHeight <= b.clientHeight + 1)"))
     print("flow pages:", m.js("return document.querySelectorAll('#pbook .bpage').length"))
     m.js("const p=document.querySelector('#pr-page'); p.checked=true; p.onchange(); const s=document.querySelector('#pr-format'); s.value='a4'; s.onchange();")
-    check("back to A4: page style removed", m.js("return !document.querySelector('#pstyle') && document.querySelectorAll('#pbook .psong').length===7"))
+    check("back to A4: page style removed", m.js("return !document.querySelector('#pstyle') && document.querySelectorAll('#pbook .psong').length===8"))
+    m.js("const s=document.querySelector('#pr-format'); s.value='heft'; s.onchange(); const c=document.querySelector('#pr-chart'); c.checked=false; c.onchange();")
+    check("without the overview: no chord page", wait("document.querySelectorAll('#pbook .bsheet').length>0") and m.js("return document.querySelectorAll('#pbook .bchart').length") == 0)
+    m.js("const c=document.querySelector('#pr-chart'); c.checked=true; c.onchange(); const s=document.querySelector('#pr-format'); s.value='a4'; s.onchange();")
 finally:
     b.close()
 finish()

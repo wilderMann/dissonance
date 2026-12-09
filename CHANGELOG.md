@@ -8,6 +8,15 @@ have to change something in your setup (see the notes of that release).
 - Colour schemes: admins choose the colours of the whole app in the Server settings – Amber (as before), Embers,
   Forest, Night sky, Lagoon or Parchment, each in a light and a dark variant made for reading at night and by the
   campfire. Everybody, guests included, gets the chosen scheme; the default stays Amber.
+- Songbook print: the cover shows the author and "Made with Dissonance"; new option *Chord diagrams (back cover)* – a
+  page with every chord of the songbook. In the A5 booklet it is the outside back cover, and blank pages that fill the
+  last sheet now go in front of it (before, the last page could be a song page on the outside of the booklet).
+- A5 booklet, two new options: *Optimise song order* moves one-page songs up to three places forward so that long
+  songs need no blank page in front of them; *ASCII art on blank pages* fills blank pages with random ASCII art in the
+  style of ssh-keygen's key pictures.
+- Printing (song and songbook on A4): Chrome and other Chromium browsers no longer add their own header and footer
+  (web address, date, title) – Chrome on Android has no switch for them. Firefox and Safari don't allow a page to do
+  that; there switch *Print headers and footers* off in the print dialog (the print view now says so).
 - Printing a song: the ⋯ menu with "Print" was printed over the song (it closed only after the print dialog). It now
   closes first, and menus and overlays never go on paper, also with Ctrl+P while one is open.
 

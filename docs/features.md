@@ -96,10 +96,17 @@
 - 🎲 **Random** opens a random song of the songbook.
 - **⇅ Sort** in a songbook: sort by title, artist, owner or key in one tap, or drag songs by their handle ⠿ (mouse,
   touch; arrow keys on the handle); ✕ takes a song out of the book. Outside sort mode the list stays clean.
-- Print view: cover, table of contents, one song per page or continuous, two columns, font size, chords on/off.
+- Print view: cover (name, author, number of songs, date, "Made with Dissonance"), table of contents, one song per page
+  or continuous, two columns, font size, chords on/off, and a page with the diagrams of every chord in the songbook
+  (as printed: transposed, in the chosen chord names, per instrument, sorted by root).
 - **A5 booklet**: pages laid out on A4 landscape in booklet order, page numbers and a table of contents with real page
-  numbers, songs of two pages start on a left page so you never turn pages mid-song, option for printers that flip on
-  the long edge.
+  numbers, songs of two pages start on a left page so you never turn pages mid-song (optional; a blank page is added
+  where needed), the chord diagrams on the outside back cover (blank pages that fill the last sheet go in front of it),
+  option for printers that flip on the long edge. Songs are printed in the songbook's order (⇅ Sort or dragged).
+  Optional: *Optimise song order* pulls one-page songs up to three places forward where a long song would otherwise
+  need a blank page (the hint says how many pages that saves); *ASCII art on blank pages* fills the remaining blank
+  pages with a page-sized "drunken bishop" picture like ssh-keygen draws for new keys (always the same for the same
+  songbook).
 - Export a songbook as one ChordPro file or as a ZIP of numbered `.cho` files.
 - **Share a songbook** (with login; songbook → ⋯ → Share) with a link – also a private one. Whoever has the link can view, play, print and
   download it without an account; "New link" replaces it, "Stop sharing" switches it off. Private songs of other
