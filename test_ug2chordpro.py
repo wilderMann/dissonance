@@ -406,7 +406,7 @@ class Server(unittest.TestCase):
 
     def test_version(self):
         version = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "VERSION")).read().strip()
-        self.assertRegex(version, r"^\d+\.\d+\.\d+$")
+        self.assertRegex(version, r"^\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?$")  # test releases: 1.1.0-beta.1
         with urllib.request.urlopen(self.base + "/sw.js") as r:
             self.assertIn(f'"dissonance-{version}"', r.read().decode())  # offline cache per release
         self.assertEqual(self.call("GET", "/api/me")[1]["version"], version)
