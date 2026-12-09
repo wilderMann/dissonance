@@ -40,6 +40,7 @@ try:
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/edit/" + song["file"]})
     wait("!document.querySelector('#edit').hidden"); m.js("document.querySelector('#e-more').click()")
     check("owner sees 👥, visibility and delete in the editor's ⋯", vis("#e-collab") and vis("#e-vis") and vis("#e-delete"))
+    b.shot(f"collab-editor-menu-{W}")
     m.js("document.querySelector('#e-collab').click()")
     check("collaboration dialog lists Bob", wait("document.querySelector('#dlg-collab').open && document.querySelector('#co-list').textContent.includes('Bob')"))
     check("not herself", "Alice" not in m.js("return document.querySelector('#co-list').textContent"))

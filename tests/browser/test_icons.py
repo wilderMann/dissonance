@@ -1,5 +1,5 @@
 """Pixel icons: the glyphs on buttons, in menus and tags are pixel drawings in the accent colour; the glyph stays in
-the page for screen readers (textContent is unchanged), <option>s keep theirs. Pressing a button makes its icon glitch
+the page for screen readers (textContent is unchanged); visibility is a toggle with the icons. Pressing a button makes its icon glitch
 (at least 350 ms), releasing stops it. Screenshots: icons-list/song/menu/press-<width>.png."""
 import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -46,9 +46,16 @@ try:
     time.sleep(0.6)
     check("release: icon calm again", m.js("const s = document.querySelector('#to-edit .pi'); return !s.classList.contains('on') && "
                                            "!s.querySelector('.pi-m').hasAttribute('mask')"))
-    # options keep their glyphs, campfire is a pixel fire
-    check("<option>s keep their glyphs", m.js("return [...document.querySelectorAll('#e-vis option')].map(o => o.textContent).join('|')")
-          in ("🌐 öffentlich|🔒 privat", "🌐 public|🔒 private"))
+    # visibility: a toggle with the pixel icons (an <option> could not show them); a tap switches, the menu stays open
+    m.js("document.querySelector('#to-edit').click()")
+    wait("document.querySelector('#e-text').offsetParent && document.querySelector('#e-vis .pi')")
+    vis = "const b = document.querySelector('#e-vis'); return [b.value, b.querySelector('.pi') && b.querySelector('.pi').dataset.pi]"
+    check("visibility toggle shows 🌐 as an icon", m.js(vis) == ["1", "globe"], m.js(vis))
+    m.js("document.querySelector('#e-more').click()")
+    m.js("document.querySelector('#e-vis').click()")
+    check("a tap switches to 🔒, menu stays open", m.js(vis) == ["0", "lock"] and not m.js("return document.querySelector('#e-menu').hidden"), m.js(vis))
+    m.js("document.querySelector('#e-vis').click()")
+    check("…and back to 🌐", m.js(vis) == ["1", "globe"], m.js(vis))
     check("campfire icon is pixel art", m.js("return [...document.querySelectorAll('.ico-fire')].every(e => e.querySelector('svg.pi[data-pi=fire]'))"))
 finally:
     b.close()

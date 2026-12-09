@@ -15,6 +15,10 @@ have to change something in your setup (see the notes of that release).
   campfire …) are now pixel drawings in the same style as the logo, in the accent colour of the colour scheme with
   colours from the logo's rainbow. While a button is pressed, its icon glitches like the logo (not with "reduce
   motion"). Screen readers still read the symbols; the choices in drop-down lists keep their emoji.
+- Dark by default: admins choose in the Server settings whether the app is dark, light or follows the device for
+  everybody who hasn't picked their own; in the settings, "Default (…)" follows the server, or pick your own.
+- Visibility of a song (editor menu and editing several songs) is now a button that switches between public and
+  private with every tap – with the pixel icons, which a drop-down list can't show.
 - The home-screen shortcut "Songbooks" opens `#/songbooks` directly instead of the old German address.
 - Songbook print: own title, subtitle and author for the cover (per songbook, remembered in the browser; empty =
   name and owner); chord diagrams on the back for the songs' instruments, for guitar, for ukulele, or both on the

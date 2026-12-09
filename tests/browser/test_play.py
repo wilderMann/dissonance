@@ -91,7 +91,7 @@ try:
     wait("!document.querySelector('#edit').hidden")
     m.js("const t=document.querySelector('#e-text'); t.value='{title: Testlied}\\n{artist: Lagerfeuer}\\n\\n[G]Hallo [D]Welt\\n'; t.oninput();")
     m.js("document.querySelector('#e-save').click()")
-    check("new song saved", wait("/^#\/song\/\d+-lagerfeuer-testlied$/.test(location.hash)"), m.js("return location.hash"))
+    check("new song saved", wait(r"/^#\/song\/\d+-lagerfeuer-testlied$/.test(location.hash)"), m.js("return location.hash"))
 
     # --- theme toggle (⚙ menu, the entry stays open and cycles)
     check("no login: ⚙ menu instead of 👤", m.js("return !document.querySelector('#gear').hidden && document.querySelector('#acct').hidden"))
@@ -101,7 +101,7 @@ try:
     t1 = m.js("return document.documentElement.dataset.theme")
     m.js(design + ".click()")
     t2 = m.js("return [document.documentElement.dataset.theme, getComputedStyle(document.body).backgroundColor]")
-    check("theme cycles auto->light->dark", t1 == "light" and t2[0] == "dark", t2)
+    check("theme cycles dark (default) -> auto -> light", t1 == "auto" and t2[0] == "light" and t2[1] == "rgb(246, 245, 241)", (t1, t2))
 
     # --- service worker
     check("service worker active", wait("navigator.serviceWorker.controller!==null || navigator.serviceWorker.ready", 8))

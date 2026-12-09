@@ -31,7 +31,7 @@ To add or change a text, write it in German and add the English version; a unit 
 ```bash
 python3 -m unittest test_ug2chordpro          # converter, API, login/roles (fake OpenID provider), languages
 TEST_SERVER=builtin python3 -m unittest test_ug2chordpro   # the same against the built-in fallback server
-python3 tests/browser/run.py                  # browser tests, needs Firefox (headless, driven over Marionette)
+python3 tests/browser/run.py                  # browser tests, needs Firefox (headless, driven over Marionette); --jobs N
 python3 tests/browser/run.py test_play --width 390 -v
 ```
 

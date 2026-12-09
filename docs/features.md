@@ -50,8 +50,8 @@
   diagrams, the key, lists and the tuner. The files always keep international names, as ChordPro expects; an `H` in
   a file is read as B.
 - **Colour schemes**: admins pick the colours for the whole server in the Server settings – Amber (the original),
-  Embers, Forest, Night sky, Lagoon or Parchment. Each has a light and a dark variant (light/dark stays every user's
-  own choice); all keep text, chords and buttons at WCAG AA contrast, and the dark ones avoid cold blue light and pure
+  Embers, Forest, Night sky, Lagoon or Parchment. Each has a light and a dark variant; admins also choose whether the app is dark (the default),
+  light or follows the device for everybody, and everybody can pick their own in the settings; all keep text, chords and buttons at WCAG AA contrast, and the dark ones avoid cold blue light and pure
   white for reading at night and by the campfire. Printing stays black on white. The app icon (browser tab,
   bookmarks, home screen), the logo and the pixel-art icons on the buttons take the scheme's colour; while a
   button is pressed its icon glitches like the logo.

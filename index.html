@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-theme="auto">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -216,6 +216,8 @@ dialog.tuner { width:min(460px, calc(100% - 24px)); }
 .menu.bmenu .on { font-weight:700; }
 .menu .mrow { display:flex; align-items:center; justify-content:space-between; gap:12px; white-space:nowrap; padding:8px 16px; min-height:44px; color:var(--fg); }
 .menu .mrow select { width:auto; }
+.menu .mrow .ib { width:auto; min-height:36px; padding:5px 12px; border:1px solid var(--line); background:var(--card); border-radius:10px; }
+.bulk-grid .vis-pick { justify-self:start; }
 .menu .sep { border-top:1px solid var(--line); }
 #new-menu { min-width:200px; }
 @media (max-width: 520px) { #e-bar { flex-wrap:nowrap; gap:6px; } #e-bar .ib { padding:7px 9px; } }  /* phones: one line, ⋯ at the right edge */
@@ -689,7 +691,7 @@ body.fullsheet main { max-width:none; }
         <label for="set-lang">Sprache</label>
         <select id="set-lang"><option value="auto">automatisch (Browser)</option><option value="en">English</option><option value="de">Deutsch</option></select>
         <label for="set-theme">Design</label>
-        <select id="set-theme"><option value="auto">wie das System</option><option value="light">hell</option><option value="dark">dunkel</option></select>
+        <select id="set-theme"><option value="" id="set-theme-def">Standard</option><option value="auto">wie das System</option><option value="light">hell</option><option value="dark">dunkel</option></select>
         <label for="set-inst">Griffbilder für</label>
         <select id="set-inst"><option value="guitar">Gitarre</option><option value="ukulele">Ukulele</option></select>
         <label for="set-diag">Griffbilder bei neuen Liedern</label>
@@ -735,9 +737,13 @@ body.fullsheet main { max-width:none; }
       <label for="set-notation-default">Akkordnamen für alle (wer nichts gewählt hat)</label>
       <select id="set-notation-default"><option value="intl">international (B, B♭)</option><option value="german">deutsch (H, B = B♭)</option></select>
     </div>
+    <div class="sh-life" style="margin:0 0 14px">
+      <label for="set-theme-default">Design für alle (wer nichts gewählt hat)</label>
+      <select id="set-theme-default"><option value="dark">dunkel</option><option value="light">hell</option><option value="auto">wie das System</option></select>
+    </div>
     <h2 class="sub">Farben</h2>
     <div class="palettes" id="set-palette" role="radiogroup" aria-label="Farben"></div>
-    <p class="hint">Gilt für alle auf diesem Server. Hell oder dunkel wählt weiterhin jeder selbst in den Einstellungen.</p>
+    <p class="hint">Gilt für alle auf diesem Server. Hell oder dunkel: es gilt das Design oben, außer jemand wählt in den eigenen Einstellungen ein anderes.</p>
     <p class="hint needs-auth">Die Standard-Gültigkeit gilt für neue Teilen-Links; wer teilt, kann im Teilen-Fenster eine andere wählen. Bestehende Links behalten ihr Ablaufdatum.</p>
     <h2 class="sub needs-auth">Benutzer</h2>
     <ul class="songs needs-auth" id="u-list"></ul>
@@ -867,7 +873,7 @@ body.fullsheet main { max-width:none; }
         <div class="mwrap">
           <button class="ib" id="e-more" aria-haspopup="menu" aria-expanded="false" aria-label="Mehr" title="Mehr: Sichtbarkeit, Instrument, Leerzeichen, Verlauf, Mitarbeit, Löschen">⋯</button>
           <div class="menu bmenu" id="e-menu" role="menu" hidden>
-            <label class="mrow needs-auth" id="e-vis-row">Sichtbar für<select id="e-vis" title="Wer darf dieses Lied sehen?"><option value="1">🌐 öffentlich</option><option value="0">🔒 privat</option></select></label>
+            <div class="mrow needs-auth" id="e-vis-row">Sichtbar für<button type="button" class="ib keep" id="e-vis" title="Wer darf dieses Lied sehen? Tippen wechselt zwischen öffentlich und privat."></button></div>
             <label class="mrow">Instrument<select id="e-inst" title="Für welches Instrument sind die Akkorde gedacht? ({x_instrument: …})"><option value="">–</option><option value="guitar">Gitarre</option><option value="ukulele">Ukulele</option></select></label>
             <button id="e-ws" role="menuitem" title="Leerzeichen (·), Tabulatoren (→) und Zeilenenden (¶) anzeigen/ausblenden">¶ Leerzeichen zeigen</button>
             <button id="e-history" role="menuitem" title="Frühere Versionen ansehen und wiederherstellen">🕘 Verlauf</button>
@@ -978,7 +984,7 @@ body.fullsheet main { max-width:none; }
   <p class="hint" style="margin:0 0 10px">Nur was du hier änderst, wird übernommen – alles auf „unverändert“ bleibt wie es ist. Textänderungen landen als neue Version im Verlauf.</p>
   <div class="bulk-grid">
     <label class="needs-auth" for="bk-vis">Sichtbarkeit</label>
-    <select class="needs-auth" id="bk-vis"><option value="">unverändert</option><option value="1">🌐 öffentlich</option><option value="0">🔒 privat</option></select>
+    <button type="button" class="ib needs-auth vis-pick" id="bk-vis" data-blank="unverändert" title="Tippen wechselt: unverändert, öffentlich, privat"></button>
     <label for="bk-owner" id="bk-owner-l" hidden>Besitzer</label>
     <select id="bk-owner" hidden><option value="">unverändert</option></select>
     <label for="bk-key">Tonart</label>
@@ -1170,6 +1176,8 @@ const I18N_EN = {
 "Schriftgröße beim Spielen": "Font size when playing",
 "Scroll-Tempo bei neuen Liedern": "Scroll tempo for new songs",
 "Sichtbar für": "Visible to",
+"Wer darf dieses Lied sehen? Tippen wechselt zwischen öffentlich und privat.": "Who may see this song? A tap switches between public and private.",
+"Tippen wechselt: unverändert, öffentlich, privat": "A tap switches: unchanged, public, private",
 "Speichern": "Save",
 "Text einfügen": "Paste text",
 "Titel": "Title",
@@ -1608,7 +1616,9 @@ const I18N_EN = {
 "Das Heft wird {p} kürzer.": "The booklet gets {p} shorter.",
 "Liedanordnung: keine Leerseite zu sparen, die Reihenfolge bleibt.": "Song order: no blank page to save, the order stays.",
 "Farben": "Colours",
-"Gilt für alle auf diesem Server. Hell oder dunkel wählt weiterhin jeder selbst in den Einstellungen.": "Applies to everybody on this server. Light or dark is still everybody's own choice in the settings.",
+"Gilt für alle auf diesem Server. Hell oder dunkel: es gilt das Design oben, außer jemand wählt in den eigenen Einstellungen ein anderes.": "Applies to everybody on this server. Light or dark: the design above applies, unless somebody picks another one in their own settings.",
+"Design für alle (wer nichts gewählt hat)": "Design for everybody (who hasn't chosen)",
+"Standard ({name})": "Default ({name})",
 "Hallo": "Hello",
 "Bernstein": "Amber",
 "Das ursprüngliche Dissonance-Orange": "The original Dissonance orange",
@@ -1865,6 +1875,19 @@ new MutationObserver(recs => {
   }
 }).observe(document.body, { childList: true, subtree: true, characterData: true });
 
+/* visibility of a song as a toggle button instead of a drop-down (an <option> can't show the pixel icons): each tap
+   switches public ⇄ private; in bulk edit (data-blank) unchanged → public → private. .value works as on a <select>:
+   "1" public, "0" private, "" unchanged; setting it redraws the label, a tap fires "change". */
+function visToggle(b) {
+  const states = b.dataset.blank ? ["", "1", "0"] : ["1", "0"];
+  const label = { "": b.dataset.blank, "1": "🌐 öffentlich", "0": "🔒 privat" };
+  let v = states[0];
+  Object.defineProperty(b, "value", { get: () => v, set: x => { v = states.includes(String(x)) ? String(x) : states[0]; b.textContent = $t(label[v]); } });
+  b.value = v;
+  b.addEventListener("click", () => { b.value = states[(states.indexOf(v) + 1) % states.length]; b.dispatchEvent(new Event("change", { bubbles: true })); });
+}
+visToggle($("#e-vis")); visToggle($("#bk-vis"));
+
 /* ---------------- user (OpenID Connect login, see app.py / auth.py) ---------------- */
 /* ---------------- colour schemes ----------------
    Admins pick one for the whole server (Server settings → api/admin/settings "palette"); each has a light and a dark
@@ -1973,8 +1996,8 @@ async function loadMe() {
   if (r && r.ok) {
     me = { auth: r.auth, user: r.user, provider: r.provider || "", account: r.account_url || "", notation: r.notation || null,
            notation_default: r.notation_default || "intl", version: r.version || "", guest_access: r.guest_access !== false, campfire: r.campfire || [],
-           tours: Array.isArray(r.tours) ? r.tours : null, palette: r.palette || "amber" };
-    store.set("me", me); mergeGuestFavs(); applyPalette(me.palette);
+           tours: Array.isArray(r.tours) ? r.tours : null, palette: r.palette || "amber", theme: r.theme || "dark" };
+    store.set("me", me); mergeGuestFavs(); applyPalette(me.palette); applyTheme(themeNow());
     if (r.starting) waitForStart();
   }
   drawMe(); applyNotation();
@@ -2032,8 +2055,11 @@ const coTag = s => s.collab || s.together ? el("span", "tag", "👥 " + $t("geme
 
 /* ---------------- theme ---------------- */
 const THEMES = { auto: "◐", light: "☀", dark: "☾" }, THEME_NAMES = { auto: "Design: wie System", light: "Design: hell", dark: "Design: dunkel" };
+const THEME_LABEL = { auto: "wie das System", light: "hell", dark: "dunkel" };
 function applyTheme(th) { document.documentElement.dataset.theme = th; }
-applyTheme(store.get("theme", "auto"));
+/* the own choice (this device) wins; without one ("") the admins' default for the server (api/me "theme"), dark */
+const themeNow = () => store.get("theme", "") || me.theme || "dark";
+applyTheme(themeNow());
 function cycleTheme() {
   const order = ["auto", "light", "dark"], t = order[(order.indexOf(document.documentElement.dataset.theme) + 1) % 3];
   store.set("theme", t); applyTheme(t);
@@ -3382,7 +3408,7 @@ function setBookAdd(open) {
 }
 $("#b-addtoggle").onclick = () => setBookAdd($("#b-addbox").hidden);
 
-/* "⋯" menus: songbook, song, editor. A click on an entry closes the menu (not on a select inside it) */
+/* "⋯" menus: songbook, song, editor. A click on an entry closes the menu (not on a select or a .keep toggle inside it) */
 const MENUS = [["#b-more", "#b-menu"], ["#s-more", "#s-menu"], ["#e-more", "#e-menu"]];
 const closeMenus = () => MENUS.forEach(([b, mn]) => { $(mn).hidden = true; $(b).setAttribute("aria-expanded", "false"); });
 /* a menu opens to the left of its ⋯; on a narrow screen the ⋯ may wrap to the left edge – then it opens to the right */
@@ -3397,7 +3423,7 @@ for (const [b, mn] of MENUS) {
     $(mn).hidden = !open; $(b).setAttribute("aria-expanded", String(open));
     if (open) fitMenu(mn);
   };
-  $(mn).addEventListener("click", e => { if (e.target.closest("button, a")) closeMenus(); });
+  $(mn).addEventListener("click", e => { if (e.target.closest("button:not(.keep), a")) closeMenus(); });
 }
 addEventListener("click", e => { if (!e.target.closest || !e.target.closest(".mwrap")) closeMenus(); });
 addEventListener("keydown", e => { if (e.key === "Escape") closeMenus(); });
@@ -4029,7 +4055,8 @@ function showSettings() {
   }
   drawNotationSetting();
   $("#set-lang").value = store.get("lang", "auto");
-  $("#set-theme").value = document.documentElement.dataset.theme;
+  $("#set-theme-def").textContent = $t("Standard ({name})", { name: $t(THEME_LABEL[me.theme || "dark"]) });
+  $("#set-theme").value = store.get("theme", "");
   $("#set-inst").value = instrument;
   $("#set-diag").value = store.get("diagDefault", "none");
   $("#set-fs").value = fs;
@@ -4066,7 +4093,7 @@ $("#set-notation").onchange = async e => {
   applyNotation(); toast($t("Gespeichert"));
 };
 $("#set-lang").onchange = e => { store.set("lang", e.target.value); location.reload(); };
-$("#set-theme").onchange = e => { store.set("theme", e.target.value); applyTheme(e.target.value); };
+$("#set-theme").onchange = e => { store.set("theme", e.target.value); applyTheme(themeNow()); };
 $("#set-inst").onchange = e => { instrument = e.target.value; store.set("instrument", instrument); };
 $("#set-diag").onchange = e => store.set("diagDefault", e.target.value);
 $("#set-fs").onchange = e => { fs = Math.max(12, Math.min(48, +e.target.value || 18)); store.set("font", fs); e.target.value = fs; };
@@ -4084,7 +4111,7 @@ async function showUsers() {
   show("users");
   const ul = $("#u-list"); ul.replaceChildren(el("li", "empty", $t("Lade …")));
   drawPalettes(me.palette);
-  api("GET", "api/admin/settings").then(s => { if (s.ok) { fillDays($("#set-share-days"), s.share_days); $("#set-notation-default").value = s.notation; fillFireDays($("#set-campfire-default"), s.campfire_days); drawPalettes(s.palette); } }).catch(() => {});
+  api("GET", "api/admin/settings").then(s => { if (s.ok) { fillDays($("#set-share-days"), s.share_days); $("#set-notation-default").value = s.notation; fillFireDays($("#set-campfire-default"), s.campfire_days); drawPalettes(s.palette); $("#set-theme-default").value = s.theme; } }).catch(() => {});
   const r = await api("GET", "api/admin/users").catch(failed());
   ul.replaceChildren();
   if (!r.ok) { ul.append(el("li", "empty", r.error)); return; }
@@ -4166,6 +4193,11 @@ async function setPalette(key) {
   if (!r.ok) { toast(r.error); drawPalettes(me.palette); return; }
   me.palette = r.palette; store.set("me", me); applyPalette(me.palette); toast($t("Standard gespeichert"));
 }
+$("#set-theme-default").onchange = async () => {
+  const r = await api("PUT", "api/admin/settings", { theme: $("#set-theme-default").value }).catch(failed());
+  if (!r.ok) { toast(r.error); $("#set-theme-default").value = me.theme || "dark"; return; }
+  me.theme = r.theme; store.set("me", me); applyTheme(themeNow()); toast($t("Standard gespeichert"));
+};
 $("#set-notation-default").onchange = async () => {
   const r = await api("PUT", "api/admin/settings", { notation: $("#set-notation-default").value }).catch(failed());
   if (!r.ok) { toast(r.error); return; }

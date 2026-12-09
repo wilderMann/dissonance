@@ -1271,6 +1271,15 @@ def palette_default(c):
     return v if v in PALETTES else "amber"
 
 
+# Light, dark or like the device ("auto") for everybody who hasn't chosen in their own settings. Dark by default.
+THEMES = ("auto", "light", "dark")
+
+
+def theme_default(c):
+    v = setting(c, "theme", "dark")
+    return v if v in THEMES else "dark"
+
+
 def icon_file(name):
     """App icon in the colour scheme the admins chose (favicon, home screen, installed app)."""
     try:
@@ -1287,7 +1296,8 @@ def get_settings(u):
         raise HttpError(403, "Nur für Admins.")
     with tx() as c:
         return {"ok": True, "share_days": share_days_default(c), "notation": notation_default(c),
-                "campfire_days": campfire_days_default(c), "palette": palette_default(c)}
+                "campfire_days": campfire_days_default(c), "palette": palette_default(c),
+                "theme": theme_default(c)}
 
 
 def put_settings(req, u):
@@ -1311,15 +1321,21 @@ def put_settings(req, u):
                 raise HttpError(400, "Ungültige Anfrage.")
             c.execute("INSERT INTO settings (key, value) VALUES ('palette', ?) "
                       "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (req["palette"],))
+        if "theme" in req:
+            if req["theme"] not in THEMES:
+                raise HttpError(400, "Ungültige Anfrage.")
+            c.execute("INSERT INTO settings (key, value) VALUES ('theme', ?) "
+                      "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (req["theme"],))
         return {"ok": True, "share_days": share_days_default(c), "notation": notation_default(c),
-                "campfire_days": campfire_days_default(c), "palette": palette_default(c)}
+                "campfire_days": campfire_days_default(c), "palette": palette_default(c),
+                "theme": theme_default(c)}
 
 
 def me_info(u):
     with tx() as c:
         own = c.execute("SELECT notation FROM users WHERE sub=?", (u["sub"],)).fetchone() if u and u["sub"] else None
         info = {"notation": own[0] if own else None, "notation_default": notation_default(c),
-                "guest_access": GUEST_ACCESS or OIDC is None, "version": VERSION, "palette": palette_default(c),
+                "guest_access": GUEST_ACCESS or OIDC is None, "version": VERSION, "palette": palette_default(c), "theme": theme_default(c),
                 "tours": tours_seen(c, u)}
     return info | {"campfire": campfire_list()}  # own transaction (tx() is not re-entrant)
 

@@ -17,7 +17,7 @@ Requirements: `git`, Python 3.11+, Firefox (only for the browser tests), optiona
 git clone https://github.com/wilderMann/dissonance.git && cd dissonance
 python3 -m unittest test_ug2chordpro                      # should end with OK (some converter tests skip, see section 6)
 mkdir -p /tmp/songs && SONG_DIR=/tmp/songs python3 app.py   # http://localhost:8080, single-user mode
-python3 tests/browser/run.py                             # all browser tests, ~20 minutes
+python3 tests/browser/run.py                             # all browser tests, several at once (--jobs N)
 ```
 
 No other packages are needed for development: without Waitress the app uses Python's built-in server. Install
@@ -73,6 +73,9 @@ Important rules in the code:
   zoom. Each run gets a fresh copy of the invented songs in `tests/browser/fixtures/`.
 - Run a single test: `python3 tests/browser/run.py test_play --width 390 -v`. Screenshots and PDFs land in
   `tests/browser/out/` (not committed).
+- `run.py` runs several tests at once (default: half the CPU cores, at most 6; `--jobs 1` = one after the other). Each
+  run has its own app, port, song folder and Firefox profile – a new test must not rely on running alone (no fixed
+  ports or shared files). Timing-sensitive checks should wait for their condition (`wait(…)`), not sleep.
 - When you move or rename a button, search the tests for its id – several tests click elements directly. The page
   introductions (`TOURS` in `index.html`) point at elements by id as well: a step whose element is missing is simply
   left out, so check `test_tours.py` after moving controls.
