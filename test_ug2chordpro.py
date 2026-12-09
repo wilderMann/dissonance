@@ -1010,6 +1010,9 @@ class Users(unittest.TestCase):
         self.assertEqual(self.call(tom, "GET", "/api/me")[1]["tours"], [])
         self.assertIsNone(self.call(guest, "GET", "/api/me")[1]["tours"])
         self.assertEqual(self.call(guest, "POST", "/api/me/tours", {"seen": "book"})[0], 401)
+        self.assertEqual(self.call(tina, "POST", "/api/me/tours", {"seen": "off"})[1]["tours"], ["book", "off"])  # switched off
+        self.assertEqual(self.call(tina, "POST", "/api/me/tours", {"unseen": "off"})[1]["tours"], ["book"])
+        self.assertEqual(self.call(tina, "POST", "/api/me/tours", {"unseen": "Bad!"})[0], 400)
         self.assertEqual(self.call(tina, "POST", "/api/me/tours", {"reset": True})[1]["tours"], [])
         self.assertEqual(self.call(other_device, "GET", "/api/me")[1]["tours"], [])
 

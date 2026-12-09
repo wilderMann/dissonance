@@ -95,6 +95,8 @@ try:
     m.js("document.querySelector('#songs li.row2 a').click()")
     check("song: tour", wait(TIP, 5) and title() == "Auto-Scroll", title())
     m.js(f"[...{TIP}.querySelectorAll('button')].pop().click()")
+    check("song: first the ⋯ button", wait(f"{TIP}.querySelector('h3').textContent==='Mehr Knöpfe' && document.querySelector('#p-extra').hidden"), title())
+    m.js(f"[...{TIP}.querySelectorAll('button')].pop().click()")
     check("song: display options shown", wait(f"{TIP}.querySelector('h3').textContent==='Darstellung' && !document.querySelector('#p-extra').hidden"))
     time.sleep(0.4); b.shot(f"tour-song-{W}")
     m.js(f"{TIP}.querySelector('button').click()")  # skip
@@ -106,12 +108,22 @@ try:
     check("editor: tour", wait(TIP, 5) and title() == "ChordPro", title())
     check("ChordPro examples as code", m.js(f"return [...{TIP}.querySelectorAll('code')].map(c => c.textContent)")[:1] == ["[Am]Hallo [G]Welt"])
     steps = walk()
-    check("editor: steps for this mode", steps == (["ChordPro", "Vorschau", "Einfügen", "Transponieren", "Sichtbarkeit", "Instrument", "Mitarbeit",
-                                                     "Verlauf", "Lieder und Liederbücher – wer sieht was?", "Speichern"] if LOGIN else
-                                                    ["ChordPro", "Vorschau", "Einfügen", "Transponieren", "Instrument", "Verlauf", "Speichern"]), steps)
+    check("editor: steps for this mode", steps == (["ChordPro", "Vorschau", "Einfügen", "Transponieren", "Das Menü ⋯", "Sichtbarkeit", "Instrument",
+                                                     "Mitarbeit", "Verlauf", "Lieder und Liederbücher – wer sieht was?", "Speichern"] if LOGIN else
+                                                    ["ChordPro", "Vorschau", "Einfügen", "Transponieren", "Das Menü ⋯", "Instrument", "Verlauf", "Speichern"]), steps)
+    # a new song, reached inside the app (not a fresh page load), also gets the editor tour if not seen yet
+    api("POST", "api/me/tours", {"unseen": "edit"})
+    go("/")
+    wait("document.querySelectorAll('#songs li.row2').length>0")
+    m.js("location.hash = '#/new'")
+    check("new song: editor tour", wait(TIP, 5) and title() == "ChordPro", title())
+    m.js(f"{TIP}.querySelector('button').click()")
+    wait(f"!{TIP}")
     # songbook: menu entries are highlighted inside the opened ⋯ menu
     st, bk = api("POST", "api/books", {"name": "Tourbuch"})
     api("POST", f"api/books/{bk['id']}/songs", {"song": song["id"], "add": True})
+    for i in range(14):  # long enough to scroll on every width
+        api("POST", f"api/books/{bk['id']}/songs", {"song": api("POST", "api/songs", {"content": f"{{title: Füller {i}}}\n[C]la\n"})[1]["id"], "add": True})
     go(f"/songbook/{bk['id']}")
     check("songbook: tour", wait(TIP, 5) and title() == "Ein Liederbuch", title())
     target, want = ("#b-campfire", "Lagerfeuer-Modus") if LOGIN else ("#b-export", "Drucken und Herunterladen")
@@ -124,12 +136,16 @@ try:
         f"(h => (e => !document.querySelector('#b-menu').hidden && Math.abs(h.left - e.left + 6) < 2 && Math.abs(h.top - e.top + 6) < 2)"
         f"(document.querySelector({sel}).getBoundingClientRect()))(document.querySelector('.tour-hole').getBoundingClientRect())", 3))
     check("bubble inside the window (menu step)", in_view())
+    check("menu step says the menu was opened for you", m.js(f"return !!{TIP}.querySelector('.tour-note')"))
+    check("menu entry scrolled into view", m.js(f"const r = document.querySelector({sel}).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight"))
     check("menu inside the window", m.js("const r = document.querySelector('#b-menu').getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth + 1"))
     time.sleep(0.4); b.shot(f"tour-book-menu-{W}")
     m.js(f"{TIP}.querySelector('button').click()")
     check("skip closes the menu", wait(f"!{TIP}") and m.js("return document.querySelector('#b-menu').hidden"))
-    # import
-    go("/import")
+    # import, reached inside the app: the route must not cancel its own tour
+    m.js("location.hash = '#/'")
+    wait("document.querySelectorAll('#songs li.row2').length>0")
+    m.js("location.hash = '#/import'")
     check("import: tour", wait(TIP, 5) and title() == "Woher kommen die Lieder?", title())
     check("sources as a list", m.js(f"return {TIP}.querySelectorAll('li').length") == 4)
     m.js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))")
@@ -144,8 +160,20 @@ try:
         steps = walk()
         check("bob: only what he may use", not {"Lagerfeuer-Modus", "Sichtbarkeit", "Mitarbeit", "Reihenfolge"} & set(steps)
               and "Teilen" in steps and "Lieder und Liederbücher – wer sieht was?" in steps, steps)
-    # settings: show again
+    # settings: switch off and on
     go("/settings")
+    check("settings: switch shown and on", wait("document.querySelector('#set-tours-on').offsetParent !== null") and m.js("return document.querySelector('#set-tours-on').checked"))
+    m.js("document.querySelector('#set-tours-on').click()")
+    check("switched off on the server", wait("JSON.parse(localStorage.getItem('lb.me')).tours.includes('off')") and "off" in tour_seen(), tour_seen())
+    api("POST", "api/me/tours", {"unseen": "list"})
+    go("/")
+    wait("document.querySelectorAll('#songs li.row2').length>0")
+    check("off: no tour on an unseen page", not wait(TIP, 2))
+    go("/settings")
+    check("settings: switch shows off", wait("document.querySelector('#set-tours-on').offsetParent !== null") and not m.js("return document.querySelector('#set-tours-on').checked"))
+    m.js("document.querySelector('#set-tours-on').click()")
+    check("switched on again", wait("!JSON.parse(localStorage.getItem('lb.me')).tours.includes('off')") and "off" not in tour_seen(), tour_seen())
+    # settings: show again
     check("settings: show again offered", wait("document.querySelector('#set-tours').offsetParent !== null"))
     m.js("document.querySelector('#set-tours').click()")
     check("reset on the server", wait("document.querySelector('#toast').textContent.includes('wieder')") and tour_seen() == [])

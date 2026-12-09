@@ -1308,13 +1308,16 @@ def tours_seen(c, u):
 
 
 def set_tours(req, u):
-    """{"seen": "<page>"} marks one introduction as done; {"reset": true} shows all of them again."""
+    """{"seen": "<page>"} marks one introduction as done, {"unseen": "<page>"} undoes that; {"reset": true} shows all
+    of them again. The name "off" switches the introductions off altogether (settings)."""
     need_user(u)
     with tx() as c:
         if req.get("reset"):
             c.execute("DELETE FROM tours WHERE user=?", (fav_key(u),))
         elif isinstance(req.get("seen"), str) and TOUR_RE.fullmatch(req["seen"]):
             c.execute("INSERT OR IGNORE INTO tours VALUES (?, ?, ?)", (fav_key(u), req["seen"], now_ms()))
+        elif isinstance(req.get("unseen"), str) and TOUR_RE.fullmatch(req["unseen"]):
+            c.execute("DELETE FROM tours WHERE user=? AND tour=?", (fav_key(u), req["unseen"]))
         else:
             raise HttpError(400, "Ungültige Anfrage.")
         return {"ok": True, "tours": tours_seen(c, u)}

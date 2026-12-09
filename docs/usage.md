@@ -4,8 +4,9 @@
 
 - **Introductions** – the first time you open a page (song list, songbook, import, song, editor), a short tour points
   at its controls: arrows or ←/→ to step through, "Skip" or Esc to end it. It is shown once per user – stored on the
-  server, so not again on your other devices – and comes back with *Settings → Show the introductions again*. Steps
-  about things you may not do are left out; guests get no introductions.
+  server, so not again on your other devices – and comes back with *Settings → Show all introductions again*. The
+  switch *Show introductions* turns them off (and on) altogether. Steps inside a ⋯ menu open the menu for you and say
+  so. Steps about things you may not do are left out; guests get no introductions.
 - **Songs** – the list with search; ♡ marks a favorite, ♥ next to the sort order shows only favorites; **＋** opens *New
   song* and *Import*.
 - **Play mode** – open a song; the bar at the bottom starts/stops auto-scroll and sets the tempo. **⋯** opens font

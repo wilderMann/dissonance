@@ -417,6 +417,7 @@ body.fullsheet main { max-width:none; }
 .tour-text p { margin:0 0 6px; }
 .tour-text ul { margin:0 0 6px; padding-left:20px; }
 .tour-text li { margin:0 0 3px; }
+.tour-note { color:var(--mute); font-size:.9em; }
 .tour-nav { display:flex; align-items:center; gap:6px; margin-top:10px; }
 .tour-pos { flex:1; text-align:center; color:var(--mute); font-size:.9em; }
 @media (prefers-reduced-motion: reduce) { .tour-hole { transition:none; } }
@@ -585,8 +586,12 @@ body.fullsheet main { max-width:none; }
     </div>
     <div class="card" id="set-tours-card" hidden>
       <h2 class="sub" style="margin-top:0">Einführung</h2>
+      <div class="set">
+        <label for="set-tours-on">Einführungen zeigen</label>
+        <input type="checkbox" id="set-tours-on" style="justify-self:start">
+      </div>
       <p class="hint">Beim ersten Besuch einer Seite erklärt eine kurze Einführung, was es dort gibt.</p>
-      <div class="row"><button class="ib" id="set-tours">Einführungen wieder anzeigen</button></div>
+      <div class="row"><button class="ib" id="set-tours">Alle Einführungen wieder anzeigen</button></div>
     </div>
     <p class="hint" id="set-version" style="text-align:center"></p>
   </section>
@@ -1525,7 +1530,17 @@ const I18N_EN = {
 "Die Einführungen erscheinen wieder auf jeder Seite.": "The introductions will show again on every page.",
 "Einführung": "Introduction",
 "Beim ersten Besuch einer Seite erklärt eine kurze Einführung, was es dort gibt.": "On your first visit of a page, a short introduction explains what is there.",
-"Einführungen wieder anzeigen": "Show the introductions again",
+"Alle Einführungen wieder anzeigen": "Show all introductions again",
+"Einführungen zeigen": "Show introductions",
+"Das Menü ⋯": "The ⋯ menu",
+"Hier stecken weitere Funktionen: Drucken, Teilen, Lagerfeuer-Modus, Sichtbarkeit, Mitarbeit, Umbenennen und Löschen.": "More functions live here: print, share, campfire mode, visibility, collaboration, rename and delete.",
+"Weitere Funktionen zum Lied: in Liederbücher aufnehmen, eigene Version, Drucken und Herunterladen.": "More for this song: add to songbooks, own version, print and download.",
+"Weitere Einstellungen zum Lied: Sichtbarkeit, Instrument, Leerzeichen zeigen, Verlauf, Mitarbeit und Löschen.": "More settings for this song: visibility, instrument, show spaces, history, collaboration and delete.",
+"Für die nächsten Schritte klappt die Einführung das Menü auf – sonst öffnest du es mit einem Tipp auf ⋯.": "For the next steps the introduction opens the menu for you – otherwise you open it by tapping ⋯.",
+"Mehr Knöpfe": "More buttons",
+"⋯ blendet weitere Knöpfe zur Darstellung ein.": "⋯ shows more buttons for the display.",
+"Im nächsten Schritt klappt die Einführung sie auf – sonst öffnest du sie mit einem Tipp auf ⋯.": "In the next step the introduction opens them for you – otherwise you open them by tapping ⋯.",
+"Im Menü ⋯ – die Einführung hat es für dich aufgeklappt.": "In the ⋯ menu – the introduction opened it for you.",
 };
 const HINTS_EN = {"editor": "ChordPro: <code>{title: …}</code>, <code>{artist: …}</code>, chords in square brackets in the lyrics <code>[Am]Hello</code>, sections <code>{start_of_chorus: Chorus}</code> … <code>{end_of_chorus}</code>, notes <code>{comment: …}</code>. File name = “Artist - Title”.", "cho": "ChordPro files (.cho, .chordpro, .chopro, .crd, .pro, .txt). Several songs in one file (separated by <code>{new_song}</code>) are imported one by one. Without <code>{title}</code> the file name is used (“Artist - Title”). Plain “chords over lyrics” files are converted."};
 const lang = (() => {
@@ -2201,7 +2216,7 @@ const bookSeg = b => typeof b === "object" && b ? seg(b.id, b.name) : String(b);
 const songRef = x => (m => m ? m[1] : x)(x.match(/^(\d+)(?:-[^/]*)?$/));  // "42-name" → "42"; a file name stays
 const ID = "(\\d+)(?:-[^/]*)?";
 async function route() {
-  stopScroll();
+  stopScroll(); tourStop();
   const raw = location.hash.slice(1) || "/", modern = modernRoute(raw);
   if (modern) { history.replaceState(null, "", "#" + modern); return route(); }
   const h = decodeURIComponent(raw);
@@ -3317,6 +3332,7 @@ function showSettings() {
   const acc = $("#set-account");
   acc.hidden = !me.user;
   $("#set-tours-card").hidden = !Array.isArray(me.tours);
+  if (Array.isArray(me.tours)) $("#set-tours-on").checked = !me.tours.includes("off");
   if (me.user) {
     acc.replaceChildren(el("h2", "sub", $t("Konto")));
     acc.firstChild.style.marginTop = "0";
@@ -3990,8 +4006,10 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
    Steps whose element is hidden for this user (no rights, single-user mode, empty songbook) are left out.
    Browser tests run with navigator.webdriver: tours stay off there unless localStorage "lb.tourtest" is set. */
 const vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden";
-const openMenu = (b, mn) => () => { closeMenus(); $(mn).hidden = false; $(b).setAttribute("aria-expanded", "true"); fitMenu(mn); };
-const openPlayExtra = () => { if ($("#p-extra").hidden) $("#p-more").onclick(); };
+/* prep of a step inside a menu; .from is the button that opens it (the bubble then says so) */
+const openMenu = (b, mn) => Object.assign(() => { closeMenus(); $(mn).hidden = false; $(b).setAttribute("aria-expanded", "true"); fitMenu(mn); }, { from: b });
+const openPlayExtra = Object.assign(() => { if ($("#p-extra").hidden) $("#p-more").onclick(); }, { from: "#p-more" });
+const MENU_NOTE = "Für die nächsten Schritte klappt die Einführung das Menü auf – sonst öffnest du es mit einem Tipp auf ⋯.";
 const closePlayExtra = () => { if (!$("#p-extra").hidden) $("#p-more").onclick(); };
 const VIS_AND_COLLAB = ["Lieder und Liederbücher – wer sieht was?",
   "Sichtbarkeit und Mitarbeit stellst du für Lieder und für Liederbücher getrennt ein.\n" +
@@ -4019,6 +4037,7 @@ const TOURS = {
     { el: "#b-random", title: "Zufällig", text: "Öffnet ein zufälliges Lied aus diesem Buch – wenn ihr nicht wisst, was als Nächstes kommt." },
     { el: "#b-order", title: "Reihenfolge", text: "Sortiert nach Titel, Interpret, Besitzer oder Tonart – oder zieh Lieder am Griff ⠿ an ihren Platz." },
     { el: "#b-addtoggle", title: "Lieder hinzufügen", text: "Sucht in allen Liedern und hängt sie ans Ende an. Aus einem Lied heraus geht das auch: ⋯ → „In Liederbücher aufnehmen“." },
+    { el: "#b-more", title: "Das Menü ⋯", text: "Hier stecken weitere Funktionen: Drucken, Teilen, Lagerfeuer-Modus, Sichtbarkeit, Mitarbeit, Umbenennen und Löschen.", note: MENU_NOTE },
     { el: "#b-export", prep: openMenu("#b-more", "#b-menu"), title: "Drucken und Herunterladen", text: "Drucken auf A4 oder als gefaltetes A5-Heft (mit Inhaltsverzeichnis), Herunterladen als eine ChordPro-Datei oder als ZIP." },
     { el: "#b-share", prep: openMenu("#b-more", "#b-menu"), title: "Teilen", text: "Ein geheimer Link zum Ansehen, Spielen und Drucken – ohne Konto, auch für ein privates Buch. Du bestimmst, wie lange er gilt, und kannst ihn jederzeit beenden." },
     { el: "#b-campfire", prep: openMenu("#b-more", "#b-menu"), title: "Lagerfeuer-Modus", text: "Für ein paar Tage für alle offen – ohne Anmeldung und ohne Link, auch wenn das Buch privat ist. Danach schließt es sich von selbst." },
@@ -4036,10 +4055,12 @@ const TOURS = {
   ],
   song: [
     { el: "#p-toggle", title: "Auto-Scroll", text: "▶ startet das Mitlaufen (auch Leertaste oder Tippen aufs Lied), − und + ändern das Tempo. Das Tempo wird pro Lied und Gerätetyp gespeichert. Der Bildschirm bleibt an, solange das Lied offen ist." },
+    { el: "#p-more", title: "Mehr Knöpfe", text: "⋯ blendet weitere Knöpfe zur Darstellung ein.", note: "Im nächsten Schritt klappt die Einführung sie auf – sonst öffnest du sie mit einem Tipp auf ⋯." },
     { el: "#p-extra", prep: openPlayExtra, undo: closePlayExtra, title: "Darstellung", text: "Hinter ⋯: Schrift kleiner und größer, transponieren (♭ ♯), Akkorde ein- und ausblenden, Griffbilder oben oder rechts, Gitarre oder Ukulele, Vollbild. „Tonart merken“ speichert die Transposition im Lied." },
     { title: "Umblättern", text: "Bild ↓ und Bild ↑ oder die Pfeiltasten blättern eine Bildschirmseite weiter – so funktionieren auch Bluetooth-Umblätterpedale." },
     { el: "#s-fav", title: "Favorit", text: "♡ merkt das Lied vor; in der Liste zeigt ♥ nur deine Favoriten." },
     { el: "#to-edit", title: "Bearbeiten", text: "Öffnet den Editor mit Vorschau. Das darf, wem das Lied gehört, wer mitarbeitet, und die Admins." },
+    { el: "#s-more", title: "Das Menü ⋯", text: "Weitere Funktionen zum Lied: in Liederbücher aufnehmen, eigene Version, Drucken und Herunterladen.", note: MENU_NOTE },
     { el: "#s-books", prep: openMenu("#s-more", "#s-menu"), title: "In Liederbücher aufnehmen", text: "Fügt das Lied deinen Liederbüchern hinzu oder legt gleich ein neues an." },
     { el: "#s-copy", prep: openMenu("#s-more", "#s-menu"), title: "Eigene Version", text: "Legt eine Kopie an, die dir gehört – für eigene Akkorde oder Strophen. Das Original bleibt unverändert; so geht das auch bei Liedern, die du nicht bearbeiten darfst." },
     { el: "#s-print", prep: openMenu("#s-more", "#s-menu"), title: "Drucken und Herunterladen", text: "Druckt das Lied oder lädt es als ChordPro-Datei herunter." },
@@ -4049,6 +4070,7 @@ const TOURS = {
     { el: "#e-preview", title: "Vorschau", text: "Zeigt sofort, wie das Lied beim Spielen aussieht." },
     { el: "#e-tools", title: "Einfügen", text: "Fügt Abschnitte, Hinweise und die Akkorde dieses Lieds an der Cursorstelle ein – praktisch auf dem Handy." },
     { el: "#e-tr-up", title: "Transponieren", text: "♭ und ♯ schreiben alle Akkorde im Text einen Halbton tiefer oder höher. Nur zum Spielen in einer anderen Tonart reicht ♭ ♯ im Spielmodus; „Tonart merken“ speichert das als `{transpose: n}` – die Akkorde im Text bleiben dann, wie sie sind." },
+    { el: "#e-more", title: "Das Menü ⋯", text: "Weitere Einstellungen zum Lied: Sichtbarkeit, Instrument, Leerzeichen zeigen, Verlauf, Mitarbeit und Löschen.", note: MENU_NOTE },
     { el: "#e-vis", prep: openMenu("#e-more", "#e-menu"), title: "Sichtbarkeit", text: "🌐 öffentlich: alle sehen das Lied. 🔒 privat: nur du, wer mitarbeitet, und die Admins." },
     { el: "#e-inst", prep: openMenu("#e-more", "#e-menu"), title: "Instrument", text: "Für welches Instrument die Akkorde gedacht sind – danach richten sich die Griffbilder (`{x_instrument: ukulele}`)." },
     { el: "#e-collab", prep: openMenu("#e-more", "#e-menu"), title: "Mitarbeit", text: "Lade bestimmte Personen oder alle angemeldeten Benutzer ein, dieses Lied mit zu bearbeiten." },
@@ -4058,7 +4080,7 @@ const TOURS = {
   ],
 };
 let tour = null, tourTimer = 0;
-const toursOn = () => Array.isArray(me.tours) && !(navigator.webdriver && !store.get("tourtest"));
+const toursOn = () => Array.isArray(me.tours) && !me.tours.includes("off") && !(navigator.webdriver && !store.get("tourtest"));
 /* called when a page is shown; waits a moment so that the page has its content */
 function tourSoon(name) {
   clearTimeout(tourTimer);
@@ -4106,7 +4128,8 @@ function tourGo(i, dir) {
   t.i = i; t.undo = t.steps[i].undo || null;
   drawTourTip();
   const e = tourTarget(t.steps[i]);
-  if (e && !e.closest(".menu, .bar, .top")) e.scrollIntoView({ block: "center" });
+  const anchor = e && (e.closest(".menu") ? e.closest(".mwrap") || e : e);
+  if (anchor && !anchor.closest(".bar, .top")) anchor.scrollIntoView({ block: "center" });
   placeTour();
   t.tip.focus({ preventScroll: true });
 }
@@ -4128,6 +4151,8 @@ function drawTourTip() {
   const nav = el("div", "tour-nav"); nav.append(skip, el("span", "tour-pos", (t.i + 1) + " / " + t.steps.length), prev, next);
   t.tip.replaceChildren(el("h3", "", $t(s.title)), el("div", "tour-text"), nav);
   t.tip.querySelector(".tour-text").append(tourText(s.text));
+  const note = s.note || (s.prep && s.prep.from && "Im Menü ⋯ – die Einführung hat es für dich aufgeklappt.");
+  if (note) t.tip.querySelector(".tour-text").append(el("p", "tour-note", $t(note)));
   t.tip.setAttribute("aria-label", $t(s.title));
 }
 function placeTour() {
@@ -4166,11 +4191,21 @@ addEventListener("keydown", e => {
 }, true);
 addEventListener("resize", placeTour);
 addEventListener("scroll", placeTour, true);
-addEventListener("hashchange", () => { clearTimeout(tourTimer); if (tour) { tour.box.remove(); if (tour.undo) tour.undo(); tour = null; } });
+/* called by route(): leaving the page ends its tour without marking it as seen */
+function tourStop() {
+  clearTimeout(tourTimer);
+  if (tour) { tour.box.remove(); if (tour.undo) tour.undo(); tour = null; }
+}
 $("#set-tours").onclick = async () => {
   const r = await api("POST", "api/me/tours", { reset: true }).catch(failed());
-  if (r.ok) { me.tours = r.tours; store.set("me", me); toast($t("Die Einführungen erscheinen wieder auf jeder Seite.")); } else toast(r.error);
+  if (r.ok) { me.tours = r.tours; store.set("me", me); drawSettingsTours(); toast($t("Die Einführungen erscheinen wieder auf jeder Seite.")); } else toast(r.error);
 };
+$("#set-tours-on").onchange = async e => {
+  const on = e.target.checked;
+  const r = await api("POST", "api/me/tours", on ? { unseen: "off" } : { seen: "off" }).catch(failed());
+  if (r.ok) { me.tours = r.tours; store.set("me", me); } else { toast(r.error); e.target.checked = !on; }
+};
+const drawSettingsTours = () => { $("#set-tours-on").checked = !me.tours.includes("off"); };
 
 drawMe();
 loadMe().then(route);
