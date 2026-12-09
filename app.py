@@ -235,12 +235,15 @@ CREATE TABLE IF NOT EXISTS collab (kind TEXT NOT NULL, rid INTEGER NOT NULL, who
 CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, user TEXT NOT NULL, action TEXT NOT NULL,
   kind TEXT, rid INTEGER, detail TEXT);
 CREATE INDEX IF NOT EXISTS activity_user ON activity(user, at);
+CREATE TABLE IF NOT EXISTS tours (user TEXT NOT NULL, tour TEXT NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY (user, tour));
 """
 # collab: who may edit a song (kind "song") or songbook ("book") besides its owner and the admins –
 # who = OIDC "sub" of a user, or "*" for every signed-in user. versions.user = "sub" of who saved it (NULL: outside
 # the app, or from before this was recorded).
 # activity: what a user did besides saving song texts (those are in versions.user): logins, songbooks, sharing,
 # visibility, owners, collaborators – for the admin's user page. Only with login (single-user servers have no users).
+# tours: which page introductions (the short tutorial shown on a user's first visit of a page) a user has finished or
+# skipped – user as in favorites ("" without login system).
 # owner = OIDC "sub" of the creator (NULL: from before the user system or added outside the app – only admins edit it); public 1/0
 OWNED = ("songs", "books")
 _db, _db_lock = None, threading.Lock()
@@ -1289,8 +1292,32 @@ def me_info(u):
     with tx() as c:
         own = c.execute("SELECT notation FROM users WHERE sub=?", (u["sub"],)).fetchone() if u and u["sub"] else None
         info = {"notation": own[0] if own else None, "notation_default": notation_default(c),
-                "guest_access": GUEST_ACCESS or OIDC is None, "version": VERSION}
+                "guest_access": GUEST_ACCESS or OIDC is None, "version": VERSION,
+                "tours": tours_seen(c, u)}
     return info | {"campfire": campfire_list()}  # own transaction (tx() is not re-entrant)
+
+
+TOUR_RE = re.compile(r"[a-z]{1,20}")
+
+
+def tours_seen(c, u):
+    """Page introductions the user has finished or skipped; None for guests (they get none)."""
+    if u is None:
+        return None
+    return sorted(r[0] for r in c.execute("SELECT tour FROM tours WHERE user=?", (fav_key(u),)))
+
+
+def set_tours(req, u):
+    """{"seen": "<page>"} marks one introduction as done; {"reset": true} shows all of them again."""
+    need_user(u)
+    with tx() as c:
+        if req.get("reset"):
+            c.execute("DELETE FROM tours WHERE user=?", (fav_key(u),))
+        elif isinstance(req.get("seen"), str) and TOUR_RE.fullmatch(req["seen"]):
+            c.execute("INSERT OR IGNORE INTO tours VALUES (?, ?, ?)", (fav_key(u), req["seen"], now_ms()))
+        else:
+            raise HttpError(400, "Ungültige Anfrage.")
+        return {"ok": True, "tours": tours_seen(c, u)}
 
 
 def set_my_notation(req, u):
@@ -1471,6 +1498,7 @@ def delete_user(sub, mode, u):
         c.execute("DELETE FROM sessions WHERE sub=?", (sub,))
         c.execute("DELETE FROM user_tempos WHERE user=?", (sub,))
         c.execute("DELETE FROM favorites WHERE user=?", (sub,))
+        c.execute("DELETE FROM tours WHERE user=?", (sub,))
         c.execute("DELETE FROM collab WHERE who=?", (sub,))
         note(c, u, "Benutzer gelöscht", None, None, owner_nick(c, sub))
         c.execute("DELETE FROM activity WHERE user=?", (sub,))
@@ -1600,6 +1628,8 @@ class Request:
                                         "account_url": OIDC.cfg.account_url if OIDC else "", **me_info(u)})
         if method == "PUT" and path == "/api/me/notation":
             return self.send_json(200, set_my_notation(self.body(), u))
+        if method == "POST" and path == "/api/me/tours":
+            return self.send_json(200, set_tours(self.body(), u))
         if method == "GET" and path == "/api/users":
             return self.send_json(200, user_directory(u))
         if m := re.fullmatch(r"/api/collab/(song|book)/(\d+)", path):

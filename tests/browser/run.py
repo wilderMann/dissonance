@@ -45,6 +45,8 @@ TESTS = [
     ("test_single_user.py", [390, 1400], "app"),
     ("test_user_admin.py", [390, 1400], "login"),
     ("test_routes.py", [1400], "login"),
+    ("test_tours.py", [390, 1400], "login"),
+    ("test_tours.py", [1400], "app"),
     ("test_tablet_layout.py", [360, 375, 390, 412, 768, 810, 820, 1024, 1180], "login"),
 ]
 

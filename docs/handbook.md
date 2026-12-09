@@ -66,7 +66,11 @@ Important rules in the code:
   zoom. Each run gets a fresh copy of the invented songs in `tests/browser/fixtures/`.
 - Run a single test: `python3 tests/browser/run.py test_play --width 390 -v`. Screenshots and PDFs land in
   `tests/browser/out/` (not committed).
-- When you move or rename a button, search the tests for its id – several tests click elements directly.
+- When you move or rename a button, search the tests for its id – several tests click elements directly. The page
+  introductions (`TOURS` in `index.html`) point at elements by id as well: a step whose element is missing is simply
+  left out, so check `test_tours.py` after moving controls.
+- The page introductions stay off under browser automation (`navigator.webdriver`), so they don't cover what other
+  tests click; `test_tours.py` switches them on with `localStorage["lb.tourtest"]`.
 
 ## 4. Making a change
 

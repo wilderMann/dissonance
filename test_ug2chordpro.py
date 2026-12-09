@@ -297,6 +297,19 @@ class Server(unittest.TestCase):
         except urllib.error.HTTPError as e:
             return e.code, json.loads(e.read())
 
+    def test_tours_single_user(self):
+        """Without login the page introductions are shown once (stored on the server, not per browser)."""
+        self.call("POST", "/api/me/tours", {"reset": True})
+        self.assertEqual(self.call("GET", "/api/me")[1]["tours"], [])
+        st, r = self.call("POST", "/api/me/tours", {"seen": "list"})
+        self.assertEqual((st, r["tours"]), (200, ["list"]))
+        self.call("POST", "/api/me/tours", {"seen": "song"})
+        self.call("POST", "/api/me/tours", {"seen": "list"})  # twice: no error, no duplicate
+        self.assertEqual(self.call("GET", "/api/me")[1]["tours"], ["list", "song"])
+        for bad in ({"seen": "../x"}, {"seen": ""}, {"seen": 3}, {}):
+            self.assertEqual(self.call("POST", "/api/me/tours", bad)[0], 400)
+        self.assertEqual(self.call("POST", "/api/me/tours", {"reset": True})[1]["tours"], [])
+
     def test_single_user_has_no_sharing_or_visibility(self):
         """Without login: no visibility, share links, campfire mode or collaborators; new things are always public;
         the owner of legacy songs can be set in bulk edit once users exist (e.g. before switching on the login)."""
@@ -732,7 +745,7 @@ class Users(unittest.TestCase):
         self.assertTrue(self.call(admin, "GET", "/api/me")[1]["user"]["admin"])
         self.assertEqual(self.call(guest, "GET", "/api/me")[1], {"ok": True, "auth": True, "user": None, "provider": "", "account_url": "",
                                                               "notation": None, "notation_default": "intl", "guest_access": True, "version": self.app.VERSION,
-                                                              "campfire": []})
+                                                              "campfire": [], "tours": None})
         # guests can't change anything
         self.assertEqual(self.call(guest, "POST", "/api/songs", {"content": "{title: G}\n"})[0], 401)
         self.assertEqual(self.call(guest, "POST", "/api/convert", {"source": "text", "value": "C\nx"})[0], 401)
@@ -984,6 +997,21 @@ class Users(unittest.TestCase):
             self.call(admin, "DELETE", "/api/songs/" + urllib.parse.quote(f["file"]))
         self.call(admin, "DELETE", "/api/songs/" + urllib.parse.quote(other["file"]))
         self.call(admin, "DELETE", f"/api/books/{bid}")
+
+    def test_tours_per_user(self):
+        """Page introductions: per signed-in user, the same on every device; guests get none."""
+        tina = self.client({"sub": "t-1", "preferred_username": "tina"})
+        tom = self.client({"sub": "t-2", "preferred_username": "tom"})
+        guest = self.client()
+        self.assertEqual(self.call(tina, "GET", "/api/me")[1]["tours"], [])
+        self.assertEqual(self.call(tina, "POST", "/api/me/tours", {"seen": "book"})[1]["tours"], ["book"])
+        other_device = self.client({"sub": "t-1", "preferred_username": "tina"})
+        self.assertEqual(self.call(other_device, "GET", "/api/me")[1]["tours"], ["book"])
+        self.assertEqual(self.call(tom, "GET", "/api/me")[1]["tours"], [])
+        self.assertIsNone(self.call(guest, "GET", "/api/me")[1]["tours"])
+        self.assertEqual(self.call(guest, "POST", "/api/me/tours", {"seen": "book"})[0], 401)
+        self.assertEqual(self.call(tina, "POST", "/api/me/tours", {"reset": True})[1]["tours"], [])
+        self.assertEqual(self.call(other_device, "GET", "/api/me")[1]["tours"], [])
 
     def test_ids_in_addresses(self):
         """Links use numbers (#/song/42-…, #/songbook/4-…): guessing one must not tell whether something private

@@ -210,6 +210,7 @@ dialog.tuner { width:min(460px, calc(100% - 24px)); }
 /* songbook "more" menu + campfire */
 .mwrap { position:relative; }
 .menu.bmenu { position:absolute; right:0; top:calc(100% + 4px); left:auto; }
+.menu.bmenu.fit-left { right:auto; left:0; }
 .menu.bmenu a, .menu.bmenu button { color:var(--fg); }
 .menu.bmenu .danger { color:var(--err); }
 .menu.bmenu .on { font-weight:700; }
@@ -404,6 +405,21 @@ body.fullsheet main { max-width:none; }
   .bwrap:last-child .bsheet { break-after:auto; }
   .bsheet .bpage.right { box-shadow:none; }
 }
+/* page introductions (tours) */
+.tour { position:fixed; inset:0; z-index:50; }
+.tour.dim { background:rgba(0,0,0,.55); }
+.tour-hole { position:fixed; border-radius:10px; box-shadow:0 0 0 200vmax rgba(0,0,0,.55); outline:2px solid var(--acc);
+  outline-offset:0; pointer-events:none; transition:left .2s, top .2s, width .2s, height .2s; }
+.tour-tip { position:fixed; width:max-content; background:var(--card); color:var(--fg); border:1px solid var(--line);
+  border-radius:14px; padding:14px 16px 12px; box-shadow:0 12px 32px rgba(0,0,0,.35); }
+.tour-tip:focus { outline:none; }
+.tour-tip h3 { margin:0 0 6px; font-size:1.05rem; }
+.tour-text p { margin:0 0 6px; }
+.tour-text ul { margin:0 0 6px; padding-left:20px; }
+.tour-text li { margin:0 0 3px; }
+.tour-nav { display:flex; align-items:center; gap:6px; margin-top:10px; }
+.tour-pos { flex:1; text-align:center; color:var(--mute); font-size:.9em; }
+@media (prefers-reduced-motion: reduce) { .tour-hole { transition:none; } }
 </style>
 </head>
 <body>
@@ -566,6 +582,11 @@ body.fullsheet main { max-width:none; }
       </div>
       <p class="hint">Diese Einstellungen gelten nur für diesen Browser. Gespeicherte Tempos und Tonarten pro Lied bleiben davon unberührt.</p>
       <div class="row"><button class="ib" id="set-clear" style="white-space:normal;text-align:left">Offline gespeicherte Lieder auf diesem Gerät löschen</button></div>
+    </div>
+    <div class="card" id="set-tours-card" hidden>
+      <h2 class="sub" style="margin-top:0">Einführung</h2>
+      <p class="hint">Beim ersten Besuch einer Seite erklärt eine kurze Einführung, was es dort gibt.</p>
+      <div class="row"><button class="ib" id="set-tours">Einführungen wieder anzeigen</button></div>
     </div>
     <p class="hint" id="set-version" style="text-align:center"></p>
   </section>
@@ -1429,6 +1450,82 @@ const I18N_EN = {
 "Kein Zugriff auf das Mikrofon – bitte in den Browser-Einstellungen für diese Seite erlauben.": "No access to the microphone – please allow it for this site in the browser settings.",
 "Kein Mikrofon gefunden.": "No microphone found.",
 "Mikrofon konnte nicht gestartet werden: {err}": "Could not start the microphone: {err}",
+/* page introductions (tours) */
+"Lieder und Liederbücher – wer sieht was?": "Songs and songbooks – who sees what?",
+"Sichtbarkeit und Mitarbeit stellst du für Lieder und für Liederbücher getrennt ein.\n• Ein Liederbuch macht kein Lied sichtbar: In einem öffentlichen Buch sehen andere nur die Lieder, die sie ohnehin sehen dürfen – private Lieder bleiben verborgen.\n• Ausnahme Teilen-Link und Lagerfeuer-Modus: Sie zeigen auch die privaten Lieder dessen, dem das Buch gehört – private Lieder anderer nie.\n• Wer an einem Liederbuch mitarbeitet, darf Lieder hinzufügen, entfernen und sortieren und die Lieder des Buch-Besitzers darin bearbeiten.\n• Wer an einem Lied mitarbeitet, darf nur dieses Lied bearbeiten.\nMitarbeitende sehen auch private Lieder und Bücher, an denen sie mitarbeiten. Sichtbarkeit, Teilen, Mitarbeit und Löschen bleiben beim Besitzer (und den Admins).": "Visibility and collaboration are set separately for songs and for songbooks.\n• A songbook never makes a song visible: in a public songbook, others only see the songs they may see anyway – private songs stay hidden.\n• Exception, share link and campfire mode: they also show the private songs of the songbook's owner – never other people's private songs.\n• Collaborators on a songbook may add, remove and reorder songs and edit the owner's songs in it.\n• Collaborators on a song may edit only that song.\nCollaborators also see private songs and songbooks they work on. Visibility, sharing, collaborators and deleting stay with the owner (and the admins).",
+"Willkommen bei Dissonance!": "Welcome to Dissonance!",
+"Eine kurze Einführung zu dieser Seite. Mit den Pfeilen blätterst du weiter, „Überspringen“ beendet sie. In den Einstellungen kannst du die Einführungen jederzeit wieder einschalten.": "A short introduction to this page. Use the arrows to go on, “Skip” ends it. You can switch the introductions back on in the settings at any time.",
+"Alle Lieder, die du sehen darfst: die öffentlichen aller Nutzer und deine eigenen privaten (🔒). Jedes Lied ist eine ChordPro-Datei – Text mit Akkorden darüber.": "All songs you may see: everybody's public songs and your own private ones (🔒). Every song is a ChordPro file – lyrics with the chords above them.",
+"Die Liederliste": "The song list",
+"Tippe auf ein Lied, um es zu spielen. Rechts steht die Tonart, ♡ merkt es als Favorit. Rechts am Rand springst du per Buchstabe durch die Liste.": "Tap a song to play it. On the right is its key, ♡ marks it as a favorite. Along the right edge you jump through the list by letter.",
+"Suchen": "Search",
+"Sucht in Titel und Interpret, auch ohne Akzente und Umlaute.": "Searches title and artist, also without accents and umlauts.",
+"Sortieren": "Sort",
+"Nach Titel, Interpret, zuletzt geändert oder Besitzer. ♥ daneben zeigt nur deine Favoriten.": "By title, artist, last changed or owner. ♥ next to it shows only your favorites.",
+"Stelle Lieder zu Liederbüchern zusammen – für einen Abend, eine Band oder zum Drucken als Heft. Ein Lied kann in vielen Büchern stehen.": "Put songs together in songbooks – for an evening, a band or to print as a booklet. A song can be in many songbooks.",
+"Neues Lied und Importieren": "New song and import",
+"＋ legt ein neues Lied an oder importiert Lieder: von Ultimate Guitar und Ukulele-Tabs.com, aus ChordPro-Dateien oder als „Akkorde über Text“.": "＋ creates a new song or imports songs: from Ultimate Guitar and Ukulele-Tabs.com, from ChordPro files or as “chords over lyrics”.",
+"Einstellungen und Stimmgerät": "Settings and tuner",
+"In diesem Menü: Einstellungen (Sprache, Akkordnamen, Griffbilder, Schriftgröße), das 🎵 Stimmgerät und das helle oder dunkle Design.": "In this menu: settings (language, chord names, chord diagrams, font size), the 🎵 tuner and the light or dark design.",
+"Offline verfügbar machen": "Make available offline",
+"Speichert alle Lieder auf diesem Gerät – dann gehen sie auch ohne Netz, etwa am Lagerfeuer. Lieder, die du einmal geöffnet hast, sind ohnehin offline da.": "Stores all songs on this device – then they work without a connection, say at the campfire. Songs you have opened once are offline anyway.",
+"Mehrere Lieder auf einmal bearbeiten": "Edit several songs at once",
+"☑ Auswählen markiert mehrere Lieder, „Bearbeiten …“ ändert sie gemeinsam: Sichtbarkeit, Tonart, Instrument, Transponieren, Mitarbeit, Liederbuch oder Löschen.": "☑ Select marks several songs, “Edit …” changes them together: visibility, key, instrument, transposition, collaborators, songbook or delete.",
+"Ein Liederbuch": "A songbook",
+"Eine geordnete Sammlung von Liedern. Die Lieder selbst bleiben, wo sie sind – entfernen nimmt ein Lied nur aus dem Buch.": "An ordered collection of songs. The songs themselves stay where they are – removing a song only takes it out of the book.",
+"Spielen": "Play",
+"Startet mit dem ersten Lied. Im Lied geht es mit ‹ › oder „Nächstes Lied“ weiter, ← führt zurück ins Buch.": "Starts with the first song. In a song, ‹ › or “Next song” go on, ← leads back to the book.",
+"Zufällig": "Random",
+"Öffnet ein zufälliges Lied aus diesem Buch – wenn ihr nicht wisst, was als Nächstes kommt.": "Opens a random song from this book – for when nobody knows what to play next.",
+"Reihenfolge": "Order",
+"Sortiert nach Titel, Interpret, Besitzer oder Tonart – oder zieh Lieder am Griff ⠿ an ihren Platz.": "Sorts by title, artist, owner or key – or drag songs by the handle ⠿ to their place.",
+"Sucht in allen Liedern und hängt sie ans Ende an. Aus einem Lied heraus geht das auch: ⋯ → „In Liederbücher aufnehmen“.": "Searches all songs and adds them at the end. From a song this works too: ⋯ → “Add to songbooks”.",
+"Drucken und Herunterladen": "Print and download",
+"Drucken auf A4 oder als gefaltetes A5-Heft (mit Inhaltsverzeichnis), Herunterladen als eine ChordPro-Datei oder als ZIP.": "Print on A4 or as a folded A5 booklet (with table of contents), download as one ChordPro file or as ZIP.",
+"Teilen": "Share",
+"Ein geheimer Link zum Ansehen, Spielen und Drucken – ohne Konto, auch für ein privates Buch. Du bestimmst, wie lange er gilt, und kannst ihn jederzeit beenden.": "A secret link to view, play and print – without an account, also for a private book. You choose how long it is valid and can end it at any time.",
+"Für ein paar Tage für alle offen – ohne Anmeldung und ohne Link, auch wenn das Buch privat ist. Danach schließt es sich von selbst.": "Open to everybody for a few days – without login and without a link, even if the book is private. Afterwards it closes by itself.",
+"🌐 öffentlich: alle sehen das Buch. 🔒 privat: nur du, wer mitarbeitet, und die Admins.": "🌐 public: everybody sees the book. 🔒 private: only you, collaborators and the admins.",
+"Lade bestimmte Personen oder alle angemeldeten Benutzer ein, an diesem Buch mitzuarbeiten: Lieder hinzufügen, sortieren und deine Lieder darin bearbeiten.": "Invite certain people or all signed-in users to work on this book: add songs, reorder them and edit your songs in it.",
+"Woher kommen die Lieder?": "Where do the songs come from?",
+"• Link: Lieder von Ultimate Guitar (Chords und Tabs) oder Ukulele-Tabs.com\n• HTML-Datei: eine im Browser gespeicherte Seite dieser beiden\n• ChordPro-Datei: .cho, .chordpro, .crd, .pro …\n• Text einfügen: „Akkorde über Text“, wie er überall im Netz steht": "• Link: songs from Ultimate Guitar (chords and tabs) or Ukulele-Tabs.com\n• HTML file: a page of these two, saved in the browser\n• ChordPro file: .cho, .chordpro, .crd, .pro …\n• Paste text: “chords over lyrics”, as found all over the web",
+"Viele auf einmal": "Many at once",
+"Mehrere Links – einer pro Zeile – oder mehrere Dateien auf einmal. Danach speicherst du jedes Lied einzeln oder alle mit „Alle speichern“, oder lädst sie als ZIP herunter.": "Several links – one per line – or several files at once. Then save each song on its own or all with “Save all”, or download them as ZIP.",
+"Ob die importierten Lieder für alle sichtbar sind oder nur für dich. Das lässt sich später bei jedem Lied ändern.": "Whether the imported songs are visible to everybody or only to you. You can change it later for every song.",
+"In ein Liederbuch": "Into a songbook",
+"Hängt jedes gespeicherte Lied gleich ans Ende dieses Liederbuchs an.": "Adds every saved song right away at the end of this songbook.",
+"Transponieren, Instrument (Gitarre oder Ukulele), Schreibweise ♯ oder ♭ und „Capo einrechnen“: dann stehen die klingenden Akkorde im Lied statt der Griffe mit Capo.": "Transpose, instrument (guitar or ukulele), spelling ♯ or ♭ and “Apply capo”: then the song holds the sounding chords instead of the shapes with capo.",
+"Umwandeln, prüfen, speichern": "Convert, check, save",
+"Zeigt jedes Lied mit Vorschau. Du kannst den Text noch korrigieren, bevor du speicherst. Gibt es das Lied schon, siehst du die Unterschiede und wählst: neue Fassung übernehmen, vorhandenes behalten oder beide behalten.": "Shows every song with a preview. You can still correct the text before saving. If the song exists already, you see the differences and choose: take the new version, keep the existing one or keep both.",
+"Auto-Scroll": "Auto-scroll",
+"▶ startet das Mitlaufen (auch Leertaste oder Tippen aufs Lied), − und + ändern das Tempo. Das Tempo wird pro Lied und Gerätetyp gespeichert. Der Bildschirm bleibt an, solange das Lied offen ist.": "▶ starts scrolling along (also space bar or tapping the song), − and + change the tempo. The tempo is saved per song and device type. The screen stays on while the song is open.",
+"Darstellung": "Display",
+"Hinter ⋯: Schrift kleiner und größer, transponieren (♭ ♯), Akkorde ein- und ausblenden, Griffbilder oben oder rechts, Gitarre oder Ukulele, Vollbild. „Tonart merken“ speichert die Transposition im Lied.": "Behind ⋯: smaller and larger font, transpose (♭ ♯), show or hide chords, chord diagrams at the top or on the right, guitar or ukulele, full screen. “Remember key” saves the transposition in the song.",
+"Umblättern": "Turning pages",
+"Bild ↓ und Bild ↑ oder die Pfeiltasten blättern eine Bildschirmseite weiter – so funktionieren auch Bluetooth-Umblätterpedale.": "Page ↓ and Page ↑ or the arrow keys move on by one screen – that is how Bluetooth page-turner pedals work too.",
+"Favorit": "Favorite",
+"♡ merkt das Lied vor; in der Liste zeigt ♥ nur deine Favoriten.": "♡ bookmarks the song; in the list ♥ shows only your favorites.",
+"Öffnet den Editor mit Vorschau. Das darf, wem das Lied gehört, wer mitarbeitet, und die Admins.": "Opens the editor with a preview. Allowed for the song's owner, collaborators and the admins.",
+"Fügt das Lied deinen Liederbüchern hinzu oder legt gleich ein neues an.": "Adds the song to your songbooks or creates a new one right away.",
+"Legt eine Kopie an, die dir gehört – für eigene Akkorde oder Strophen. Das Original bleibt unverändert; so geht das auch bei Liedern, die du nicht bearbeiten darfst.": "Makes a copy that belongs to you – for your own chords or verses. The original stays unchanged; this also works for songs you may not edit.",
+"Druckt das Lied oder lädt es als ChordPro-Datei herunter.": "Prints the song or downloads it as a ChordPro file.",
+"ChordPro": "ChordPro",
+"Akkorde stehen in eckigen Klammern direkt vor der Silbe: `[Am]Hallo [G]Welt`. Angaben in geschweiften Klammern: `{title: …}`, `{artist: …}`, `{key: G}`, `{capo: 2}`.\nAbschnitte: `{start_of_verse: Strophe 1}` … `{end_of_verse}`, ebenso `chorus` (Refrain), `bridge`, `tab` und `grid` (Akkordraster mit `| Am . | G . |`). `{chorus}` wiederholt den Refrain, `{comment: …}` ist ein Hinweis.\nDer Dateiname entsteht aus „Interpret - Titel“.": "Chords go in square brackets right before the syllable: `[Am]Hello [G]world`. Information in curly braces: `{title: …}`, `{artist: …}`, `{key: G}`, `{capo: 2}`.\nSections: `{start_of_verse: Verse 1}` … `{end_of_verse}`, likewise `chorus`, `bridge`, `tab` and `grid` (chord grid with `| Am . | G . |`). `{chorus}` repeats the chorus, `{comment: …}` is a note.\nThe file name is made from “Artist - Title”.",
+"Vorschau": "Preview",
+"Zeigt sofort, wie das Lied beim Spielen aussieht.": "Shows right away how the song looks when playing.",
+"Fügt Abschnitte, Hinweise und die Akkorde dieses Lieds an der Cursorstelle ein – praktisch auf dem Handy.": "Inserts sections, notes and this song's chords at the cursor – handy on a phone.",
+"♭ und ♯ schreiben alle Akkorde im Text einen Halbton tiefer oder höher. Nur zum Spielen in einer anderen Tonart reicht ♭ ♯ im Spielmodus; „Tonart merken“ speichert das als `{transpose: n}` – die Akkorde im Text bleiben dann, wie sie sind.": "♭ and ♯ rewrite all chords in the text a semitone lower or higher. To just play in another key, ♭ ♯ in play mode is enough; “Remember key” saves that as `{transpose: n}` – the chords in the text then stay as they are.",
+"🌐 öffentlich: alle sehen das Lied. 🔒 privat: nur du, wer mitarbeitet, und die Admins.": "🌐 public: everybody sees the song. 🔒 private: only you, collaborators and the admins.",
+"Für welches Instrument die Akkorde gedacht sind – danach richten sich die Griffbilder (`{x_instrument: ukulele}`).": "Which instrument the chords are meant for – the chord diagrams follow it (`{x_instrument: ukulele}`).",
+"Lade bestimmte Personen oder alle angemeldeten Benutzer ein, dieses Lied mit zu bearbeiten.": "Invite certain people or all signed-in users to edit this song with you.",
+"Jedes Speichern ist eine Version – mit Datum und wer es war. Ältere Stände ansehen, vergleichen und wiederherstellen; nichts geht verloren.": "Every save is a version – with date and who it was. View older states, compare and restore them; nothing gets lost.",
+"Speichert eine neue Version. Hat inzwischen jemand anderes das Lied geändert, wirst du gewarnt, statt etwas zu überschreiben.": "Saves a new version. If someone else changed the song in the meantime, you are warned instead of overwriting anything.",
+"Überspringen": "Skip",
+"Weiter": "Next",
+"Die Einführungen erscheinen wieder auf jeder Seite.": "The introductions will show again on every page.",
+"Einführung": "Introduction",
+"Beim ersten Besuch einer Seite erklärt eine kurze Einführung, was es dort gibt.": "On your first visit of a page, a short introduction explains what is there.",
+"Einführungen wieder anzeigen": "Show the introductions again",
 };
 const HINTS_EN = {"editor": "ChordPro: <code>{title: …}</code>, <code>{artist: …}</code>, chords in square brackets in the lyrics <code>[Am]Hello</code>, sections <code>{start_of_chorus: Chorus}</code> … <code>{end_of_chorus}</code>, notes <code>{comment: …}</code>. File name = “Artist - Title”.", "cho": "ChordPro files (.cho, .chordpro, .chopro, .crd, .pro, .txt). Several songs in one file (separated by <code>{new_song}</code>) are imported one by one. Without <code>{title}</code> the file name is used (“Artist - Title”). Plain “chords over lyrics” files are converted."};
 const lang = (() => {
@@ -1528,7 +1625,8 @@ async function loadMe() {
   const r = await api("GET", "api/me").catch(() => null);
   if (r && r.ok) {
     me = { auth: r.auth, user: r.user, provider: r.provider || "", account: r.account_url || "", notation: r.notation || null,
-           notation_default: r.notation_default || "intl", version: r.version || "", guest_access: r.guest_access !== false, campfire: r.campfire || [] };
+           notation_default: r.notation_default || "intl", version: r.version || "", guest_access: r.guest_access !== false, campfire: r.campfire || [],
+           tours: Array.isArray(r.tours) ? r.tours : null };
     store.set("me", me); mergeGuestFavs();
   }
   drawMe(); applyNotation();
@@ -2134,7 +2232,7 @@ async function route() {
     toast($t("Dafür bitte zuerst anmelden")); show("list"); loadList(); return;
   }
   if (h === "/new") return newSong();
-  if (h === "/import") { show("import"); fillImportBooks(); return; }
+  if (h === "/import") { show("import"); fillImportBooks(); tourSoon("import"); return; }
   if (h === "/songbooks") return showBooks();
   if ((m = h.match(new RegExp("^/songbook/" + ID + "/print$")))) return showPrint(+m[1]);
   if ((m = h.match(new RegExp("^/songbook/" + ID + "$")))) return showBook(+m[1]);
@@ -2172,7 +2270,7 @@ async function loadSongs() {
   const r = await api("GET", "api/songs").catch(failed());
   if (r.ok) songs = r.songs;
 }
-async function loadList() { await loadSongs(); drawList(); }
+async function loadList() { await loadSongs(); drawList(); if (!$("#v-list").hidden) tourSoon("list"); }
 /* letter index on the right: jumps to the first heading of a letter; drag over it on touch screens (big letter
    bubble next to the finger); while scrolling, the letter of the section at the top is marked */
 let azGroups = [], azFrame = 0, azPin = null;  // azPin: letter just jumped to – stays marked until the user scrolls
@@ -2361,6 +2459,7 @@ function setMode(edit) {
     setSpeed(cur.tempos[DEVICE] || parseInt(directive(cur.content, "x_autoscroll")) || store.get("speed", 10));
     drawSheet(); scrollTo(0, 0);
   }
+  if (cur && !cur.viaShare) tourSoon(edit ? "edit" : "song");
 }
 $("#s-copy").onclick = async () => {
   if (!cur || !cur.file) return;
@@ -2716,6 +2815,7 @@ async function showBook(id) {
   if (!book) { $("#b-title").textContent = r.error; $("#b-songs").replaceChildren(); $("#b-add").replaceChildren(); $("#b-share").hidden = true; return; }
   canonical(bookHash(book));
   drawBook();
+  if (!shareTok) tourSoon("book");
 }
 function drawBook() {
   $("#b-title").textContent = book.name; document.title = book.name + " – Dissonance";
@@ -2938,11 +3038,17 @@ $("#b-addtoggle").onclick = () => setBookAdd($("#b-addbox").hidden);
 /* "⋯" menus: songbook, song, editor. A click on an entry closes the menu (not on a select inside it) */
 const MENUS = [["#b-more", "#b-menu"], ["#s-more", "#s-menu"], ["#e-more", "#e-menu"]];
 const closeMenus = () => MENUS.forEach(([b, mn]) => { $(mn).hidden = true; $(b).setAttribute("aria-expanded", "false"); });
+/* a menu opens to the left of its ⋯; on a narrow screen the ⋯ may wrap to the left edge – then it opens to the right */
+function fitMenu(mn) {
+  const x = $(mn); x.classList.remove("fit-left");
+  if (x.getBoundingClientRect().left < 8) x.classList.add("fit-left");
+}
 for (const [b, mn] of MENUS) {
   $(b).onclick = e => {
     e.stopPropagation();
     const open = $(mn).hidden; closeMenus();
     $(mn).hidden = !open; $(b).setAttribute("aria-expanded", String(open));
+    if (open) fitMenu(mn);
   };
   $(mn).addEventListener("click", e => { if (e.target.closest("button, a")) closeMenus(); });
 }
@@ -3210,6 +3316,7 @@ function showSettings() {
   show("settings");
   const acc = $("#set-account");
   acc.hidden = !me.user;
+  $("#set-tours-card").hidden = !Array.isArray(me.tours);
   if (me.user) {
     acc.replaceChildren(el("h2", "sub", $t("Konto")));
     acc.firstChild.style.marginTop = "0";
@@ -3874,6 +3981,196 @@ $("#tu-tone").onchange = e => store.set("tuneTone", e.target.checked);
 const onl = () => $("#offline").hidden = navigator.onLine;
 addEventListener("online", onl); addEventListener("offline", onl); onl();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+
+
+/* ---------------- page introductions (tours) ----------------
+   On a signed-in user's first visit of a page (single-user mode: the first visit at all) a short tour points at the
+   main controls: arrows to step through, "Skip" ends it. Finished or skipped tours are stored on the server
+   (api/me/tours) and can be shown again in the settings. Guests get none (me.tours is null for them).
+   Steps whose element is hidden for this user (no rights, single-user mode, empty songbook) are left out.
+   Browser tests run with navigator.webdriver: tours stay off there unless localStorage "lb.tourtest" is set. */
+const vis = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden";
+const openMenu = (b, mn) => () => { closeMenus(); $(mn).hidden = false; $(b).setAttribute("aria-expanded", "true"); fitMenu(mn); };
+const openPlayExtra = () => { if ($("#p-extra").hidden) $("#p-more").onclick(); };
+const closePlayExtra = () => { if (!$("#p-extra").hidden) $("#p-more").onclick(); };
+const VIS_AND_COLLAB = ["Lieder und Liederbücher – wer sieht was?",
+  "Sichtbarkeit und Mitarbeit stellst du für Lieder und für Liederbücher getrennt ein.\n" +
+  "• Ein Liederbuch macht kein Lied sichtbar: In einem öffentlichen Buch sehen andere nur die Lieder, die sie ohnehin sehen dürfen – private Lieder bleiben verborgen.\n" +
+  "• Ausnahme Teilen-Link und Lagerfeuer-Modus: Sie zeigen auch die privaten Lieder dessen, dem das Buch gehört – private Lieder anderer nie.\n" +
+  "• Wer an einem Liederbuch mitarbeitet, darf Lieder hinzufügen, entfernen und sortieren und die Lieder des Buch-Besitzers darin bearbeiten.\n" +
+  "• Wer an einem Lied mitarbeitet, darf nur dieses Lied bearbeiten.\n" +
+  "Mitarbeitende sehen auch private Lieder und Bücher, an denen sie mitarbeiten. Sichtbarkeit, Teilen, Mitarbeit und Löschen bleiben beim Besitzer (und den Admins)."];
+const TOURS = {
+  list: [
+    { title: "Willkommen bei Dissonance!", text: "Eine kurze Einführung zu dieser Seite. Mit den Pfeilen blätterst du weiter, „Überspringen“ beendet sie. In den Einstellungen kannst du die Einführungen jederzeit wieder einschalten." },
+    { el: '[data-nav="list"]', title: "Lieder", text: "Alle Lieder, die du sehen darfst: die öffentlichen aller Nutzer und deine eigenen privaten (🔒). Jedes Lied ist eine ChordPro-Datei – Text mit Akkorden darüber." },
+    { el: "#songs li.row2", title: "Die Liederliste", text: "Tippe auf ein Lied, um es zu spielen. Rechts steht die Tonart, ♡ merkt es als Favorit. Rechts am Rand springst du per Buchstabe durch die Liste." },
+    { el: "#q", title: "Suchen", text: "Sucht in Titel und Interpret, auch ohne Akzente und Umlaute." },
+    { el: "#sort", title: "Sortieren", text: "Nach Titel, Interpret, zuletzt geändert oder Besitzer. ♥ daneben zeigt nur deine Favoriten." },
+    { el: '[data-nav="books"]', title: "Liederbücher", text: "Stelle Lieder zu Liederbüchern zusammen – für einen Abend, eine Band oder zum Drucken als Heft. Ein Lied kann in vielen Büchern stehen." },
+    { el: "#new-btn", title: "Neues Lied und Importieren", text: "＋ legt ein neues Lied an oder importiert Lieder: von Ultimate Guitar und Ukulele-Tabs.com, aus ChordPro-Dateien oder als „Akkorde über Text“." },
+    { el: () => [$("#acct"), $("#gear")].find(vis), title: "Einstellungen und Stimmgerät", text: "In diesem Menü: Einstellungen (Sprache, Akkordnamen, Griffbilder, Schriftgröße), das 🎵 Stimmgerät und das helle oder dunkle Design." },
+    { el: "#offline-all", title: "Offline verfügbar machen", text: "Speichert alle Lieder auf diesem Gerät – dann gehen sie auch ohne Netz, etwa am Lagerfeuer. Lieder, die du einmal geöffnet hast, sind ohnehin offline da." },
+    { el: "#sel-mode", title: "Mehrere Lieder auf einmal bearbeiten", text: "☑ Auswählen markiert mehrere Lieder, „Bearbeiten …“ ändert sie gemeinsam: Sichtbarkeit, Tonart, Instrument, Transponieren, Mitarbeit, Liederbuch oder Löschen." },
+  ],
+  book: [
+    { el: "#b-title", title: "Ein Liederbuch", text: "Eine geordnete Sammlung von Liedern. Die Lieder selbst bleiben, wo sie sind – entfernen nimmt ein Lied nur aus dem Buch." },
+    { el: "#b-play", title: "Spielen", text: "Startet mit dem ersten Lied. Im Lied geht es mit ‹ › oder „Nächstes Lied“ weiter, ← führt zurück ins Buch." },
+    { el: "#b-random", title: "Zufällig", text: "Öffnet ein zufälliges Lied aus diesem Buch – wenn ihr nicht wisst, was als Nächstes kommt." },
+    { el: "#b-order", title: "Reihenfolge", text: "Sortiert nach Titel, Interpret, Besitzer oder Tonart – oder zieh Lieder am Griff ⠿ an ihren Platz." },
+    { el: "#b-addtoggle", title: "Lieder hinzufügen", text: "Sucht in allen Liedern und hängt sie ans Ende an. Aus einem Lied heraus geht das auch: ⋯ → „In Liederbücher aufnehmen“." },
+    { el: "#b-export", prep: openMenu("#b-more", "#b-menu"), title: "Drucken und Herunterladen", text: "Drucken auf A4 oder als gefaltetes A5-Heft (mit Inhaltsverzeichnis), Herunterladen als eine ChordPro-Datei oder als ZIP." },
+    { el: "#b-share", prep: openMenu("#b-more", "#b-menu"), title: "Teilen", text: "Ein geheimer Link zum Ansehen, Spielen und Drucken – ohne Konto, auch für ein privates Buch. Du bestimmst, wie lange er gilt, und kannst ihn jederzeit beenden." },
+    { el: "#b-campfire", prep: openMenu("#b-more", "#b-menu"), title: "Lagerfeuer-Modus", text: "Für ein paar Tage für alle offen – ohne Anmeldung und ohne Link, auch wenn das Buch privat ist. Danach schließt es sich von selbst." },
+    { el: "#b-vis", prep: openMenu("#b-more", "#b-menu"), title: "Sichtbarkeit", text: "🌐 öffentlich: alle sehen das Buch. 🔒 privat: nur du, wer mitarbeitet, und die Admins." },
+    { el: "#b-collab", prep: openMenu("#b-more", "#b-menu"), title: "Mitarbeit", text: "Lade bestimmte Personen oder alle angemeldeten Benutzer ein, an diesem Buch mitzuarbeiten: Lieder hinzufügen, sortieren und deine Lieder darin bearbeiten." },
+    { when: () => me.auth, title: VIS_AND_COLLAB[0], text: VIS_AND_COLLAB[1] },
+  ],
+  import: [
+    { el: "#v-import .tabs", title: "Woher kommen die Lieder?", text: "• Link: Lieder von Ultimate Guitar (Chords und Tabs) oder Ukulele-Tabs.com\n• HTML-Datei: eine im Browser gespeicherte Seite dieser beiden\n• ChordPro-Datei: .cho, .chordpro, .crd, .pro …\n• Text einfügen: „Akkorde über Text“, wie er überall im Netz steht" },
+    { el: "#urls", title: "Viele auf einmal", text: "Mehrere Links – einer pro Zeile – oder mehrere Dateien auf einmal. Danach speicherst du jedes Lied einzeln oder alle mit „Alle speichern“, oder lädst sie als ZIP herunter." },
+    { el: "#imp-vis", title: "Sichtbarkeit", text: "Ob die importierten Lieder für alle sichtbar sind oder nur für dich. Das lässt sich später bei jedem Lied ändern." },
+    { el: "#imp-book", title: "In ein Liederbuch", text: "Hängt jedes gespeicherte Lied gleich ans Ende dieses Liederbuchs an." },
+    { el: "#imp-opts", title: "Weitere Optionen", text: "Transponieren, Instrument (Gitarre oder Ukulele), Schreibweise ♯ oder ♭ und „Capo einrechnen“: dann stehen die klingenden Akkorde im Lied statt der Griffe mit Capo." },
+    { el: "#go", title: "Umwandeln, prüfen, speichern", text: "Zeigt jedes Lied mit Vorschau. Du kannst den Text noch korrigieren, bevor du speicherst. Gibt es das Lied schon, siehst du die Unterschiede und wählst: neue Fassung übernehmen, vorhandenes behalten oder beide behalten." },
+  ],
+  song: [
+    { el: "#p-toggle", title: "Auto-Scroll", text: "▶ startet das Mitlaufen (auch Leertaste oder Tippen aufs Lied), − und + ändern das Tempo. Das Tempo wird pro Lied und Gerätetyp gespeichert. Der Bildschirm bleibt an, solange das Lied offen ist." },
+    { el: "#p-extra", prep: openPlayExtra, undo: closePlayExtra, title: "Darstellung", text: "Hinter ⋯: Schrift kleiner und größer, transponieren (♭ ♯), Akkorde ein- und ausblenden, Griffbilder oben oder rechts, Gitarre oder Ukulele, Vollbild. „Tonart merken“ speichert die Transposition im Lied." },
+    { title: "Umblättern", text: "Bild ↓ und Bild ↑ oder die Pfeiltasten blättern eine Bildschirmseite weiter – so funktionieren auch Bluetooth-Umblätterpedale." },
+    { el: "#s-fav", title: "Favorit", text: "♡ merkt das Lied vor; in der Liste zeigt ♥ nur deine Favoriten." },
+    { el: "#to-edit", title: "Bearbeiten", text: "Öffnet den Editor mit Vorschau. Das darf, wem das Lied gehört, wer mitarbeitet, und die Admins." },
+    { el: "#s-books", prep: openMenu("#s-more", "#s-menu"), title: "In Liederbücher aufnehmen", text: "Fügt das Lied deinen Liederbüchern hinzu oder legt gleich ein neues an." },
+    { el: "#s-copy", prep: openMenu("#s-more", "#s-menu"), title: "Eigene Version", text: "Legt eine Kopie an, die dir gehört – für eigene Akkorde oder Strophen. Das Original bleibt unverändert; so geht das auch bei Liedern, die du nicht bearbeiten darfst." },
+    { el: "#s-print", prep: openMenu("#s-more", "#s-menu"), title: "Drucken und Herunterladen", text: "Druckt das Lied oder lädt es als ChordPro-Datei herunter." },
+  ],
+  edit: [
+    { el: "#e-text", title: "ChordPro", text: "Akkorde stehen in eckigen Klammern direkt vor der Silbe: `[Am]Hallo [G]Welt`. Angaben in geschweiften Klammern: `{title: …}`, `{artist: …}`, `{key: G}`, `{capo: 2}`.\nAbschnitte: `{start_of_verse: Strophe 1}` … `{end_of_verse}`, ebenso `chorus` (Refrain), `bridge`, `tab` und `grid` (Akkordraster mit `| Am . | G . |`). `{chorus}` wiederholt den Refrain, `{comment: …}` ist ein Hinweis.\nDer Dateiname entsteht aus „Interpret - Titel“." },
+    { el: "#e-preview", title: "Vorschau", text: "Zeigt sofort, wie das Lied beim Spielen aussieht." },
+    { el: "#e-tools", title: "Einfügen", text: "Fügt Abschnitte, Hinweise und die Akkorde dieses Lieds an der Cursorstelle ein – praktisch auf dem Handy." },
+    { el: "#e-tr-up", title: "Transponieren", text: "♭ und ♯ schreiben alle Akkorde im Text einen Halbton tiefer oder höher. Nur zum Spielen in einer anderen Tonart reicht ♭ ♯ im Spielmodus; „Tonart merken“ speichert das als `{transpose: n}` – die Akkorde im Text bleiben dann, wie sie sind." },
+    { el: "#e-vis", prep: openMenu("#e-more", "#e-menu"), title: "Sichtbarkeit", text: "🌐 öffentlich: alle sehen das Lied. 🔒 privat: nur du, wer mitarbeitet, und die Admins." },
+    { el: "#e-inst", prep: openMenu("#e-more", "#e-menu"), title: "Instrument", text: "Für welches Instrument die Akkorde gedacht sind – danach richten sich die Griffbilder (`{x_instrument: ukulele}`)." },
+    { el: "#e-collab", prep: openMenu("#e-more", "#e-menu"), title: "Mitarbeit", text: "Lade bestimmte Personen oder alle angemeldeten Benutzer ein, dieses Lied mit zu bearbeiten." },
+    { el: "#e-history", prep: openMenu("#e-more", "#e-menu"), title: "Verlauf", text: "Jedes Speichern ist eine Version – mit Datum und wer es war. Ältere Stände ansehen, vergleichen und wiederherstellen; nichts geht verloren." },
+    { when: () => me.auth, title: VIS_AND_COLLAB[0], text: VIS_AND_COLLAB[1] },
+    { el: "#e-save", title: "Speichern", text: "Speichert eine neue Version. Hat inzwischen jemand anderes das Lied geändert, wirst du gewarnt, statt etwas zu überschreiben." },
+  ],
+};
+let tour = null, tourTimer = 0;
+const toursOn = () => Array.isArray(me.tours) && !(navigator.webdriver && !store.get("tourtest"));
+/* called when a page is shown; waits a moment so that the page has its content */
+function tourSoon(name) {
+  clearTimeout(tourTimer);
+  if (!toursOn() || me.tours.includes(name) || tour) return;
+  const view = $("#v-" + (name === "edit" ? "song" : name === "book" ? "book" : name));
+  tourTimer = setTimeout(() => {
+    if (tour || !view || view.hidden || document.querySelector("dialog[open]") || me.tours.includes(name)) return;
+    if (name === "song" && !$("#edit").hidden || name === "edit" && $("#edit").hidden) return;
+    startTour(name);
+  }, 700);
+}
+function startTour(name) {
+  // only the steps this user can see (rights, single-user mode, empty songbook …) – also for the "3 / 8" counter
+  const steps = TOURS[name].filter(s => {
+    if (s.when && !s.when()) return false;
+    if (!s.el) return true;
+    if (s.prep) s.prep();
+    const ok = !!tourTarget(s);
+    if (s.undo) s.undo();
+    closeMenus(); return ok;
+  });
+  if (!steps.length) return;
+  const box = el("div", "tour"), hole = el("div", "tour-hole"), tip = el("div", "tour-tip");
+  tip.setAttribute("role", "dialog"); tip.setAttribute("aria-modal", "true"); tip.tabIndex = -1;
+  box.append(hole, tip); document.body.append(box);
+  tour = { name, steps, i: -1, box, hole, tip, undo: null };
+  box.addEventListener("click", e => e.stopPropagation());  // keep the ⋯ menu of a step open
+  tourGo(0, 1);
+}
+const tourTarget = s => { const e = typeof s.el === "function" ? s.el() : s.el ? $(s.el) : null; return vis(e) ? e : null; };
+/* show step i; dir: where to look for the next step whose element is visible (+1 / -1) */
+function tourGo(i, dir) {
+  const t = tour;
+  if (t.undo) { t.undo(); t.undo = null; }
+  closeMenus();
+  for (; i >= 0 && i < t.steps.length; i += dir) {
+    const s = t.steps[i];
+    if (s.prep) s.prep();
+    if (!s.el || tourTarget(s)) break;
+    if (s.undo) s.undo();
+    closeMenus();
+  }
+  if (i < 0) return tourGo(0, 1);
+  if (i >= t.steps.length) return endTour();
+  t.i = i; t.undo = t.steps[i].undo || null;
+  drawTourTip();
+  const e = tourTarget(t.steps[i]);
+  if (e && !e.closest(".menu, .bar, .top")) e.scrollIntoView({ block: "center" });
+  placeTour();
+  t.tip.focus({ preventScroll: true });
+}
+function tourText(text) {
+  const frag = document.createDocumentFragment(); let ul = null;
+  for (const line of $t(text).split("\n")) {
+    const item = line.startsWith("• "), p = el(item ? "li" : "p");
+    line.replace(/^• /, "").split(/(`[^`]+`)/).forEach(part => p.append(part.startsWith("`") ? el("code", "", part.slice(1, -1)) : part));
+    if (item) { if (!ul) frag.append(ul = el("ul")); ul.append(p); } else { ul = null; frag.append(p); }
+  }
+  return frag;
+}
+function drawTourTip() {
+  const t = tour, s = t.steps[t.i];
+  const last = t.i === t.steps.length - 1;
+  const prev = el("button", "ib", "←"), next = el("button", "ib pri", last ? $t("Fertig") + " ✓" : "→"), skip = el("button", "ib", $t("Überspringen"));
+  prev.title = $t("Zurück"); next.title = $t("Weiter"); prev.disabled = t.i === 0;
+  prev.onclick = () => tourGo(t.i - 1, -1); next.onclick = () => tourGo(t.i + 1, 1); skip.onclick = endTour;
+  const nav = el("div", "tour-nav"); nav.append(skip, el("span", "tour-pos", (t.i + 1) + " / " + t.steps.length), prev, next);
+  t.tip.replaceChildren(el("h3", "", $t(s.title)), el("div", "tour-text"), nav);
+  t.tip.querySelector(".tour-text").append(tourText(s.text));
+  t.tip.setAttribute("aria-label", $t(s.title));
+}
+function placeTour() {
+  const t = tour; if (!t) return;
+  const e = tourTarget(t.steps[t.i]), tip = t.tip, m = 12;
+  tip.style.maxWidth = Math.min(380, innerWidth - 2 * m) + "px";
+  const tw = tip.offsetWidth, th = tip.offsetHeight;
+  if (!e) {
+    t.hole.hidden = true; t.box.classList.add("dim");
+    tip.style.left = Math.max(m, (innerWidth - tw) / 2) + "px"; tip.style.top = Math.max(m, (innerHeight - th) / 2) + "px";
+    return;
+  }
+  const r = e.getBoundingClientRect(), pad = 6;
+  t.hole.hidden = false; t.box.classList.remove("dim");
+  Object.assign(t.hole.style, { left: r.left - pad + "px", top: r.top - pad + "px", width: r.width + 2 * pad + "px", height: r.height + 2 * pad + "px" });
+  const left = Math.min(Math.max(m, r.left + r.width / 2 - tw / 2), innerWidth - tw - m);
+  const below = r.bottom + pad + m, above = r.top - pad - m - th;
+  const top = below + th <= innerHeight - m ? below : above >= m ? above : innerHeight - th - m;
+  tip.style.left = left + "px"; tip.style.top = top + "px";
+}
+function endTour() {
+  const t = tour; if (!t) return;
+  if (t.undo) t.undo();
+  closeMenus(); t.box.remove(); tour = null;
+  if (!me.tours.includes(t.name)) { me.tours.push(t.name); store.set("me", me); }
+  api("POST", "api/me/tours", { seen: t.name }).catch(() => {});
+}
+addEventListener("keydown", e => {
+  if (!tour) return;
+  const k = e.key, onButton = e.target.closest && e.target.closest(".tour button");
+  if (k === "Tab" || (k === "Enter" || k === " ") && onButton) return;  // the buttons in the bubble
+  if (k === "Escape") endTour();
+  else if (k === "ArrowRight" || k === "Enter") tourGo(tour.i + 1, 1);
+  else if (k === "ArrowLeft" && tour.i > 0) tourGo(tour.i - 1, -1);
+  e.preventDefault(); e.stopImmediatePropagation();  // nothing else reacts while the tour is open (play keys, menus)
+}, true);
+addEventListener("resize", placeTour);
+addEventListener("scroll", placeTour, true);
+addEventListener("hashchange", () => { clearTimeout(tourTimer); if (tour) { tour.box.remove(); if (tour.undo) tour.undo(); tour = null; } });
+$("#set-tours").onclick = async () => {
+  const r = await api("POST", "api/me/tours", { reset: true }).catch(failed());
+  if (r.ok) { me.tours = r.tours; store.set("me", me); toast($t("Die Einführungen erscheinen wieder auf jeder Seite.")); } else toast(r.error);
+};
 
 drawMe();
 loadMe().then(route);

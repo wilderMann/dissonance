@@ -29,6 +29,13 @@
 
 ## Everything it does
 
+**Getting started**
+- **Introductions**: on the first visit of a page a short tour explains it step by step (skippable, with arrows) –
+  the song list, songbooks (campfire mode, visibility, collaborators, play, random), import (sources, visibility,
+  options, several at once), play mode and the editor (ChordPro, transposing, visibility, instrument, collaborators),
+  including how visibility and collaboration of songs and songbooks work together. Once per user on the server; can
+  be switched on again in the settings.
+
 **The song list**
 - Sort by title, artist, last change or owner; letter headings and a **letter index on the right edge**, spread over
   the screen height (tap or drag to jump, big letter next to the finger; the current section is marked while

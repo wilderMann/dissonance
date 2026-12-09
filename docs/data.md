@@ -7,7 +7,7 @@ Everything lives in `SONG_DIR`:
 | File | Content |
 |---|---|
 | `Artist - Title.cho` | The songs (plain text, the source of truth) |
-| `.liederbuch.db` | SQLite: version history, songbooks, users, sessions, tempos, favorites |
+| `.liederbuch.db` | SQLite: version history, songbooks, users, sessions, tempos, favorites, which introductions each user has seen |
 | `.papierkorb/` | Deleted and renamed songs with a timestamp (never emptied automatically) |
 
 Back up the whole folder. Losing the database loses history, songbooks and users, never the songs. Files added,

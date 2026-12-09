@@ -5,6 +5,11 @@ have to change something in your setup (see the notes of that release).
 
 ## [Unreleased]
 
+- Introductions: on the first visit of a page, signed-in users (and the single user without login) get a short,
+  skippable tour of it – song list, songbook, import, play mode and editor, with how visibility and collaboration of
+  songs and songbooks work together. Shown once per user (stored on the server), back via *Settings → Show the
+  introductions again*.
+- Songbook ⋯ menu: on narrow screens it no longer opens past the left edge.
 - Addresses in English and with a number plus a readable name, without `.cho`: `#/song/42-artist-title`,
   `#/songbook/4-name`, `#/edit/…`, `#/share/<token>`, `#/settings`, … A link keeps working when a song is renamed,
   songs with the same title cannot be mixed up. Old links (`#/lied/…`, `#/buch/4`, `#/teilen/…`, bookmarks, share
