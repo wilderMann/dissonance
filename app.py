@@ -71,14 +71,16 @@ STATIC = {  # path -> (file, content type)
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/sw.js": ("sw.js", "text/javascript; charset=utf-8"),
     "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
-    "/icon.svg": ("icon.svg", "image/svg+xml"),
     "/chords.json": ("chords.json", "application/json"),
+    "/nosleep.mp4": ("nosleep.mp4", "video/mp4"),
+    "/nosleep.webm": ("nosleep.webm", "video/webm"),
+}
+ICONS = {  # path -> (file in icons/<colour scheme>/, content type); drawn by tools/make_icons.py
+    "/icon.svg": ("icon.svg", "image/svg+xml"),
     "/icon-192.png": ("icon-192.png", "image/png"),
     "/icon-512.png": ("icon-512.png", "image/png"),
     "/icon-maskable-512.png": ("icon-maskable-512.png", "image/png"),
     "/apple-touch-icon.png": ("apple-touch-icon.png", "image/png"),
-    "/nosleep.mp4": ("nosleep.mp4", "video/mp4"),
-    "/nosleep.webm": ("nosleep.webm", "video/webm"),
 }
 SONG_NAME_RE = re.compile(r"^[^/\\\x00-\x1f]+\.cho$")
 DIRECTIVE_RE = re.compile(r"^\{\s*([a-z_]+)(?:\s*:\s*|\s+)(.*?)\s*\}\s*$", re.I | re.M)  # {title: X} or {title X}
@@ -1269,6 +1271,16 @@ def palette_default(c):
     return v if v in PALETTES else "amber"
 
 
+def icon_file(name):
+    """App icon in the colour scheme the admins chose (favicon, home screen, installed app)."""
+    try:
+        with tx() as c:
+            pal = palette_default(c)
+    except sqlite3.Error:  # no database (yet): the original look
+        pal = "amber"
+    return HERE / "icons" / pal / name
+
+
 def get_settings(u):
     """Settings for everybody (admin page); only admins see them."""
     if not (u and u["admin"]):
@@ -1632,6 +1644,9 @@ class Request:
             if f == "sw.js":  # cache name per release: a new version replaces the old offline copy
                 body = body.replace(b"__VERSION__", VERSION.encode())
             return self.send(200, body, ctype)
+        if method == "GET" and path in ICONS:
+            f, ctype = ICONS[path]
+            return self.send(200, icon_file(f).read_bytes(), ctype)
         if method == "GET" and path == "/healthz":
             return self.send(*healthz())
         if method == "GET" and path == "/robots.txt":

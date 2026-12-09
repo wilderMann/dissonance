@@ -43,7 +43,7 @@
   "shortcuts": [
     {
       "name": "Songbooks",
-      "url": "./#/buecher",
+      "url": "./#/songbooks",
       "icons": [
         {
           "src": "icon-192.png",

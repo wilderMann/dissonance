@@ -52,7 +52,9 @@
 - **Colour schemes**: admins pick the colours for the whole server in the Server settings – Amber (the original),
   Embers, Forest, Night sky, Lagoon or Parchment. Each has a light and a dark variant (light/dark stays every user's
   own choice); all keep text, chords and buttons at WCAG AA contrast, and the dark ones avoid cold blue light and pure
-  white for reading at night and by the campfire. Printing stays black on white.
+  white for reading at night and by the campfire. Printing stays black on white. The app icon (browser tab,
+  bookmarks, home screen), the logo and the pixel-art icons on the buttons take the scheme's colour; while a
+  button is pressed its icon glitches like the logo.
 - **Chord diagrams** for guitar or ukulele – above the song or in a column next to it that stays visible while
   scrolling, with finger numbers. Fingerings come from [ChordPro](https://www.chordpro.org)'s chord tables (≈ 1,150
   guitar and 220 ukulele chord names); anything not in there from movable barre shapes and a search for the easiest

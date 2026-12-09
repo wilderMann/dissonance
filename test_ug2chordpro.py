@@ -1089,6 +1089,11 @@ class Users(unittest.TestCase):
         admin = self.client({"sub": "c-3", "preferred_username": "carol", "groups": ["admin"]})
         guest = self.client()
         self.assertEqual(self.call(admin, "GET", "/api/admin/settings")[1]["palette"], "amber")  # out of the box
+        for p in ("/icon.svg", "/icon-192.png", "/icon-512.png", "/icon-maskable-512.png", "/apple-touch-icon.png"):
+            with urllib.request.urlopen(self.base + p) as r:
+                self.assertEqual(r.status, 200, p)
+                if p == "/icon.svg":
+                    self.assertIn(b"#f59e0b", r.read())
         self.assertEqual(self.call(hans, "PUT", "/api/admin/settings", {"palette": "ember"})[0], 403)
         self.assertEqual(self.call(guest, "PUT", "/api/admin/settings", {"palette": "ember"})[0], 403)
         for bad in ("pink", "", None, 3, ["ember"]):
@@ -1098,6 +1103,8 @@ class Users(unittest.TestCase):
             for who in (hans, admin, guest):
                 self.assertEqual(self.call(who, "GET", "/api/me")[1]["palette"], "ember")
             self.assertEqual(self.call(admin, "PUT", "/api/admin/settings", {"share_days": 30})[1]["palette"], "ember")  # untouched
+            with urllib.request.urlopen(self.base + "/icon.svg") as r:  # the app icon follows the scheme
+                self.assertIn(b"#ff7a59", r.read())
         finally:
             self.call(admin, "PUT", "/api/admin/settings", {"palette": "amber"})
 

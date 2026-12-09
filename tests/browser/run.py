@@ -49,6 +49,8 @@ TESTS = [
     ("test_tours.py", [1400], "app"),
     ("test_startup.py", [1400], "slowstart"),
     ("test_palette.py", [390, 1400], "app"),
+    ("test_logo.py", [390, 1400], "app"),
+    ("test_icons.py", [390, 1400], "app"),
     ("test_print_song.py", [390, 1400], "app"),
     ("test_tablet_layout.py", [360, 375, 390, 412, 768, 810, 820, 1024, 1180], "login"),
 ]
