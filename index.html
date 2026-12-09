@@ -1507,12 +1507,21 @@ const I18N_EN = {
 "Griffe (Forts.)": "Chords (cont.)",
 "Erstellt mit Dissonance": "Made with Dissonance",
 "Liedanordnung optimieren": "Optimise song order",
+"Wellen": "Ripples",
+"Höhenlinien": "Contour map",
+"Zellulärer Automat": "Cellular automaton",
+"Lissajous-Figuren": "Lissajous figures",
+"Lagerfeuernacht": "Campfire night",
+"Regel {n}": "rule {n}",
 "Zieht einseitige Lieder um bis zu drei Plätze vor, damit vor langen Liedern keine Leerseite nötig ist": "Moves one-page songs up to three places forward so that long songs need no blank page in front of them",
 "Leerseiten mit ASCII-Kunst": "ASCII art on blank pages",
 "Füllt leere Seiten mit zufälliger ASCII-Kunst, wie ssh-keygen sie für neue Schlüssel zeichnet": "Fills blank pages with random ASCII art, the way ssh-keygen draws it for new keys",
-"Liedanordnung optimiert: {n} verschoben, {b}.": "Song order optimised: {n} moved, {b}.",
-"{n} Seite weniger": "{n} page fewer",
-"{n} Seiten weniger": "{n} pages fewer",
+"Liedanordnung optimiert: {n} verschoben, {b} zwischen den Liedern weniger.": "Song order optimised: {n} moved, {b} fewer between the songs.",
+"{n} Leerseite": "{n} blank page",
+"{n} Seite": "{n} page",
+"{n} Seiten": "{n} pages",
+"{n} Leerseiten": "{n} blank pages",
+"Das Heft wird {p} kürzer.": "The booklet gets {p} shorter.",
 "Liedanordnung: keine Leerseite zu sparen, die Reihenfolge bleibt.": "Song order: no blank page to save, the order stays.",
 "Farben": "Colours",
 "Gilt für alle auf diesem Server. Hell oder dunkel wählt weiterhin jeder selbst in den Einstellungen.": "Applies to everybody on this server. Light or dark is still everybody's own choice in the settings.",
@@ -3446,6 +3455,7 @@ function makeFlow(host, cls, fsPt) {
     f.box.append(node);
     if (fits()) return;
     node.remove();
+    if (node.classList.contains("blank")) return;  // an empty line that no longer fits: dropped, not worth a new page
     if (node.classList.contains("sec") && !node.classList.contains("tab")) {
       const kids = [...node.children], lbl = kids[0] && kids[0].classList.contains("lbl") ? kids.shift() : null;
       let part = null, lines = 0;
@@ -3501,18 +3511,20 @@ function drawBooklet(b, list, root, fsPt) {
     }
     const f = makeFlow(host, sh.className, fsPt); f.page();
     [...sh.children].forEach(n => f.add(n));
+    // never a page with nothing but empty lines at the end of a song
+    while (f.pages.length > 1 && [...f.pages.at(-1).querySelector(".bbody > div").children].every(c => c.classList.contains("blank"))) f.pages.pop().remove();
     order.push({ s, title, n: f.pages.length, pages: f.pages });
   });
   // the chord overview is the outside back cover (last page); blank pages to fill the last sheet go in front of it
   const chart = wantChart() ? bookChords(used) : [], back = chart.length ? chartPages(chart, host) : [];
-  let moved = 0, saved = 0;
+  let moved = 0, fewer = 0, saved = 0;
   if (newpage) {
     // page numbers: odd = right, even = left. A song of 2+ pages should start left so the first two pages face each other.
     if (spread && $("#pr-opt").checked) {
       const total = o => { const t = pages.length + o.reduce((a, x) => a + x.n, 0) + blanksFor(o, pages.length) + back.length; return t + (4 - t % 4) % 4; };
-      const before = total(order);
-      order = optimizeOrder(order, pages.length); moved = order.moved;
-      saved = before - total(order);
+      const opt = optimizeOrder(order, pages.length);
+      fewer = blanksFor(order, pages.length) - blanksFor(opt, pages.length);  // blank pages between songs saved
+      if (fewer > 0) { saved = total(order) - total(opt); order = opt; moved = opt.moved; }
     }
     for (const x of order) {
       if (spread && x.n > 1 && (pages.length + 1) % 2 === 1) pages.push(blank());
@@ -3528,8 +3540,22 @@ function drawBooklet(b, list, root, fsPt) {
   while ((pages.length + back.length) % 4) pages.push(blank());
   pages.push(...back);
   if ($("#pr-art").checked) {
-    const cell = artCell(host, fsPt);
-    pages.forEach((p, k) => { if (p.classList.contains("bblank")) p.firstChild.append(randomArt(b.name + ":" + (k + 1), cell, k + 1)); });
+    // which song each page belongs to (the last one that started on it or before), and which pages hold songs
+    const starts = new Map(), songPages = new Set(shared ? shared.pages : order.flatMap(x => x.pages));
+    order.forEach(x => starts.set(x.title.closest(".bpage"), x.s));
+    let last = null, next = null;
+    const songAt = pages.map(p => (last = starts.get(p) || last));
+    const nextAt = pages.map(() => null);  // the next song (for blank pages before the first one)
+    for (let k = pages.length - 1; k >= 0; k--) nextAt[k] = next = starts.get(pages[k]) || next;
+    const cell = artCell(host, fsPt), plan = artPlan(b.name);
+    let nth = 0;
+    pages.forEach((p, k) => {
+      if (!p.classList.contains("bblank")) return;
+      const f = (k + 1) % 2 ? k - 1 : k + 1;  // the facing page of the spread (page numbers: even left, odd right)
+      const song = (pages[f] && songPages.has(pages[f]) ? songAt[f] : songAt[k]) || nextAt[k];
+      const seed = b.name + "|" + (song ? song.title + "|" + (song.artist || "") : "") + "|" + (k + 1);
+      p.firstChild.append(randomArt(plan(nth++), seed, cell, "[" + (song ? song.title : "Dissonance") + "]", "[" + (k + 1) + "]", (k + 1) % 2 ? "right" : "left"));
+    });
   }
   pages.forEach((p, k) => {
     p.classList.add((k + 1) % 2 ? "right" : "left");
@@ -3547,7 +3573,8 @@ function drawBooklet(b, list, root, fsPt) {
   }
   host.remove();
   const info = el("p", "hint noprint", $t(N === 4 ? "{n} Seiten A5 auf {m} Blatt A4 (beidseitig)." : "{n} Seiten A5 auf {m} Blättern A4 (beidseitig).", { n: N, m: N / 4 }));
-  if ($("#pr-opt").checked && spread) info.append(" " + (saved ? $t("Liedanordnung optimiert: {n} verschoben, {b}.", { n: plural(moved, "{n} Lied", "{n} Lieder"), b: plural(saved, "{n} Seite weniger", "{n} Seiten weniger") })
+  if ($("#pr-opt").checked && spread) info.append(" " + (fewer ? $t("Liedanordnung optimiert: {n} verschoben, {b} zwischen den Liedern weniger.", { n: plural(moved, "{n} Lied", "{n} Lieder"), b: plural(fewer, "{n} Leerseite", "{n} Leerseiten") })
+    + (saved > 0 ? " " + $t("Das Heft wird {p} kürzer.", { p: plural(saved, "{n} Seite", "{n} Seiten") }) : "")
     : $t("Liedanordnung: keine Leerseite zu sparen, die Reihenfolge bleibt.")));
   root.append(info, sheets);
   sheets.style.zoom = Math.min(1, root.clientWidth / (297 * 96 / 25.4));
@@ -3558,28 +3585,43 @@ function blanksFor(order, used) {
   for (const x of order) { if (x.n > 1 && (n + 1) % 2 === 1) { b++; n++; } n += x.n; }
   return b;
 }
-/* "Optimise song order": where a song of 2+ pages would start on a right page (and need a blank page in front), pull
-   the next one-page song from at most three places further on in front of it. The order stays the chosen one apart
-   from these small moves. */
+/* "Optimise song order": the order with the fewest blank pages between songs (a song of 2+ pages starts on a left
+   page) where no song is pushed back by more than `reach` places – i.e. at most three songs are pulled in front of
+   it. Among equally good orders the one that moves the fewest songs wins. Dynamic programming over (first song not
+   placed yet, which of the next `reach` songs are already placed, odd/even page count): small and exact. */
 function optimizeOrder(order, used, reach = 3) {
-  const rest = [...order], out = [];
-  let n = used;
-  out.moved = 0;  // songs pulled forward
-  while (rest.length) {
-    let pick = 0;
-    if (rest[0].n > 1 && (n + 1) % 2 === 1) {
-      const j = rest.slice(1, reach + 1).findIndex(x => x.n === 1);
-      if (j >= 0) { pick = j + 1; out.moved++; }
+  const n = order.length, memo = new Map(), INF = 1e9;
+  const best = (i, mask, par) => {
+    if (i >= n) return { cost: 0 };
+    const key = i + "," + mask + "," + par;
+    if (memo.has(key)) return memo.get(key);
+    let r = { cost: INF };
+    const delayed = mask.toString(2).replace(/0/g, "").length;  // songs already pulled in front of song i
+    for (let b = -1; b < reach; b++) {
+      const j = i + 1 + b;
+      if (j >= n || (b >= 0 && (mask >> b & 1)) || (b >= 0 && delayed >= reach)) continue;
+      const x = order[j], blank = par === 0 && x.n > 1 ? 1 : 0, np = (par + blank + x.n) % 2;
+      let ni = i, nm = mask;
+      if (b < 0) { ni = i + 1; while (nm & 1) { nm >>= 1; ni++; } nm >>= 1; }  // song i placed: move on past placed ones
+      else nm = mask | 1 << b;
+      const sub = best(ni, nm, np), cost = sub.cost + blank * 1000 + (b >= 0 ? 1 : 0);
+      if (cost < r.cost) r = { cost, j, ni, nm, np };
     }
-    const [x] = rest.splice(pick, 1);
-    if (x.n > 1 && (n + 1) % 2 === 1) n++;
-    n += x.n; out.push(x);
+    memo.set(key, r); return r;
+  };
+  const out = []; out.moved = 0;
+  for (let st = { i: 0, mask: 0, par: used % 2 }; st.i < n;) {
+    const r = best(st.i, st.mask, st.par);
+    out.push(order[r.j]); if (r.j !== st.i) out.moved++;
+    st = { i: r.ni, mask: r.nm, par: r.np };
   }
   return out;
 }
-/* ASCII art for blank pages – the "drunken bishop" of ssh-keygen's key fingerprints, page-sized: a few bishops walk
-   diagonally from random places; every field shows how often it was visited (" .o+=*BOX@%&#/^"), S = start, E = end.
-   Seeded by songbook name and page number: the same booklet always gets the same pictures (preview = print). */
+/* ASCII art for blank pages, page-sized, in the spirit of ssh-keygen's key pictures. Several patterns take turns: per
+   booklet their order is shuffled and every blank page gets the next one, so none repeats before all were used. The
+   picture itself is seeded by the song on the facing page of the spread (title and artist; with no song there, the
+   last song before it), the songbook and the page number: the same booklet always gets the same pictures
+   (preview = print), and the song's title is in the frame like the key type in ssh-keygen's. */
 function artCell(host, fsPt) {
   const p = el("div", "bpage"), body = el("div", "bbody"), pre = el("pre", "bart", ("M".repeat(100) + "\n").repeat(9) + "M".repeat(100));
   pre.style.display = "inline-block";  // as wide as its text (a block would be as wide as the page)
@@ -3588,36 +3630,160 @@ function artCell(host, fsPt) {
   r.cols = Math.floor(body.clientWidth / r.w); r.rows = Math.floor((body.clientHeight - 6) / r.h);
   p.remove(); return r;
 }
-function randomArt(seed, cell, pageNo) {
-  let a = 2166136261;
+function seeded(seed) {
+  let a = 2166136261;  // FNV-1a of the seed text, then mulberry32
   for (const ch of seed) a = Math.imul(a ^ ch.charCodeAt(0), 16777619);
-  const rnd = () => {  // mulberry32
+  return () => {
     a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a);
     t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296;
   };
-  const W = Math.max(4, cell.cols - 2), H = Math.max(3, cell.rows - 2), field = new Array(W * H).fill(0);
-  const SYM = " .o+=*BOX@%&#/^", bishops = Math.max(1, Math.round(W * H / 500)), steps = Math.round(W * H * 0.7 / bishops);
-  let start = -1, end = -1;
-  for (let k = 0; k < bishops; k++) {
-    let x = rnd() * W | 0, y = rnd() * H | 0;
-    if (k === 0) start = y * W + x;
-    for (let i = 0; i < steps; i++) {
-      const d = rnd() * 4 | 0;
-      x = Math.min(W - 1, Math.max(0, x + (d & 1 ? 1 : -1)));
-      y = Math.min(H - 1, Math.max(0, y + (d & 2 ? 1 : -1)));
-      field[y * W + x]++;
+}
+/* smooth random hills: value noise over a few octaves, 0…1 */
+function noise2(rnd) {
+  const T = Array.from({ length: 1024 }, rnd);
+  const at = (x, y) => T[(Math.imul(x, 374761393) ^ Math.imul(y, 668265263)) >>> 0 & 1023];
+  const sm = t => t * t * (3 - 2 * t);
+  const one = (x, y) => {
+    const x0 = Math.floor(x), y0 = Math.floor(y), fx = sm(x - x0), fy = sm(y - y0);
+    const a = at(x0, y0) + (at(x0 + 1, y0) - at(x0, y0)) * fx, b = at(x0, y0 + 1) + (at(x0 + 1, y0 + 1) - at(x0, y0 + 1)) * fx;
+    return a + (b - a) * fy;
+  };
+  return (x, y) => { let v = 0, amp = 0.5, f = 1, sum = 0; for (let o = 0; o < 4; o++) { v += amp * one(x * f, y * f); sum += amp; amp /= 2; f *= 2; } return v / sum; };
+}
+/* every pattern: (rnd, W, H, r) → H strings of W characters; r = character width / height (for round shapes) */
+const ART = {
+  // ssh-keygen's drunken bishop: bishops walk diagonally, a field shows how often it was visited; S = start, E = end
+  bishop(rnd, W, H) {
+    const SYM = " .o+=*BOX@%&#/^", f = new Array(W * H).fill(0), bishops = Math.max(1, Math.round(W * H / 500)), steps = Math.round(W * H * 0.7 / bishops);
+    let start = -1, end = -1;
+    for (let k = 0; k < bishops; k++) {
+      let x = rnd() * W | 0, y = rnd() * H | 0;
+      if (!k) start = y * W + x;
+      for (let i = 0; i < steps; i++) {
+        const d = rnd() * 4 | 0;
+        x = Math.min(W - 1, Math.max(0, x + (d & 1 ? 1 : -1))); y = Math.min(H - 1, Math.max(0, y + (d & 2 ? 1 : -1)));
+        f[y * W + x]++;
+      }
+      end = y * W + x;
     }
-    end = y * W + x;
-  }
-  const label = (t, w) => { const l = Math.max(0, (w - t.length) >> 1); return "-".repeat(l) + t + "-".repeat(Math.max(0, w - l - t.length)); };
-  const lines = ["+" + label("[Dissonance]", W) + "+"];
-  for (let y = 0; y < H; y++) {
-    let row = "";
-    for (let x = 0; x < W; x++) { const i = y * W + x; row += i === start ? "S" : i === end ? "E" : SYM[Math.min(field[i], SYM.length - 1)]; }
-    lines.push("|" + row + "|");
-  }
-  lines.push("+" + label("[" + pageNo + "]", W) + "+");
-  return el("pre", "bart", lines.join("\n"));
+    return Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => { const i = y * W + x; return i === start ? "S" : i === end ? "E" : SYM[Math.min(f[i], SYM.length - 1)]; }).join(""));
+  },
+  // stones thrown into a pond: the wave crests of a few centres as rings; where rings cross, the mark gets heavier
+  ripples(rnd, W, H, r) {
+    const n = 2 + (rnd() * 3 | 0), c = Array.from({ length: n }, () => [rnd() * W * r, rnd() * H, 0.45 + rnd() * 0.5]);
+    const MARK = " .oO@";
+    return Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => {
+      let hits = 0;
+      for (const [cx, cy, k] of c) if (Math.cos(Math.hypot(x * r - cx, y - cy) * k) > 0.82) hits++;
+      return MARK[Math.min(hits, MARK.length - 1)];
+    }).join(""));
+  },
+  // a map with contour lines: the line follows the slope (- / | \), summits get a ^
+  contours(rnd, W, H, r) {
+    const nz = noise2(rnd), sc = 0.018 + rnd() * 0.012, L = 7 + (rnd() * 4 | 0), ox = rnd() * 100, oy = rnd() * 100;
+    const v = (x, y) => nz(ox + x * r * sc, oy + y * sc);
+    const lv = (x, y) => Math.floor(v(x, y) * L * 1.6 - L * 0.3);
+    return Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => {
+      const l = lv(x, y);
+      if (lv(x + 1, y) === l && lv(x, y + 1) === l) {
+        const m = v(x, y); let top = true;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [3, 0], [-3, 0], [0, 2], [0, -2]]) if (v(x + dx, y + dy) >= m) top = false;
+        return top ? "^" : " ";
+      }
+      const gx = (v(x + 1, y) - v(x - 1, y)) / r, gy = v(x, y + 1) - v(x, y - 1);
+      const a = ((Math.atan2(gy, gx) * 180 / Math.PI) + 360) % 180;  // direction of the slope; the line runs across it
+      return a < 22.5 || a >= 157.5 ? "|" : a < 67.5 ? "/" : a < 112.5 ? "-" : "\\";
+    }).join(""));
+  },
+  // an elementary cellular automaton, one generation per line (rule 90: Sierpinski triangles, 30: chaos …)
+  automaton(rnd, W, H) {
+    // rules that grow a clear figure from a single cell (even numbers: empty stays empty, so the page stays light);
+    // where it starts: in the middle, or at the edge the figure grows away from
+    const rules = { 18: 0.5, 22: 0.5, 30: 0.5, 60: 0.03, 90: 0.5, 102: 0.97, 110: 0.97, 126: 0.5, 150: 0.5, 182: 0.5 };
+    const keys = Object.keys(rules), rule = +keys[rnd() * keys.length | 0], on = "#*oX@"[rnd() * 5 | 0];
+    let row = new Array(W).fill(0); row[Math.round((W - 1) * rules[rule])] = 1;
+    const out = [], at = x => x < 0 || x >= W ? 0 : row[x];  // outside the page: empty (no wrap-around)
+    for (let y = 0; y < H; y++) {
+      out.push(row.map(c => c ? on : " ").join(""));
+      row = row.map((_, x) => (rule >> (at(x - 1) << 2 | at(x) << 1 | at(x + 1))) & 1);
+    }
+    out.note = $t("Regel {n}", { n: rule });  // shown in the frame
+    return out;
+  },
+  // 10 PRINT CHR$(205.5+RND(1)); : GOTO 10 – the classic one-line maze, here with a few clearings
+  maze(rnd, W, H, r) {
+    const p = 0.35 + rnd() * 0.3, holes = Array.from({ length: 1 + (rnd() * 3 | 0) }, () => [rnd() * W * r, rnd() * H, 4 + rnd() * 9]);
+    return Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) =>
+      holes.some(([cx, cy, rad]) => Math.hypot(x * r - cx, y - cy) < rad) ? " " : rnd() < p ? "/" : "\\").join(""));
+  },
+  // Lissajous figures: a few curves sin(a·t + d), sin(b·t), drawn denser where they cross
+  lissajous(rnd, W, H) {
+    const f = new Array(W * H).fill(0), RAMP = " .:oO@", n = 1 + (rnd() * 3 | 0);
+    for (let k = 0; k < n; k++) {
+      const a = 1 + (rnd() * 5 | 0), b = 1 + (rnd() * 5 | 0), d = rnd() * Math.PI, s = 0.55 + rnd() * 0.4;
+      for (let t = 0; t < 2 * Math.PI; t += 0.0015) {
+        const x = Math.round((W - 1) / 2 * (1 + s * Math.sin(a * t + d))), y = Math.round((H - 1) / 2 * (1 + s * Math.sin(b * t)));
+        f[y * W + x] = Math.min(f[y * W + x] + 1, 20);
+      }
+    }
+    return Array.from({ length: H }, (_, y) => Array.from({ length: W }, (_, x) => { const v = f[y * W + x]; return RAMP[v ? Math.min(RAMP.length - 1, 1 + (v >> 2)) : 0]; }).join(""));
+  },
+  // a night out: stars, a crescent moon, a mountain range, a few trees and a campfire
+  night(rnd, W, H) {
+    const g = Array.from({ length: H }, () => new Array(W).fill(" "));
+    const put = (x, y, ch) => { if (y >= 0 && y < H && x >= 0 && x < W) g[y][x] = ch; };
+    const art = (lines, x0, y0) => lines.forEach((s, i) => [...s].forEach((ch, j) => { if (ch !== " ") put(x0 + j, y0 + i, ch); }));
+    const ground = Math.round(H * 0.84);
+    // mountains: peaks with slopes of one line per column; the lowest line wins
+    const peaks = Array.from({ length: 3 + (rnd() * 4 | 0) }, () => [rnd() * W | 0, Math.round(H * (0.32 + rnd() * 0.3))]);
+    const top = x => Math.min(ground, ...peaks.map(([px, py]) => py + Math.abs(x - px)));
+    const sky = top(0) < ground ? Math.min(...Array.from({ length: W }, (_, x) => top(x))) : ground;
+    for (let i = 0; i < W * sky / 22; i++) put(rnd() * W | 0, rnd() * (sky - 1) | 0, ".....'*+"[rnd() * 8 | 0]);
+    const moon = rnd() < 0.5 ? ["   _..._", " .' .-'`", "/  /", "|  |", "\\  \\", " '._'-._", "    `\"\"`"]
+                              : ["_..._", "`'-. '.", "    \\  \\", "    |  |", "    /  /", "_.-'_.'", "`\"\"`"];
+    const mx = rnd() < 0.5 ? 3 + (rnd() * W * 0.25 | 0) : W - 13 - (rnd() * W * 0.25 | 0), my = 2 + (rnd() * Math.max(1, sky - 12) * 0.5 | 0);
+    for (let y = my - 1; y < my + 8; y++) for (let x = mx - 2; x < mx + 11; x++) put(x, y, " ");
+    art(moon, mx, my);
+    for (let x = 0; x < W; x++) {
+      const h = top(x);
+      if (h >= ground) continue;
+      const pk = peaks.find(([px, py]) => py + Math.abs(x - px) === h);
+      for (let y = h + 1; y < ground; y++) put(x, y, rnd() < 0.05 ? "." : " ");
+      put(x, h, x === pk[0] ? "^" : x < pk[0] ? "/" : "\\");
+    }
+    for (let x = 0; x < W; x++) { put(x, ground, "_"); for (let y = ground + 1; y < H; y++) put(x, y, rnd() < 0.03 ? ",'"[rnd() * 2 | 0] : " "); }
+    const fx = Math.round(W * (0.3 + rnd() * 0.4));
+    art(["     (", "    ) )", "   ( ( (", "    ) )\\", "  .-'-'-.", " (_/\\_/\\_)", " /_/__\\_\\_\\"], fx - 6, ground - 6);
+    for (let t = 0; t < 2 + (rnd() * 4 | 0); t++) {
+      let tx = 3 + (rnd() * (W - 8) | 0);
+      if (Math.abs(tx - fx) < 10) tx = (tx + 16) % (W - 6) + 2;
+      art(["  ^", " /|\\", "//|\\\\", " /|\\", "  |"], tx - 2, ground - 4);
+    }
+    return g.map(row => row.join(""));
+  },
+};
+const ART_ORDER = Object.keys(ART);
+const ART_NAME = { bishop: "Drunken Bishop", ripples: "Wellen", contours: "Höhenlinien", automaton: "Zellulärer Automat",
+  maze: "10 PRINT", lissajous: "Lissajous-Figuren", night: "Lagerfeuernacht" };
+/* pattern for the k-th blank page of a booklet: the patterns shuffled per booklet, then in turn */
+function artPlan(bookSeed) {
+  const rnd = seeded("plan:" + bookSeed), order = [...ART_ORDER];
+  for (let i = order.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [order[i], order[j]] = [order[j], order[i]]; }
+  return k => order[k % order.length];
+}
+/* side: the page's side in the booklet ("left" / "right"); the pattern's name runs down the frame at the outer edge */
+function randomArt(kind, seed, cell, top, bottom, side) {
+  const rnd = seeded(kind + ":" + seed), W = Math.max(8, cell.cols - 2), H = Math.max(6, cell.rows - 2);
+  const out = ART[kind](rnd, W, H, cell.w / cell.h), rows = out.map(s => (s + " ".repeat(W)).slice(0, W));
+  const label = t => { t = t.length > W - 4 ? t.slice(0, W - 5) + "…]" : t; const l = Math.max(0, (W - t.length) >> 1); return "-".repeat(l) + t + "-".repeat(Math.max(0, W - l - t.length)); };
+  let name = [..."[" + $t(ART_NAME[kind]) + (out.note ? " · " + out.note : "") + "]"];
+  if (name.length > H) name = name.slice(0, H);
+  const from = (H - name.length) >> 1, edge = i => i >= from && i < from + name.length ? name[i - from] : "|";
+  const pre = el("pre", "bart", ["+" + label(top) + "+",
+    ...rows.map((s, i) => (side === "left" ? edge(i) : "|") + s + (side === "right" ? edge(i) : "|")),
+    "+" + label(bottom) + "+"].join("\n"));
+  pre.dataset.art = kind;
+  return pre;
 }
 for (const k of PRINT_OPTS) $("#pr-" + k).onchange = () => {
   const o = {}; for (const x of PRINT_OPTS) { const i = $("#pr-" + x); o[x] = i.type === "checkbox" ? i.checked : i.value; }

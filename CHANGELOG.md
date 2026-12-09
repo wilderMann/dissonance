@@ -11,9 +11,11 @@ have to change something in your setup (see the notes of that release).
 - Songbook print: the cover shows the author and "Made with Dissonance"; new option *Chord diagrams (back cover)* – a
   page with every chord of the songbook. In the A5 booklet it is the outside back cover, and blank pages that fill the
   last sheet now go in front of it (before, the last page could be a song page on the outside of the booklet).
-- A5 booklet, two new options: *Optimise song order* moves one-page songs up to three places forward so that long
-  songs need no blank page in front of them; *ASCII art on blank pages* fills blank pages with random ASCII art in the
-  style of ssh-keygen's key pictures.
+- A5 booklet, two new options: *Optimise song order* finds the order with the fewest blank pages between songs while
+  no song is pushed back by more than three places; *ASCII art on blank pages* fills blank pages with ASCII art in the
+  style of ssh-keygen's key pictures – seven patterns in turn, each seeded by the song on the facing page, the
+  pattern's name down the frame at the outer edge.
+- A5 booklet: a song could get an empty extra page when the empty line between two verses no longer fit on its page.
 - Printing (song and songbook on A4): Chrome and other Chromium browsers no longer add their own header and footer
   (web address, date, title) – Chrome on Android has no switch for them. Firefox and Safari don't allow a page to do
   that; there switch *Print headers and footers* off in the print dialog (the print view now says so).

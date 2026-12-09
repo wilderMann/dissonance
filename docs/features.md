@@ -103,10 +103,12 @@
   numbers, songs of two pages start on a left page so you never turn pages mid-song (optional; a blank page is added
   where needed), the chord diagrams on the outside back cover (blank pages that fill the last sheet go in front of it),
   option for printers that flip on the long edge. Songs are printed in the songbook's order (⇅ Sort or dragged).
-  Optional: *Optimise song order* pulls one-page songs up to three places forward where a long song would otherwise
-  need a blank page (the hint says how many pages that saves); *ASCII art on blank pages* fills the remaining blank
-  pages with a page-sized "drunken bishop" picture like ssh-keygen draws for new keys (always the same for the same
-  songbook).
+  Optional: *Optimise song order* finds the order with the fewest blank pages between songs in which no song is
+  pushed back by more than three places (the hint says what moved and how many pages that saves); *ASCII art on blank pages* fills the remaining blank
+  pages with page-sized ASCII art in the spirit of ssh-keygen's key pictures – seven patterns take turns (drunken
+  bishop, ripples, contour map, cellular automaton, 10 PRINT maze, Lissajous figures, a night with a campfire); each
+  picture is seeded by the song on the facing page (its title is in the frame), so the same booklet always gets the
+  same pictures.
 - Export a songbook as one ChordPro file or as a ZIP of numbered `.cho` files.
 - **Share a songbook** (with login; songbook → ⋯ → Share) with a link – also a private one. Whoever has the link can view, play, print and
   download it without an account; "New link" replaces it, "Stop sharing" switches it off. Private songs of other
