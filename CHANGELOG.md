@@ -8,6 +8,8 @@ have to change something in your setup (see the notes of that release).
 - Colour schemes: admins choose the colours of the whole app in the Server settings – Amber (as before), Embers,
   Forest, Night sky, Lagoon or Parchment, each in a light and a dark variant made for reading at night and by the
   campfire. Everybody, guests included, gets the chosen scheme; the default stays Amber.
+- Printing a song: the ⋯ menu with "Print" was printed over the song (it closed only after the print dialog). It now
+  closes first, and menus and overlays never go on paper, also with Ctrl+P while one is open.
 
 ## [1.1.0] – 2026-12-09
 

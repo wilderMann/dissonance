@@ -387,6 +387,8 @@ body.fullsheet main { max-width:none; }
   :root, :root[data-theme] { --bg:#fff; --card:#fff; --fg:#000; --mute:#555; --line:#bbb; --acc:#000;
     --chord:#9a3412; --annot:#5b21b6; --chorus:#777; }
   .top, .bar, .noprint, .offline, .toast, .play-head .ib, dialog, .next { display:none !important; }
+  /* menus and overlays never go on paper – also when printing with Ctrl+P while one is open */
+  .menu, .az, .az-bubble, .tour, .starting { display:none !important; }
   .play-head { position:static; margin:0 0 12px; padding:0; border:0; }
   body { background:#fff; }
   main { max-width:none; padding:0; }
@@ -2790,7 +2792,7 @@ addEventListener("resize", () => {
   wideNow = !wideNow;
   if (cur && !$("#bar").hidden) drawSheet();
 });
-$("#s-print").onclick = () => print();
+$("#s-print").onclick = () => { closeMenus(); print(); };  // print() blocks: close the ⋯ menu first, or it is printed
 $("#s-dl").onclick = () => download(new Blob([cur.content], { type: "text/plain;charset=utf-8" }), cur.file || "lied.cho");
 $("#p-full").hidden = !document.documentElement.requestFullscreen;
 $("#p-full").onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
