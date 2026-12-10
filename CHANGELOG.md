@@ -11,8 +11,8 @@ have to change something in your setup (see the notes of that release).
   the accent colour of the server's colour scheme – in the header, the browser tab, bookmarks and on the home screen
   (an app installed before may keep its old icon until the system refreshes it). When the page loads, an
   interference band runs through the logo in the header – it jumps, climbs through the D carrying the rainbow colour
-  and comes to rest; on the settings page it keeps glitching above the version. With "reduce motion" switched on in
-  the system, the logo stays still.
+  and comes to rest, and plays again whenever the logo is tapped; on the settings page it keeps glitching above the
+  version. With "reduce motion" switched on in the system, the logo stays still.
 - Pixel-art icons: the emoji and symbols on buttons, in menus and tags (play, print, share, favorite, lock, tuner,
   campfire …) are now pixel drawings in the same style as the logo, in the accent colour of the colour scheme with
   colours from the logo's rainbow. While a button is pressed, its icon glitches like the logo (not with "reduce

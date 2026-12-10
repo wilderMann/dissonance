@@ -4074,6 +4074,8 @@ function showSettings() {
   $("#set-version").replaceChildren(Object.assign(el("a", "", "Dissonance " + (me.version || "")),
     { href: "https://github.com/wilderMann/dissonance", target: "_blank", rel: "noopener" }));
 }
+/* tapping the logo plays its glitch again from the start (the link still leads to the song list) */
+$(".top .brand").addEventListener("click", () => $(".top .logo").getAnimations({ subtree: true }).forEach(a => { a.currentTime = 0; a.play(); }));
 const NOTATION_NAME = { intl: $t("international (B, B♭)"), german: $t("deutsch (H, B = B♭)") };
 function drawNotationSetting() {
   const sel = $("#set-notation");

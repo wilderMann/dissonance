@@ -1,6 +1,6 @@
 """Logo: pixel-art D note in the accent colour. In the header its glitch (an interference band that jumps, climbs
 through the D carrying the rainbow colour, pauses, flickers and comes to rest) plays once when the page loads and not
-again while navigating; on the settings page it glitches over and over with its own masks.
+again while navigating, only when the logo is tapped; on the settings page it glitches over and over with its own masks.
 Screenshots of a few moments of the animation (logo-<moment>-<width>.png)."""
 import os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,6 +37,13 @@ try:
     wait("!document.querySelector('#v-books').hidden")
     check("navigating: no new header animation",
           all(s[2] == "finished" for s in m.js(STATE.format(sel=".top .logo"))), m.js(STATE.format(sel=".top .logo")))
+    # tapping the logo plays it again, from the start, and leads to the song list
+    m.js("document.querySelector('.top .brand').click()")
+    state = m.js(STATE.format(sel=".top .logo"))
+    check("tap on the logo: glitch plays again", state and all(s[2] == "running" for s in state), state)
+    check("tap on the logo: from the start", m.js("return document.querySelector('.top .logo').getAnimations({subtree: true}).every(a => a.currentTime < 400)"))
+    check("tap on the logo: song list", wait("!document.querySelector('#v-list').hidden"))
+    m.js("document.querySelector('.top .logo').getAnimations({subtree: true}).forEach(a => a.finish())")
     # settings: the same logo, looping
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/settings"})
     check("settings: logo above the version", wait("document.querySelector('#set-logo svg.logo.loop') && "
