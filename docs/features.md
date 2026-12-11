@@ -149,6 +149,9 @@
   ("… (2)") or rename the new one.
 
 **Everything else**
-- Works on phones, tablets and desktops; light and dark theme; English and German interface.
+- Works on phones, tablets and desktops; light and dark theme, and per device **true black** for OLED screens (Settings);
+  English and German interface.
+- **Help and FAQ** page in the menu (`#/help`): common questions about songs, files, editing, visibility,
+  collaboration and importing from other websites.
 - Installable as an app (PWA) and usable offline for songs you have opened or saved for offline use.
 - Optional users and roles via OpenID Connect – see [single-user or multi-user](users-and-login.md) for what changes.

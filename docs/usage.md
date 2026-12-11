@@ -25,6 +25,8 @@
   print view (empty = songbook name and owner).
 - **On the phone** – open the site and choose "Install app" / "Add to Home screen" in the browser menu. "Save offline"
   in the song list stores all songs on the device.
-- **Settings** – language, theme, chord diagrams, font size, default tempo, editor whitespace (stored per browser).
+- **Help** – the menu at the top right → *Help and FAQ* answers common questions (where songs are, Word/PDF, ChordPro,
+  bulk edit, the editor, visibility and collaboration, songs from other websites).
+- **Settings** – language, theme, true black for OLED screens, chord diagrams, font size, default tempo, editor whitespace (stored per browser).
   The menu at the top right holds settings, the tuner and the light/dark switch – 👤 with your name when signed in
   (plus account page, server settings for admins and sign out), ⚙ without login or as a guest.

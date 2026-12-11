@@ -3,6 +3,17 @@
 All notable changes. Versions follow [semantic versioning](https://semver.org/): a new major version means you may
 have to change something in your setup (see the notes of that release).
 
+## [Unreleased]
+
+- Help and FAQ: a new page in the menu (👤 or ⚙ → *Help and FAQ*, `#/help`) answers the common questions – where your
+  songs are, Word and PDF, what ChordPro and `.cho` files are, editing several songs at once, getting an old version
+  back, changing the key for good, saving while somebody else edits, how visibility and collaboration of songs and
+  songbooks work and who may edit the songs in a shared songbook (the last three only on servers with login), and
+  how to get songs from other websites. `#/help/<name>` opens one question (e.g. `#/help/sites`).
+- True black for OLED screens: *Settings → On this device → True black (OLED)* makes the background of the dark
+  design completely black on this device (every colour scheme; light design and printing stay as they are).
+- README: *How can I contribute?* – pull requests, asking for more import sites, translations.
+
 ## [1.2.0] – 2026-12-09
 
 - README: new screenshots (pixel icons, editor, phone, a song in the A5 booklet next to a page of ASCII art) and

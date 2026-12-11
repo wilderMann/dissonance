@@ -136,6 +136,24 @@ The database is upgraded automatically; back up the songs folder first. What cha
 
 **[All features, configuration, usage and development → docs/index.md](docs/index.md)**
 
+## How can I contribute?
+
+Contributions of every size are welcome – you don't have to write code to help.
+
+- **Make a pull request.** Bug fixes, new features, better documentation: fork the repository, make your change and
+  open a pull request. Start with the [maintainer handbook](docs/handbook.md) – it explains how the app is built, the
+  few rules (no new dependencies, every text in German and English) and how to run the tests.
+- **Want songs from another website?** The import understands links from Ultimate Guitar and Ukulele-Tabs.com. If
+  you'd like another site supported, [open an issue](https://github.com/wilderMann/dissonance/issues) with the site's
+  name and an example link – or add it yourself: the converters live in [`ug2chordpro.py`](ug2chordpro.py), and a pull
+  request with a converter and a test is the fastest way to get it in.
+- **Translate the app.** Dissonance speaks English and German. To add your language, or to improve a translation,
+  [open an issue](https://github.com/wilderMann/dissonance/issues) and say which language – the interface texts are in
+  `index.html` (`I18N_EN`, `HINTS_EN`) and the server messages in [`i18n.py`](i18n.py), each German text with its
+  translation next to it.
+- **Report bugs and share ideas** in the [issues](https://github.com/wilderMann/dissonance/issues). The app's own
+  help page (menu → *Help and FAQ*) answers the most common questions.
+
 ## License
 
 [GPL-3.0](LICENSE). `chords.json` contains chord definitions from [ChordPro](https://www.chordpro.org)

@@ -85,7 +85,7 @@ try:
     check("← goes back", wait(f"{TIP}.querySelector('h3').textContent==='Lieder'"), title())
     rest = walk()
     expect = ["Lieder", "Die Liederliste", "Suchen", "Sortieren", "Liederbücher", "Neues Lied und Importieren",
-              "Einstellungen und Stimmgerät", "Offline verfügbar machen", "Mehrere Lieder auf einmal bearbeiten"]
+              "Einstellungen, Hilfe und Stimmgerät", "Offline verfügbar machen", "Mehrere Lieder auf einmal bearbeiten"]
     check("song list: all steps", rest == expect, rest)
     check("finished: stored on the server", "list" in tour_seen(), tour_seen())
     go("/")
