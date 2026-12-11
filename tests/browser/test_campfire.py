@@ -38,8 +38,10 @@ try:
     login({"sub": "c-1", "preferred_username": "carol", "name": "Carol", "groups": ["admin"]})
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/server"})
     check("server settings page", wait("document.querySelector('#v-users h1').textContent==='Servereinstellungen'"))
-    check("admin: campfire default select (7 days)", wait("document.querySelector('#set-campfire-default').value==='7'"))
-    m.js("const s=document.querySelector('#set-campfire-default'); s.value='5'; s.dispatchEvent(new Event('change'))")
+    check("admin: campfire default select (1 day), 3 h … 1 week",
+          wait("document.querySelector('#set-campfire-default').value==='24'")
+          and m.js("return [...document.querySelector('#set-campfire-default').options].map(o => o.value).join()") == "3,6,12,24,48,72,168")
+    m.js("const s=document.querySelector('#set-campfire-default'); s.value='72'; s.dispatchEvent(new Event('change'))")
     check("admin: saved", wait("document.querySelector('#toast').textContent.includes('gespeichert')"))
     # owner: private book with a private song, campfire on via the ⋯ menu
     login({"sub": "a-1", "preferred_username": "alice", "name": "Alice"})
@@ -64,13 +66,15 @@ try:
     b.shot(f"book-menu-{W}")
     m.js("document.querySelector('#b-campfire').click()")
     check("menu closes, campfire dialog opens with the admin default", wait("document.querySelector('#dlg-campfire').open && document.querySelector('#b-menu').hidden")
-          and m.js("return document.querySelector('#cf2-days').value") == "5")
-    m.js("const s=document.querySelector('#cf2-days'); s.value='3'; s.dispatchEvent(new Event('change'))")
+          and m.js("return document.querySelector('#cf2-hours').value") == "72")
+    check("durations from 3 hours to 1 week", m.js("return [...document.querySelector('#cf2-hours').options].map(o => o.textContent).join('|')")
+          == "3 Stunden|6 Stunden|12 Stunden|1 Tag|2 Tage|3 Tage|1 Woche")
+    m.js("const s=document.querySelector('#cf2-hours'); s.value='6'; s.dispatchEvent(new Event('change'))")
     b.shot(f"campfire-dialog-{W}")
     m.js("document.querySelector('#cf2-go').click()")
     check("badge in the book", wait("!document.querySelector('#b-fire-badge').hidden && document.querySelector('#b-fire-badge').textContent.includes('Lagerfeuer bis')"))
     until = api("GET", f"api/books/{bk['id']}")[1]["campfire_until"]
-    check("3 days", abs(until / 1000 - time.time() - 3 * 86400) < 120, until)
+    check("6 hours", abs(until / 1000 - time.time() - 6 * 3600) < 120, until)
     m.js("document.querySelector('#b-random').click()")
     check("🎲 in the songbook opens a random song of it (with the book as context)",
           wait("location.hash.startsWith('#/songbook/%d-sommerlager/song/') && document.querySelector('#sheet').textContent.includes('Funken')" % bk["id"]))

@@ -343,6 +343,7 @@ def tx():
                                     ("songs", "share_by", "TEXT")):
                 if col not in {r[1] for r in _db.execute(f"PRAGMA table_info({table})")}:
                     _db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
+            migrate_campfire(_db)
             _db.execute("CREATE UNIQUE INDEX IF NOT EXISTS songs_share ON songs(share)")
         with _db:
             yield _db
@@ -1152,12 +1153,13 @@ def get_book(bid, content=False, u=LOCAL_ADMIN, token=None):
             songs.append(s)
         acc = access(u, owner, public, c, co) | {"editable": editable, "manage": manage, "pass_on": pass_on}
         days_default = share_days_default(c)
-        fire_days = campfire_days_default(c)
+        fire_hours = campfire_hours_default(c)
     active = b[4] if b[4] and b[4] > now_ms() else None
     return {"ok": True, "id": bid, "name": b[0], "updated": b[1], "songs": songs, **acc,
             "share": b[2] if pass_on else None, "share_expires": b[3] if pass_on else None,
             "share_days": days_default, "via_share": bool(token), "via_campfire": fire,
-            "campfire_until": active, "campfire_days": fire_days}
+            "campfire_until": active, "campfire_hours": fire_hours,
+            "campfire_choices": list(CAMPFIRE_HOURS)}
 
 
 def update_book(bid, req, u=LOCAL_ADMIN):
@@ -1231,8 +1233,27 @@ def export_book(bid, fmt, u=LOCAL_ADMIN, token=None):
 # ---------------------------------------------------------------- campfire mode
 # A songbook can be opened by everybody for a few days (scout camp) – plain at the app address, no login, no link,
 # also with GUEST_ACCESS=off. It shows what a share link shows (public songs + the book owner's own songs).
-CAMPFIRE_DAYS_DEFAULT = 7
-CAMPFIRE_DAYS_MAX = 21
+# Durations in hours: 3 h … 1 week (before 1.3: 1–21 days). Default 1 day; admins choose another one of these.
+CAMPFIRE_HOURS = (3, 6, 12, 24, 48, 72, 168)
+CAMPFIRE_HOURS_DEFAULT = 24
+HOUR_MS = 3_600_000
+
+
+def migrate_campfire(db):
+    """Before 1.3 durations were days (1–21), stored as setting campfire_days. Converts it to campfire_hours (the
+    longest allowed duration that is not longer), and shortens running campfires to at most a week from now."""
+    row = db.execute("SELECT value FROM settings WHERE key='campfire_days'").fetchone()
+    if row:
+        try:
+            hours = max([h for h in CAMPFIRE_HOURS if h <= int(row[0]) * 24] or [CAMPFIRE_HOURS_DEFAULT])
+        except ValueError:
+            hours = CAMPFIRE_HOURS_DEFAULT
+        db.execute("INSERT INTO settings (key, value) VALUES ('campfire_hours', ?) ON CONFLICT(key) DO NOTHING",
+                   (str(hours),))
+        db.execute("DELETE FROM settings WHERE key='campfire_days'")
+    latest = now_ms() + max(CAMPFIRE_HOURS) * HOUR_MS
+    db.execute("UPDATE books SET campfire_until=? WHERE campfire_until > ?", (latest, latest))
+    db.commit()
 
 
 def campfire_books(c):
@@ -1257,27 +1278,42 @@ def campfire_song(c, sid):
     return None
 
 
-def campfire_days_default(c):
+def campfire_hours_default(c):
     try:
-        return max(1, min(CAMPFIRE_DAYS_MAX, int(setting(c, "campfire_days", CAMPFIRE_DAYS_DEFAULT))))
+        h = int(setting(c, "campfire_hours", CAMPFIRE_HOURS_DEFAULT))
     except ValueError:
-        return CAMPFIRE_DAYS_DEFAULT
+        return CAMPFIRE_HOURS_DEFAULT
+    return h if h in CAMPFIRE_HOURS else CAMPFIRE_HOURS_DEFAULT
 
 
-def campfire_days(v):
-    if isinstance(v, bool) or not isinstance(v, int) or not 0 <= v <= CAMPFIRE_DAYS_MAX:
+def campfire_hours(v):
+    """One of CAMPFIRE_HOURS, or 0 (= off)."""
+    if isinstance(v, bool) or not isinstance(v, int) or (v and v not in CAMPFIRE_HOURS):
         raise HttpError(400, "Ungültige Gültigkeitsdauer.")
     return v
 
 
+def campfire_request_hours(c, req):
+    """{"hours": n}; {"days": n} from apps loaded before 1.3 (still cached) counts as n × 24 hours."""
+    if "hours" in req:
+        return campfire_hours(req["hours"])
+    if "days" in req:
+        d = req["days"]
+        if isinstance(d, bool) or not isinstance(d, int):
+            raise HttpError(400, "Ungültige Gültigkeitsdauer.")
+        return campfire_hours(d * 24)
+    return campfire_hours_default(c)
+
+
 def set_campfire(bid, req, u=LOCAL_ADMIN):
-    """{"days": n} switches campfire mode on for n days from now (1–21; default: admin setting), {"days": 0} off.
+    """{"hours": n} switches campfire mode on for n hours from now (one of CAMPFIRE_HOURS; default: admin setting),
+    {"hours": 0} off.
     Who may: see can_pass_on. Whoever starts it (again) becomes its maker (see link_rule)."""
     not_single()
     with tx() as c:
         check_pass_on(u, c, "books", bid)
-        days = campfire_days(req["days"]) if "days" in req else campfire_days_default(c)
-        until = now_ms() + days * DAY_MS if days else None
+        hours = campfire_request_hours(c, req)
+        until = now_ms() + hours * HOUR_MS if hours else None
         c.execute("UPDATE books SET campfire_until=?, campfire_by=? WHERE id=?", (until, u["sub"] if until else None, bid))
         note(c, u, "Lagerfeuer-Modus gestartet" if until else "Lagerfeuer-Modus beendet", "book", bid,
              c.execute("SELECT name FROM books WHERE id=?", (bid,)).fetchone()[0])
@@ -1432,7 +1468,7 @@ def get_settings(u):
         raise HttpError(403, "Nur für Admins.")
     with tx() as c:
         return {"ok": True, "share_days": share_days_default(c), "notation": notation_default(c),
-                "campfire_days": campfire_days_default(c), "palette": palette_default(c),
+                "campfire_hours": campfire_hours_default(c), "campfire_choices": list(CAMPFIRE_HOURS), "palette": palette_default(c),
                 "theme": theme_default(c)}
 
 
@@ -1446,12 +1482,12 @@ def put_settings(req, u):
         if "notation" in req:
             c.execute("INSERT INTO settings (key, value) VALUES ('notation', ?) "
                       "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (notation_value(req["notation"]),))
-        if "campfire_days" in req:
-            d = campfire_days(req["campfire_days"])
-            if not d:
+        if "campfire_hours" in req:
+            h = campfire_hours(req["campfire_hours"])
+            if not h:
                 raise HttpError(400, "Ungültige Gültigkeitsdauer.")
-            c.execute("INSERT INTO settings (key, value) VALUES ('campfire_days', ?) "
-                      "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (str(d),))
+            c.execute("INSERT INTO settings (key, value) VALUES ('campfire_hours', ?) "
+                      "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (str(h),))
         if "palette" in req:
             if req["palette"] not in PALETTES:
                 raise HttpError(400, "Ungültige Anfrage.")
@@ -1463,7 +1499,7 @@ def put_settings(req, u):
             c.execute("INSERT INTO settings (key, value) VALUES ('theme', ?) "
                       "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (req["theme"],))
         return {"ok": True, "share_days": share_days_default(c), "notation": notation_default(c),
-                "campfire_days": campfire_days_default(c), "palette": palette_default(c),
+                "campfire_hours": campfire_hours_default(c), "campfire_choices": list(CAMPFIRE_HOURS), "palette": palette_default(c),
                 "theme": theme_default(c)}
 
 

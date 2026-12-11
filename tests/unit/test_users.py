@@ -845,13 +845,16 @@ class Users(unittest.TestCase):
         bid = self.call(ann, "POST", "/api/books", {"name": "Sommerlager", "public": False})[1]["id"]
         for x in (mine, other):
             self.call(admin, "POST", f"/api/books/{bid}/songs", {"song": x["id"], "add": True})
-        # default lifetime: admin setting, 1–21 days
-        self.assertEqual(self.call(admin, "GET", "/api/admin/settings")[1]["campfire_days"], 7)
-        for bad in (0, 22, "3", True):
-            self.assertEqual(self.call(admin, "PUT", "/api/admin/settings", {"campfire_days": bad})[0], 400, bad)
+        # duration: 3 h, 6 h, 12 h, 1 d, 2 d, 3 d, 1 week; default 1 day, admins pick another one
+        st, r = self.call(admin, "GET", "/api/admin/settings")
+        self.assertEqual((r["campfire_hours"], r["campfire_choices"]), (24, [3, 6, 12, 24, 48, 72, 168]))
+        for bad in (0, 1, 4, 25, 169, 240, "3", True):
+            self.assertEqual(self.call(admin, "PUT", "/api/admin/settings", {"campfire_hours": bad})[0], 400, bad)
             if bad != 0:
-                self.assertEqual(self.call(ann, "POST", f"/api/books/{bid}/campfire", {"days": bad})[0], 400, bad)
-        self.assertEqual(self.call(admin, "PUT", "/api/admin/settings", {"campfire_days": 10})[1]["campfire_days"], 10)
+                self.assertEqual(self.call(ann, "POST", f"/api/books/{bid}/campfire", {"hours": bad})[0], 400, bad)
+        for bad in (4, 10, 21, "1"):  # "days" from apps loaded before 1.3: only 1, 2, 3, 7
+            self.assertEqual(self.call(ann, "POST", f"/api/books/{bid}/campfire", {"days": bad})[0], 400, bad)
+        self.assertEqual(self.call(admin, "PUT", "/api/admin/settings", {"campfire_hours": 12})[1]["campfire_hours"], 12)
         self.app.GUEST_ACCESS = False
         try:
             self.assertEqual(self.call(guest, "GET", f"/api/books/{bid}")[0], 404)
@@ -861,8 +864,11 @@ class Users(unittest.TestCase):
             self.assertEqual(self.call(guest, "POST", f"/api/books/{bid}/campfire", {})[0], 404)
             now = time.time() * 1000
             st, r = self.call(ann, "POST", f"/api/books/{bid}/campfire", {})
-            self.assertAlmostEqual(r["campfire_until"], now + 10 * 86_400_000, delta=60_000)  # admin default
-            st, r = self.call(ann, "POST", f"/api/books/{bid}/campfire", {"days": 3})
+            self.assertAlmostEqual(r["campfire_until"], now + 12 * 3_600_000, delta=60_000)  # admin default
+            self.assertEqual(self.call(ann, "GET", f"/api/books/{bid}")[1]["campfire_hours"], 12)
+            st, r = self.call(ann, "POST", f"/api/books/{bid}/campfire", {"days": 7})  # old app: 7 days = 1 week
+            self.assertAlmostEqual(r["campfire_until"], now + 168 * 3_600_000, delta=60_000)
+            st, r = self.call(ann, "POST", f"/api/books/{bid}/campfire", {"hours": 72})
             self.assertAlmostEqual(r["campfire_until"], now + 3 * 86_400_000, delta=60_000)
             # guests: book listed on the start page, opens, songs play – but not others' private songs, no history
             fires = self.call(guest, "GET", "/api/me")[1]["campfire"]
@@ -885,7 +891,7 @@ class Users(unittest.TestCase):
             self.assertIn(self.call(ben, "PUT", f"/api/books/{bid}", {"name": "Meins"})[0], (403, 404))  # not his: no change
             self.assertEqual(self.call(guest, "POST", "/api/songs", {"content": "{title: x}\n", "old": mine["file"]})[0], 401)
             # switched off -> closed again
-            self.call(ann, "POST", f"/api/books/{bid}/campfire", {"days": 0})
+            self.call(ann, "POST", f"/api/books/{bid}/campfire", {"hours": 0})
             self.assertEqual(self.call(guest, "GET", f"/api/books/{bid}")[0], 404)
             self.assertEqual(self.call(guest, "GET", q(mine["file"]))[0], 404)
             # expired -> closed
@@ -896,7 +902,7 @@ class Users(unittest.TestCase):
             self.assertEqual(self.call(guest, "GET", "/api/me")[1]["campfire"], [])
         finally:
             self.app.GUEST_ACCESS = True
-            self.call(admin, "PUT", "/api/admin/settings", {"campfire_days": 7})
+            self.call(admin, "PUT", "/api/admin/settings", {"campfire_hours": 24})
         self.call(ann, "DELETE", f"/api/books/{bid}")
         for x, who in ((mine, ann), (alone, ann), (other, ben)):
             self.call(who, "DELETE", q(x["file"]))

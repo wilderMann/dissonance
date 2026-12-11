@@ -27,7 +27,7 @@ them the way you need them while playing:
 - songbooks you can play in order, export, and print on A4 or as a folded A5 booklet – with a cover, a page of every
   chord in the book, an optimised song order and ASCII art on otherwise blank pages
 - an editor with live preview and a full version history; edit several songs at once
-- favorites, a campfire mode that opens a songbook to everybody for a few days, short introductions to every page
+- favorites, a campfire mode that opens a songbook to everybody for a few hours or days, short introductions to every page
 - optional users via your own login provider (OpenID Connect): private songs, share links, collaboration
 - six colour schemes in light and dark (dark by default), pixel-art icons that glitch when you tap them
 - installable as an app on phones and tablets, works offline, English and German

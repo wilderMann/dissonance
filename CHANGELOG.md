@@ -27,6 +27,10 @@ have to change something in your setup (see the notes of that release).
   with SQLite's journal files, before `REQUIRE_DB=on` checks for the database – and logs what it did; nothing else
   changes. If you have **backup scripts or monitoring that name these files**, change them to the new names. If both
   databases exist (e.g. an old backup copied back), the old one is left alone and `.dissonance.db` is used.
+- **Campfire mode runs for 3, 6 or 12 hours, 1, 2 or 3 days or 1 week** (before: 1 day to 3 weeks); 1 day unless
+  chosen otherwise (the built-in default was 7 days). An admin default from before becomes the longest new choice
+  that isn't longer (e.g. 5 days → 3 days, 2 weeks → 1 week); campfires already running longer than a week from now
+  are shortened to a week.
 - Help and FAQ: new questions *What is campfire mode?* and *How do I share a song or songbook with a link?*; the
   answers about visibility and collaboration follow the new rules.
 - For developers – the code is reorganised (no change for running servers; the image's contents moved, the data

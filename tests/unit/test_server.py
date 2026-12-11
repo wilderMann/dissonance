@@ -484,5 +484,31 @@ class OldNames(unittest.TestCase):
         p.kill()
         self.assertIn("renamed .liederbuch.db -> .dissonance.db", p.communicate()[0])
 
+class CampfireMigration(unittest.TestCase):
+    """Before 1.3 campfire durations were 1–21 days (setting campfire_days)."""
+
+    def run_migration(self, days, until_hours):
+        import sqlite3
+        import app
+        db = sqlite3.connect(":memory:")
+        db.executescript("CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT); "
+                         "CREATE TABLE books (id INTEGER PRIMARY KEY, campfire_until INTEGER);")
+        if days is not None:
+            db.execute("INSERT INTO settings VALUES ('campfire_days', ?)", (days,))
+        now = app.now_ms()
+        db.execute("INSERT INTO books VALUES (1, ?), (2, NULL)", (now + until_hours * 3_600_000,))
+        app.migrate_campfire(db)
+        keys = dict(db.execute("SELECT key, value FROM settings"))
+        left = db.execute("SELECT campfire_until FROM books WHERE id=1").fetchone()[0]
+        return keys, round((left - now) / 3_600_000)
+
+    def test_setting_and_running(self):
+        for days, hours in (("1", "24"), ("2", "48"), ("5", "72"), ("7", "168"), ("21", "168"), ("x", "24")):
+            keys, _ = self.run_migration(days, 1)
+            self.assertEqual(keys, {"campfire_hours": hours}, days)
+        keys, left = self.run_migration(None, 21 * 24)  # running for 3 weeks -> at most a week from now
+        self.assertEqual((keys, left), ({}, 168))
+        self.assertEqual(self.run_migration(None, 5)[1], 5)  # shorter ones stay
+
 if __name__ == "__main__":
     unittest.main()

@@ -88,13 +88,13 @@
 
 **Songbooks and printing**
 - Any number of songbooks; a song can be in several. Play a songbook in order with "next song".
-- **Campfire mode** (with login; songbook → ⋯ → Campfire mode): open a songbook to *everybody* for 1 day … 3 weeks – at the
+- **Campfire mode** (with login; songbook → ⋯ → Campfire mode): open a songbook to *everybody* for 3, 6 or 12 hours, 1, 2 or 3 days or 1 week – at the
   plain app address, without login and without a link, also with `GUEST_ACCESS=off` (scout camp: everybody opens
   the site and lands in the songbook; with several active songbooks a short list appears). Shows what a share link
   shows (public songs + the owner's own songs), read-only, no version history; ends by itself or with "End".
   Who may switch it on (and off): for a public songbook everybody signed in, for a private one the owner,
   collaborators and admins. Started by somebody else, it shows only the public songs. The default duration is an
-  admin setting (Server settings, 7 days out of the box).
+  admin setting (Server settings, 1 day out of the box).
 - The songbook toolbar keeps Play, Random and Sort; everything else is in the **⋯** menu: Print / download (one dialog:
   print or PDF, one `.cho` file, ZIP of single files), share, campfire mode, visibility, collaborators, rename, delete.
 - 🎲 **Random** opens a random song of the songbook.
