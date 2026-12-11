@@ -15,7 +15,7 @@
   adds it to songbooks, makes your own version, prints it or downloads the `.cho` file.
 - **Edit** – "✎ Edit" in a song: ChordPro text on the left, preview on the right, insert buttons above. The bar has
   Save, Cancel and transpose; its **⋯** holds visibility, instrument, whitespace markers, "History" (shows and restores
-  earlier versions), collaborators and "Delete" (moves the song to the trash, restorable under "Restore deleted songs").
+  earlier versions), collaborators and "Delete" (moves the song to the trash and out of every songbook, restorable under "Restore deleted songs").
 - **Songbooks** – create one, add songs, order them (⇅ Sort), then **Play** (with "next song"); **⋯** → *Print /
   download* for print/PDF, one `.cho` file or a ZIP. In a song, **⋯** → *Add to songbooks*.
 - **Booklet** – in the print view choose "A5 booklet", print on A4 landscape, double-sided (flip on the short edge,

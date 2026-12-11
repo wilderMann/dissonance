@@ -280,11 +280,20 @@ class Server(unittest.TestCase):
         with urllib.request.urlopen(self.base + f"/api/books/{bid}/export.zip") as r:
             self.assertEqual(zipfile.ZipFile(io.BytesIO(r.read())).namelist(),
                              ["1 Buch - Gamma.cho", "2 Buch - Alpha neu.cho", "3 Buch - Beta.cho"])
-        # a deleted song stays listed (marked) but is not exported
+        # a deleted song leaves the book – and a page with the old order can't put it back
+        beta = ids[1]
+        old = self.call("GET", f"/api/books/{bid}")[1]
         self.call("DELETE", "/api/songs/" + urllib.parse.quote("Buch - Beta.cho"))
         st, b = self.call("GET", f"/api/books/{bid}")
-        self.assertEqual([(s["title"], bool(s.get("deleted"))) for s in b["songs"]],
-                         [("Gamma", False), ("Alpha neu", False), ("Beta", True)])
+        self.assertEqual([s["title"] for s in b["songs"]], ["Gamma", "Alpha neu"])
+        self.assertGreater(b["updated"], old["updated"])
+        self.assertEqual(self.call("PUT", f"/api/books/{bid}", {"songs": [s["id"] for s in old["songs"]],
+                                                                "base_updated": old["updated"]})[0], 409)
+        self.call("PUT", f"/api/books/{bid}", {"songs": [s["id"] for s in old["songs"]], "overwrite": True})
+        self.assertEqual([s["title"] for s in self.call("GET", f"/api/books/{bid}")[1]["songs"]], ["Gamma", "Alpha neu"])
+        self.assertEqual(self.call("POST", f"/api/books/{bid}/songs", {"song": beta, "add": True})[0], 404)
+        with self.app.tx() as c:
+            self.assertIsNone(c.execute("SELECT 1 FROM book_songs WHERE song=?", (beta,)).fetchone())
         st, lst = self.call("GET", "/api/books")
         self.assertEqual([(x["name"], x["count"]) for x in lst["books"]], [("Lagerfeuer 2026", 2)])
         self.call("DELETE", f"/api/books/{bid}")

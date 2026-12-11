@@ -75,7 +75,8 @@
   button per chord used in the song.
 - Mark a song as written for guitar or ukulele.
 - **Version history** for every song (editor → **⋯** → History): see what changed (line diff), compare with now,
-  restore any version. Deleted songs can be restored as well.
+  restore any version. Deleted songs can be restored as well. Deleting a song takes it out of every songbook;
+  restoring it doesn't put it back – add it again where you want it.
 
 **Importing**
 - Links or saved pages from **Ultimate Guitar** (chords and tabs) and **Ukulele-Tabs.com**.

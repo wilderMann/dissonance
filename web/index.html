@@ -106,7 +106,6 @@ textarea { font-family:ui-monospace, "SF Mono", Menlo, Consolas, monospace; font
 .songs li.row2 > a { flex:1; min-width:0; }
 .songs .acts { display:flex; gap:4px; padding-right:8px; }
 .songs .acts .ib { min-width:40px; padding:4px 8px; }
-.songs li.gone .tt { color:var(--mute); text-decoration:line-through; }
 .sub { font-size:1rem; margin:24px 0 8px; color:var(--mute); }
 .vbody { padding:0 16px 14px; }
 .vbody .tabs { margin:0 0 8px; }
@@ -1451,7 +1450,6 @@ const I18N_EN = {
 "Dissonance ist jetzt als App installiert": "Dissonance is now installed as an app",
 "Noch keine Liederbücher – oben einen Namen eingeben.": "No songbooks yet – enter a name above.",
 "Noch keine öffentlichen Liederbücher.": "No public songbooks yet.",
-"Gelöscht – im Verlauf wiederherstellen": "Deleted – restore it in the history",
 "aus dem Buch nehmen (das Lied bleibt erhalten)": "remove from the book (the song stays)",
 "Noch leer – unten Lieder hinzufügen.": "Still empty – add songs below.",
 "＋ Lieder hinzufügen": "＋ Add songs",
@@ -3330,10 +3328,12 @@ $("#nb-go").onclick = async () => {
 };
 $("#nb-name").onkeydown = e => { if (e.key === "Enter") $("#nb-go").onclick(); };
 
+// deleted songs leave their songbooks; a copy cached offline by a version before 1.3 may still list them
+const liveBook = b => (b.songs = b.songs.filter(s => !s.deleted), b);
 async function showBook(id) {
   show("book"); bookAddFor = null;  // opened anew: the add box starts closed (open for an empty book)
   const [r] = await Promise.all([api("GET", bookApi(id)).catch(failed()), loadSongs()]);
-  book = r.ok ? r : null;
+  book = r.ok ? liveBook(r) : null;
   if (!book) { $("#b-title").textContent = r.error; $("#b-songs").replaceChildren(); $("#b-add").replaceChildren(); $("#b-share").hidden = true; return; }
   canonical(bookHash(book));
   drawBook();
@@ -3347,9 +3347,8 @@ function drawBook() {
   $("#b-share").hidden = !(book.editable || book.public !== false || book.via_share);  // a private book of someone else: nothing to pass on
   $("#b-share").classList.toggle("on", !!book.share);
   $("#b-campfire").hidden = !book.pass_on;  // public book: everybody signed in; private: owner, collaborators, admins
-  const live = book.songs.filter(s => !s.deleted);
-  $("#b-play").hidden = $("#b-random").hidden = !live.length;
-  if (live.length) $("#b-play").href = songHref(live[0], false, book);
+  $("#b-play").hidden = $("#b-random").hidden = !book.songs.length;
+  if (book.songs.length) $("#b-play").href = songHref(book.songs[0], false, book);
   drawFireBadge(); $("#b-menu").hidden = true;
   $("#b-fire-badge").classList.toggle("fire-btn", !!book.pass_on);
   $("#b-print").href = bookHash(book) + "/print";
@@ -3360,11 +3359,10 @@ function drawBook() {
   $("#b-orderbar").hidden = !ordering; $("#b-order").classList.toggle("on", ordering);
   let n = 0;
   book.songs.forEach((s, i) => {
-    const li = el("li", "row2" + (s.deleted ? " gone" : "")), a = el("a");
+    const li = el("li", "row2"), a = el("a");
     li.dataset.i = i;
-    if (s.deleted) { a.href = "#/history/" + s.id; a.title = $t("Gelöscht – im Verlauf wiederherstellen"); }
-    else a.href = songHref(s, false, book);
-    a.append(el("span", "num", s.deleted ? "–" : String(++n)), el("span", "tt", s.title), el("span", "ar", s.artist), privTag(s), coTag(s), instTag(s),
+    a.href = songHref(s, false, book);
+    a.append(el("span", "num", String(++n)), el("span", "tt", s.title), el("span", "ar", s.artist), privTag(s), coTag(s), instTag(s),
       s.owner ? el("span", "own", "👤 " + s.owner) : document.createTextNode(""), el("span", "ky", showChord(s.key)));
     if (ordering) {
       const grip = el("button", "grip", "⠿"), acts = el("span", "acts"), rm = el("button", "ib danger", "✕");
@@ -3405,8 +3403,7 @@ function moveTo(from, to, keyboard) {
 document.querySelectorAll("#b-orderbar [data-sort]").forEach(b => b.onclick = () => {
   const k = b.dataset.sort, f = s => k === "title" ? fold(s.title) : k === "artist" ? fold(s.artist || "~") + "\u0000" + fold(s.title)
     : k === "owner" ? (s.owner ? "0" + fold(s.owner) : "1") + "\u0000" + fold(s.title) : (s.key ? "0" + fold(s.key) : "1") + "\u0000" + fold(s.title);
-  const live = book.songs.filter(s => !s.deleted).sort((a, c) => f(a).localeCompare(f(c), "de")), gone = book.songs.filter(s => s.deleted);
-  saveOrder([...live, ...gone].map(s => s.id));
+  saveOrder([...book.songs].sort((a, c) => f(a).localeCompare(f(c), "de")).map(s => s.id));
   toast($t("Sortiert nach {what}", { what: b.textContent }));
 });
 function startDrag(e, li, from) {
@@ -3454,7 +3451,7 @@ async function bookOp(req) {
     if (r.status === 409) toast($t("Das Buch wurde gerade woanders geändert – neu geladen, bitte nochmal."), 3500);
     else if (!r.ok) toast(r.error);
     const b = await api("GET", bookApi(book.id)).catch(failed());
-    if (b.ok) { book = b; drawBook(); }
+    if (b.ok) { book = liveBook(b); drawBook(); }
     return r;
   } finally { busy = false; }
 }

@@ -118,12 +118,19 @@ try:
     m.js(stub)
     wait("document.querySelectorAll('#books a').length===2")
     m.js("document.querySelector('#books a').click()")
-    check("book shows deleted song struck", wait("document.querySelector('#b-songs li.gone')"))
+    check("deleted song left the songbook (2 songs -> 1)", wait("document.querySelector('#b-title').textContent.length && document.querySelectorAll('#b-songs li.row2').length===1"),
+          m.js("return document.querySelector('#b-songs').textContent"))
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/deleted"})
     m.js(stub)
     wait("document.querySelectorAll('#d-list li.row2').length===1")
     m.js("document.querySelector('#d-list .acts .ib').click()")
     check("restored deleted song", wait("!document.querySelector('#v-song').hidden && decodeURIComponent(location.hash).endsWith(%r)" % song2), m.js("return location.hash"))
+    m.js("document.querySelector('#s-books').click()")
+    check("restored song is in no songbook (deleting took it out)", wait("document.querySelector('#dlg-books').open && document.querySelectorAll('#dlg-list input').length===2")
+          and m.js("return document.querySelectorAll('#dlg-list input:checked').length") == 0)
+    m.js("[...document.querySelectorAll('#dlg-list label')].find(l => l.textContent.includes('Lagerfeuer')).querySelector('input').click()")
+    wait("document.querySelectorAll('#dlg-list input:checked').length===1")
+    m.js("document.querySelector('#dlg-close').click()")
 
     # --- print view
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/songbooks"})

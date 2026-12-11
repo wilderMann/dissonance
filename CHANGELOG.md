@@ -31,6 +31,9 @@ have to change something in your setup (see the notes of that release).
   chosen otherwise (the built-in default was 7 days). An admin default from before becomes the longest new choice
   that isn't longer (e.g. 5 days → 3 days, 2 weeks → 1 week); campfires already running longer than a week from now
   are shortened to a week.
+- **Deleting a song takes it out of every songbook** (before it stayed in them, struck through, for editors). The
+  same for songs removed outside the app or replaced by another one of the same name. Songs deleted earlier leave
+  their songbooks on the first start of this version. Restoring a song doesn't put it back into songbooks.
 - Help and FAQ: new questions *What is campfire mode?* and *How do I share a song or songbook with a link?*; the
   answers about visibility and collaboration follow the new rules.
 - For developers – the code is reorganised (no change for running servers; the image's contents moved, the data

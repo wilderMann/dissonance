@@ -344,6 +344,9 @@ def tx():
                 if col not in {r[1] for r in _db.execute(f"PRAGMA table_info({table})")}:
                     _db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
             migrate_campfire(_db)
+            # before 1.3 deleted songs stayed in their songbooks (greyed out, for editors) – now they leave them
+            _db.execute("DELETE FROM book_songs WHERE song IN (SELECT id FROM songs WHERE file IS NULL)")
+            _db.commit()
             _db.execute("CREATE UNIQUE INDEX IF NOT EXISTS songs_share ON songs(share)")
         with _db:
             yield _db
@@ -388,9 +391,14 @@ def track(c, p):
 
 
 def retire(c, sid, action, by=None):
+    """The song is gone (deleted, overwritten, removed outside the app): history kept, taken out of every songbook."""
     content, file = head_of(c, sid)
     c.execute("UPDATE songs SET file=NULL, mtime=NULL, deleted=? WHERE id=?", (now_ms(), sid))
     add_version(c, sid, content, file, action, by)
+    # songbooks that change get a new "updated", so a page with the old order can't put the song back (409)
+    c.execute("UPDATE books SET updated=max(?, updated + 1) WHERE id IN (SELECT book FROM book_songs WHERE song=?)",
+              (now_ms(), sid))
+    c.execute("DELETE FROM book_songs WHERE song=?", (sid,))
 
 
 def song_files():
@@ -1117,7 +1125,7 @@ def create_book(req, u=LOCAL_ADMIN):
 
 
 def get_book(bid, content=False, u=LOCAL_ADMIN, token=None):
-    """Songs the viewer may not see (private songs of others) are left out; deleted ones only show to editors.
+    """Songs the viewer may not see (private songs of others) are left out.
     token: opened from a share link (bid is ignored) – read-only, shows what link_rule allows."""
     extra, fire = None, False
     if token:
@@ -1138,19 +1146,13 @@ def get_book(bid, content=False, u=LOCAL_ADMIN, token=None):
         manage = can_manage(u, owner) and not token
         pass_on = can_pass_on(u, owner, public, co) and not token and not fire and not single()
         ids = [r[0] for r in c.execute("SELECT song FROM book_songs WHERE book=? ORDER BY pos", (bid,))]
-        live = {r[0] for r in c.execute("SELECT id FROM songs WHERE file IS NOT NULL")}
         songs = []
         for sid in ids:
             if sid in by_id:
                 s = dict(by_id[sid])
                 if content:
                     s["content"] = (SONG_DIR / s["file"]).read_text(encoding="utf-8", errors="replace")
-            elif sid not in live and editable:  # deleted: listed (can be restored) but not played or printed
-                text, file = head_of(c, sid)
-                s = {**entry(sid, None, None, meta_of(text)), "deleted": True}
-            else:
-                continue
-            songs.append(s)
+                songs.append(s)
         acc = access(u, owner, public, c, co) | {"editable": editable, "manage": manage, "pass_on": pass_on}
         days_default = share_days_default(c)
         fire_hours = campfire_hours_default(c)
@@ -1173,7 +1175,7 @@ def update_book(bid, req, u=LOCAL_ADMIN):
         name = book_name(req["name"]) if "name" in req else b[0]
         if "songs" in req:
             ids = list(dict.fromkeys(int(i) for i in req["songs"]))
-            acl = {r[0]: r[1:] for r in c.execute("SELECT id, owner, public FROM songs")}
+            acl = {r[0]: r[1:] for r in c.execute("SELECT id, owner, public FROM songs WHERE file IS NOT NULL")}
             co_songs = collab_ids(c, u)[0]
             known = {i for i in ids if i in acl and can_view(u, *acl[i], i in co_songs)}
             hidden = [r[0] for r in c.execute("SELECT song FROM book_songs WHERE book=? ORDER BY pos", (bid,))
@@ -1197,6 +1199,8 @@ def toggle_book_song(bid, req, u=LOCAL_ADMIN):
     with tx() as c:
         check_edit(u, c, "books", bid)
         check_view(u, c, "songs", sid)
+        if req.get("add") and not c.execute("SELECT 1 FROM songs WHERE id=? AND file IS NOT NULL", (sid,)).fetchone():
+            raise HttpError(404, "Lied nicht gefunden.")
         if req.get("add"):
             n = c.execute("INSERT OR IGNORE INTO book_songs SELECT ?, ?, coalesce(max(pos), -1) + 1 FROM book_songs WHERE book=?",
                           (bid, sid, bid)).rowcount
