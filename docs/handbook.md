@@ -106,7 +106,14 @@ Important rules in the code:
    `git tag v1.1.0-beta.1 && git push origin v1.1.0-beta.1`. The workflow builds only the image `1.1.0-beta.1` and the
    moving tag `beta` – never `1.1`, `1` or `latest`, so nobody gets it by accident – and makes a GitHub *pre-release*
    with the `[Unreleased]` section of the changelog. Further betas: `-beta.2`, …; then the real release as above.
-5. The GitHub actions in the workflow are pinned to commit hashes (the version is in a comment). To update one, look up
+5. **Alpha build** – for trying changes on your own server, without a release: on any commit (usually the newest on
+   the development branch) `git tag v1.1.0-alpha.1 && git push origin v1.1.0-alpha.1`. Nothing to commit first –
+   `VERSION` is not checked; the workflow runs the unit tests and builds only the images `1.1.0-alpha.1` and the moving
+   tag `alpha` (deploy `ghcr.io/<owner>/dissonance:alpha`, or the numbered one to pin it). No GitHub release page,
+   no changelog section needed; the app shows the tag as its version, so browsers load each alpha fresh. Number them
+   up (`-alpha.2`, …) towards the next version; once enough has piled up, make a beta or the real release as above –
+   its release notes are the `[Unreleased]` section, which collects the changes of all alphas.
+6. The GitHub actions in the workflow are pinned to commit hashes (the version is in a comment). To update one, look up
    the commit of its newest release tag and replace hash and comment.
 
 If the repository is ever recreated: images on ghcr.io start private – make the package public once

@@ -59,6 +59,8 @@ the supported sites in `examples/`; they are not part of the repository and thos
 (`git tag v1.2.3 && git push origin v1.2.3`). The release workflow checks that tag and `VERSION` match, runs the unit
 tests, publishes the image for amd64 and arm64 to `ghcr.io` and creates the GitHub release with the changelog section.
 The version is shown in the settings and names the offline cache, so browsers pick up a new release by themselves.
+**Alpha builds** (no release page, no `VERSION` change): `git tag v1.2.3-alpha.1 && git push origin v1.2.3-alpha.1` →
+image `:1.2.3-alpha.1` and `:alpha` to run on your own server; details in the [handbook](handbook.md#5-releasing).
 
 **Contributing**: issues and pull requests are welcome. Please keep it dependency-free (standard library + Waitress, no
 build step), add the English text for every new German one, and run the unit and browser tests.

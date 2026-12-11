@@ -45,6 +45,9 @@ have to change something in your setup (see the notes of that release).
     `icons/`, `nosleep.*`).
   - The unit tests moved from `test_ug2chordpro.py` to `tests/unit/` (importers, chord tables, languages, server,
     users); run them with `python3 -m unittest discover -s tests/unit`.
+  - **Alpha builds**: a tag `vX.Y.Z-alpha.N` on any commit builds the images `X.Y.Z-alpha.N` and `alpha` after the
+    unit tests – no release page, no `VERSION` change needed (the tag is the version). Release pages only for betas
+    and real releases.
   - Tools renamed after what they do: `tools/update_chord_tables.py` (was `chordpro_chords.py`),
     `tools/make_app_icons.py` (was `make_icons.py`).
 

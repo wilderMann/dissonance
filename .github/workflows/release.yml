@@ -2,8 +2,10 @@
 #   1. unit tests (Waitress and the built-in server)
 #   2. Docker image for amd64 + arm64 -> ghcr.io/<owner>/dissonance:X.Y.Z, X.Y, X and latest
 #   3. GitHub release with the matching section of CHANGELOG.md
-# Test release: a tag with a suffix, "vX.Y.Z-beta.N" (or -alpha.N, -rc.N) -> only the image X.Y.Z-beta.N (plus "beta"
-# for betas), never X.Y, X or latest; GitHub pre-release with the "Unreleased" section of CHANGELOG.md.
+# Test release: a tag with a suffix, "vX.Y.Z-beta.N" (or -rc.N) -> only the image X.Y.Z-beta.N (plus "beta" for
+# betas), never X.Y, X or latest; GitHub pre-release with the "Unreleased" section of CHANGELOG.md.
+# Alpha build: "vX.Y.Z-alpha.N" on any commit -> tests + the images X.Y.Z-alpha.N and "alpha", nothing else: no
+# release page, and VERSION is not checked – the image gets the tag as its version (no commit needed per alpha).
 # Actions are pinned to commit hashes (version in the comment).
 name: Release
 
@@ -23,6 +25,7 @@ jobs:
         with:
           python-version: "3.13"
       - name: Tag matches VERSION
+        if: ${{ !contains(github.ref_name, '-alpha.') }}
         run: |
           test "v$(cat VERSION)" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$(cat VERSION)"; exit 1; }
       - run: "pip install --no-deps --only-binary=:all: --require-hashes -r requirements.txt"
@@ -37,6 +40,9 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Alpha build – the tag is the version
+        if: ${{ contains(github.ref_name, '-alpha.') }}
+        run: echo "${GITHUB_REF_NAME#v}" > VERSION
       - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1  # v4.4.0
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
@@ -56,6 +62,7 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}}
             type=raw,value=beta,enable=${{ contains(github.ref_name, '-beta') }}
+            type=raw,value=alpha,enable=${{ contains(github.ref_name, '-alpha.') }}
           labels: |
             org.opencontainers.image.title=Dissonance
             org.opencontainers.image.description=Self-hosted online songbook: ChordPro songs, auto-scroll, songbooks, booklet printing
@@ -72,6 +79,7 @@ jobs:
 
   release:
     needs: image
+    if: ${{ !contains(github.ref_name, '-alpha.') }}  # alpha builds: no release page
     runs-on: ubuntu-latest
     permissions:
       contents: write
