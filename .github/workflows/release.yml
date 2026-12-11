@@ -26,8 +26,8 @@ jobs:
         run: |
           test "v$(cat VERSION)" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$(cat VERSION)"; exit 1; }
       - run: "pip install --no-deps --only-binary=:all: --require-hashes -r requirements.txt"
-      - run: python -m unittest test_ug2chordpro
-      - run: TEST_SERVER=builtin python -m unittest test_ug2chordpro
+      - run: python -m unittest discover -s tests/unit
+      - run: TEST_SERVER=builtin python -m unittest discover -s tests/unit
 
   image:
     needs: test

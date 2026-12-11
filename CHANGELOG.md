@@ -13,6 +13,33 @@ have to change something in your setup (see the notes of that release).
 - True black for OLED screens: *Settings → On this device → True black (OLED)* makes the background of the dark
   design completely black on this device (every colour scheme; light design and printing stay as they are).
 - README: *How can I contribute?* – pull requests, asking for more import sites, translations.
+- Passing on songs and songbooks: share links and campfire mode may now be started by **everybody signed in** for
+  public songbooks, and by the owner, **collaborators** and admins for private ones (before: owner and admins only).
+  Ending and extending work the same way. A link or campfire mode started by someone who doesn't own or collaborate
+  on the songbook shows only its public songs; the owner's private songs show only when the owner or a collaborator
+  started it. Links stop working when the person who made them may no longer pass the item on (it was made private,
+  they no longer collaborate, their account was deleted). Links made before this version count as the owner's.
+- **Share links for songs**: song → ⋯ → 🔗 Share makes a link (`#/share/song/<token>`) that opens the song read-only
+  without an account, also a private one – with the same lifetime choices, *New link* and *Stop sharing* as for
+  songbooks, and the same rule for who may make one.
+- **The data files have English names now**: the database `.liederbuch.db` → `.dissonance.db`, the trash folder
+  `.papierkorb/` → `.trash/` (both in the songs folder). The first start of this version renames them by itself –
+  with SQLite's journal files, before `REQUIRE_DB=on` checks for the database – and logs what it did; nothing else
+  changes. If you have **backup scripts or monitoring that name these files**, change them to the new names. If both
+  databases exist (e.g. an old backup copied back), the old one is left alone and `.dissonance.db` is used.
+- Help and FAQ: new questions *What is campfire mode?* and *How do I share a song or songbook with a link?*; the
+  answers about visibility and collaboration follow the new rules.
+- For developers – the code is reorganised (no change for running servers; the image's contents moved, the data
+  folder stays as it is):
+  - `ug2chordpro.py` (which handled more than Ultimate Guitar) is now the package `importers/`: `text.py` (chords over
+    lyrics → ChordPro), one module per site (`ultimate_guitar.py`, `ukulele_tabs.py`) and `SITES` in `__init__.py` –
+    supporting another site means adding one module.
+  - Everything the browser loads is in `web/` (`index.html`, `sw.js`, `manifest.webmanifest`, `chords.json`,
+    `icons/`, `nosleep.*`).
+  - The unit tests moved from `test_ug2chordpro.py` to `tests/unit/` (importers, chord tables, languages, server,
+    users); run them with `python3 -m unittest discover -s tests/unit`.
+  - Tools renamed after what they do: `tools/update_chord_tables.py` (was `chordpro_chords.py`),
+    `tools/make_app_icons.py` (was `make_icons.py`).
 
 ## [1.2.0] – 2026-12-09
 

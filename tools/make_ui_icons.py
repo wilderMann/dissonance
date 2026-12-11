@@ -9,7 +9,7 @@ import json
 import re
 from pathlib import Path
 
-HTML = Path(__file__).resolve().parent.parent / "index.html"
+HTML = Path(__file__).resolve().parent.parent / "web" / "index.html"
 N = 12
 
 ICONS = {

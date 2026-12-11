@@ -1,4 +1,4 @@
-import glob
+"""With login (fake OpenID provider): roles, visibility, collaboration, share links, campfire mode, admin pages."""
 import io
 import json
 import os
@@ -10,668 +10,7 @@ import urllib.parse
 import urllib.request
 import zipfile
 
-import ug2chordpro as ug
-
-HERE = os.path.dirname(os.path.abspath(__file__))
-
-
-def example(word):
-    """Saved song pages are not in the repository (other people's lyrics) – put them into examples/ to run these tests."""
-    paths = [p for p in glob.glob(os.path.join(HERE, "examples", "*.html")) if word in p]
-    if not paths:
-        raise unittest.SkipTest(f"example page '{word}' not in examples/")
-    (path,) = paths
-    with open(path, encoding="utf-8") as f:
-        return f.read()
-
-
-class Examples(unittest.TestCase):
-    def test_soldat(self):
-        s, t = ug.convert_page(example("SOLDAT"))
-        self.assertEqual(ug.filename(s["title"], s["artist"]), "ok.danke.tschüss - Soldat.cho")
-        self.assertIn("{title: Soldat}\n{artist: ok.danke.tschüss}\n", t)
-        self.assertIn("{comment: * = One strum}", t)
-        self.assertIn("Ich [Em]weiß nicht was der Staat die [D]erzählt hat.", t)
-        self.assertIn("{start_of_chorus: Chorus}\nSold[Em]at, leg die [B]Waffen nieder", t)
-        self.assertIn("Glaubst du [C]blutgetränktest Land, [*N.C.]dass du eingenommen hast", t)
-        # strum marker stays glued to its chord, words are not split
-        self.assertIn("Sold[Em][**]at, leg die W[B][**]affen nieder", t)
-        self.assertNotIn("[ch]", t)
-        self.assertNotIn("[tab]", t)
-        self.assertEqual(t.count("{start_of_"), t.count("{end_of_"))
-
-    def test_liegen(self):
-        s, t = ug.convert_page(example("LIEGEN"))
-        self.assertIn("{start_of_verse: Intro}\n[C#m] [E] [B] [F#]\n{end_of_verse}", t)
-        self.assertIn("([Am]  [C]  [G]  [D]  - Capo 4)", t)
-        self.assertIn("Ich hör den [B]Vögeln zu, die sagen, schön, dass Du\nUns [F#]zuhörst", t)
-        self.assertIn("[*n.C.]Nutze den Tag", t)
-        self.assertIn("[E] [B] [F#] [C#m] [*(only once, than stop)]", t)
-        self.assertIn("         (Aufstehen, rausgehen)", t)  # backing vocals kept as lyrics
-        self.assertIn("{start_of_bridge: Bridge}", t)
-
-    def test_transpose_capo(self):
-        _, t = ug.convert_page(example("LIEGEN"), steps=-4)
-        self.assertIn("{start_of_verse: Intro}\n[Am] [C] [G] [D]", t)
-        _, t = ug.convert_page(example("SOLDAT"), steps=3)  # Em -> Gm = flat key
-        self.assertIn("Ich [Gm]weiß nicht was der Staat die [F]erzählt hat.", t)
-        _, t = ug.convert_page(example("SOLDAT"), steps=2)  # Em -> F#m = sharp key
-        self.assertIn("Aber [A]das ist auch [C#]egal.", t)
-        _, t = ug.convert_page(example("SOLDAT"), steps=1, flats=True)
-        self.assertIn("Ich [Fm]weiß nicht was der Staat die [Eb]erzählt hat.", t)
-
-
-class UkuleleTabs(unittest.TestCase):
-    def test_bubbly(self):
-        s, t = ug.convert_page(example("Bubbly"))
-        self.assertEqual(ug.filename(s["title"], s["artist"]), "Colbie Caillat - Bubbly.cho")
-        self.assertTrue(t.startswith("{title: Bubbly}\n{artist: Colbie Caillat}\n{key: A}\n{x_instrument: ukulele}\n"
-                                     "# Source: https://www.ukulele-tabs.com/uke-songs/colbie-caillat/bubbly-uke-tab-1455.html\n"))
-        s, t = ug.convert_page(example("Bubbly"), lang="de")
-        self.assertIn("# Quelle: https://www.ukulele-tabs.com/", t)
-        self.assertIn("[A]I've been awake for a [Amaj7]while now\n[D]you've got me feelin like a [A]child now\n", t)
-        self.assertNotIn("<", t)
-
-    def test_death_of_a_bachelor(self):
-        s, t = ug.convert_page(example("Bachelor"))
-        self.assertEqual((s["title"], s["artist"], s["instrument"]), ("Death Of A Bachelor", "Panic! At The Disco", "ukulele"))
-        self.assertIn("{comment: Hey guys! This is my first tab, so I might mess up.}", t)
-        self.assertIn("I'm walking the [F]long road[Fm], watching the [C]sky fall", t)  # &#039; unescaped
-        self.assertIn("Interlude: [Am] [C] [Dm] [G]", t)
-
-    def test_album_page(self):
-        with self.assertRaises(ug.AlbumPage) as cm:
-            ug.convert_page(example("Bellyache"))
-        self.assertEqual(cm.exception.url, "https://www.ukulele-tabs.com/uke-songs/billie-eilish/bellyache-uke-tab-78428.html")
-
-    def test_unknown_page(self):
-        with self.assertRaises(ValueError):
-            ug.convert_page("<html><body>nix</body></html>")
-
-
-class Chords(unittest.TestCase):
-    def test_transpose(self):
-        self.assertEqual(ug.transpose_chord("Em", 2, False), "F#m")
-        self.assertEqual(ug.transpose_chord("C#m7b5/G#", 1, False), "Dm7b5/A")
-        self.assertEqual(ug.transpose_chord("Bb", 2, False), "C")
-        self.assertEqual(ug.transpose_chord("A", 1, True), "Bb")
-        self.assertEqual(ug.transpose_chord("Hm", 1, False), "Cm")
-
-    def test_is_chord(self):
-        for c in ["C", "Am7", "F#m", "Bbmaj7", "Dsus4", "Cadd9", "G/B", "E7(#9)", "Asus2", "C#m"]:
-            self.assertTrue(ug.is_chord(c), c)
-        for w in ["Dad", "Bad", "Cab", "Ebbe", "Gold", "And", "Am Ende"]:
-            self.assertFalse(ug.is_chord(w), w)
-
-
-class PlainText(unittest.TestCase):
-    def test_plain_without_sections(self):
-        t = ug.convert("Am         G\nHier steht der Text\nNoch eine Zeile\n")
-        self.assertEqual(t, "[Am]Hier steht [G]der Text\nNoch eine Zeile\n")
-
-    def test_plain_sections_and_tab(self):
-        src = "[Intro]\ne|---0---|\nB|---1---|\n\n[Chorus]\nC   G\nLa la la\n"
-        t = ug.convert(src, "T", "A")
-        self.assertIn("{start_of_verse: Intro}\n{start_of_tab}\ne|---0---|\nB|---1---|\n{end_of_tab}\n{end_of_verse}", t)
-        self.assertIn("{start_of_chorus: Chorus}\n[C]La l[G]a la\n{end_of_chorus}", t)
-
-    def test_chordpro_passthrough(self):
-        self.assertEqual(ug.convert("[Am]Hallo [G]Welt"), "[Am]Hallo [G]Welt\n")
-        self.assertEqual(ug.convert("[C]Hi", steps=2), "[D]Hi\n")
-
-    def test_lyric_brackets(self):
-        self.assertEqual(ug.convert("Text [laut]"), "Text (laut)\n")
-
-    def test_lyric_shorter_than_chords(self):
-        self.assertEqual(ug.convert("C     G     Am\nOh no\n"), "[C]Oh no [G]      [Am]\n")
-
-
-class Instrument(unittest.TestCase):
-    def test_detect(self):
-        self.assertEqual(ug.instrument_of("Ukulele Chords", "", ""), "ukulele")
-        self.assertEqual(ug.instrument_of("Chords", "https://tabs.ultimate-guitar.com/tab/x/y-ukulele-123", ""), "ukulele")
-        self.assertEqual(ug.instrument_of("Chords", "", "G C E A"), "ukulele")
-        self.assertEqual(ug.instrument_of("Chords", "https://tabs.ultimate-guitar.com/tab/x/y-chords-1", "E A D G B E"), "guitar")
-        self.assertEqual(ug.instrument_of("Bass Tabs", "", ""), "")
-
-    def test_marked_in_output(self):
-        s, t = ug.convert_page(example("SOLDAT"))
-        self.assertEqual(s["instrument"], "guitar")
-        self.assertIn("{x_instrument: guitar}", t)
-        s, t = ug.convert_page(example("SOLDAT"), instrument="ukulele")
-        self.assertIn("{x_instrument: ukulele}", t)
-        self.assertNotIn("x_instrument", ug.convert("[C]x", "T"))
-
-
-class Languages(unittest.TestCase):
-    def test_pick(self):
-        import i18n
-        self.assertEqual(i18n.pick(), "en")
-        self.assertEqual(i18n.pick(accept="de-AT,de;q=0.9,en;q=0.8"), "de")
-        self.assertEqual(i18n.pick(accept="fr-FR,fr;q=0.9"), "en")
-        self.assertEqual(i18n.pick(accept="fr,de;q=0.5"), "de")
-        self.assertEqual(i18n.pick("en", "de", "de"), "en")          # the app's choice wins
-        self.assertEqual(i18n.pick(None, "de", "en-US"), "de")       # then the cookie
-
-    def test_messages(self):
-        import i18n
-        self.assertEqual(i18n.tr("en", "„{name}“ gibt es schon.", name="x.cho"), "“x.cho” already exists.")
-        self.assertEqual(i18n.tr("de", "„{name}“ gibt es schon.", name="x.cho"), "„x.cho“ gibt es schon.")
-        self.assertEqual(i18n.tr("en", "Bitte einen Titel angeben: {{title: …}}"), "Please add a title: {title: …}")
-        e = ug.ConvertError("Dieser Tab ({kind}) enthält keinen Text – Pro-/Official-Tabs werden nicht unterstützt.", kind="Pro")
-        self.assertIn("This tab (Pro)", e.localized("en"))
-        self.assertIn("Dieser Tab (Pro)", str(e))
-        # every German text in the code has an English translation
-        import re
-        for f in ("app.py", "auth.py", "ug2chordpro.py"):
-            src = open(os.path.join(HERE, f), encoding="utf-8").read()
-            for m in re.finditer(r'(?:HttpError\(\d+, |ConvertError\(|AuthError\(|Message\()"([^"]+)"', src):
-                self.assertIn(m.group(1), i18n.EN, f"{f}: {m.group(1)}")
-
-    def test_converter_labels(self):
-        t = ug.convert("C\nla", "T", tuning="D A D G B E", url="https://x", lang="de")
-        self.assertIn("{comment: Stimmung: D A D G B E}", t)
-        self.assertIn("# Quelle: https://x", ug.convert("C\nla", "T", url="https://x", lang="de"))
-        self.assertIn("{comment: Tuning: D A D G B E}", ug.convert("C\nla", "T", tuning="D A D G B E"))
-
-
-class Urls(unittest.TestCase):
-    def test_check_url(self):
-        ug.check_url("https://tabs.ultimate-guitar.com/tab/4211443")
-        ug.check_url("https://www.ukulele-tabs.com/uke-songs/colbie-caillat/bubbly-uke-tab-1455.html")
-        for bad in ["http://tabs.ultimate-guitar.com/tab/1", "https://ultimate-guitar.com.evil.net/x",
-                    "https://evil.net/?u=ultimate-guitar.com", "file:///etc/passwd", "https://10.0.0.1/"]:
-            with self.assertRaises(ValueError, msg=bad):
-                ug.check_url(bad)
-
-
-
-class ChordProChords(unittest.TestCase):
-    """tools/chordpro_chords.py (ChordPro's chord tables -> chords.json) without network, and the committed file."""
-
-    def setUp(self):
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("cpc", os.path.join(os.path.dirname(__file__), "tools", "chordpro_chords.py"))
-        self.cpc = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(self.cpc)
-
-    def test_relaxed_json(self):
-        cfg = self.cpc.rjson("""// ChordPro Configuration.
-config {
-  type : instrument   # comment
-  title : "Ukulele with Fingering"
-}
-tuning : [ G4 C4 E4 A4 ]
-chords : [
-  { name : "A"  base : 1  frets : [ 2 1 0 0 ]  fingers : [ 2 1 0 0 ] }
-  { name : Bb7  base : 1  frets : [ 1 2 1 1 ] fingers : [ 1 2 1 1 ] }
-  { name : A#7  copy : Bb7 }
-  { name : Cx   frets : [ x 0 0 3 ] }
-]
-pdf.diagrams.vcells : 5
-""")
-        self.assertEqual(cfg["config"]["title"], "Ukulele with Fingering")
-        self.assertEqual(cfg["pdf"], {"diagrams": {"vcells": 5}})
-        out = self.cpc.convert([cfg], "ukulele")
-        self.assertEqual(out["A"], [1, [2, 1, 0, 0], [2, 1, 0, 0]])
-        self.assertEqual(out["A#7"], "Bb7")
-        self.assertEqual(out["Cx"], [1, [-1, 0, 0, 3]])
-        with self.assertRaises(ValueError):
-            self.cpc.convert([{"tuning": ["D4", "G4", "B4", "E5"], "chords": []}], "ukulele")
-
-    def test_aliases_resolve(self):
-        out = self.cpc.convert([{"chords": [{"name": "X", "copy": "Y"}, {"name": "Y", "copy": "Z"},
-                                            {"name": "Z", "base": 1, "frets": [0, 0, 0, 3]},
-                                            {"name": "L1", "copy": "L2"}, {"name": "L2", "copy": "L1"}, {"name": "B", "copy": "nope"}]}], "ukulele")
-        self.assertEqual((out["X"], out["Y"]), ("Z", "Z"))
-        self.assertNotIn("L1", out)
-        self.assertNotIn("B", out)
-
-    def test_committed_chords_json(self):
-        with open(os.path.join(os.path.dirname(__file__), "chords.json"), encoding="utf-8") as f:
-            d = json.load(f)
-        self.assertEqual(d["source"]["license"], "Artistic-2.0")
-        for inst, n in (("guitar", 6), ("ukulele", 4)):
-            shapes = {k: v for k, v in d[inst].items() if isinstance(v, list)}
-            self.assertGreater(len(shapes), 150, inst)
-            for k, v in d[inst].items():
-                if isinstance(v, str):
-                    self.assertIsInstance(d[inst][v], list, (inst, k))
-                else:
-                    self.assertEqual(len(v[1]), n, (inst, k))
-        self.assertEqual(d["guitar"]["C"][1], [-1, 3, 2, 0, 1, 0])
-        self.assertEqual(d["ukulele"]["C"][1], [0, 0, 0, 3])
-
-class AppServer:
-    """The app on a free port: Waitress when installed (as in production), else the built-in server;
-    TEST_SERVER=builtin forces the built-in one."""
-
-    def __init__(self, app):
-        try:
-            if os.environ.get("TEST_SERVER") == "builtin":
-                raise ImportError
-            import waitress.server
-        except ImportError:
-            self.srv = app.ThreadingHTTPServer(("127.0.0.1", 0), app.Handler)
-            self.port, run, self.stop = self.srv.server_address[1], self.srv.serve_forever, self.srv.shutdown
-            self.kind = "builtin"
-        else:
-            self.srv = waitress.server.create_server(app.wsgi_app, host="127.0.0.1", port=0, threads=4,
-                                                     max_request_body_size=app.MAX_BODY)
-            self.port, run, self.stop = int(self.srv.effective_port), self.srv.run, self.srv.close
-            self.kind = "waitress"
-        threading.Thread(target=run, daemon=True).start()
-
-    def shutdown(self):
-        self.stop()
-
-
-class Server(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        import tempfile
-        from pathlib import Path
-        import app
-        cls.tmp = tempfile.TemporaryDirectory()
-        app.SONG_DIR, app._db = Path(cls.tmp.name), None
-        cls.app = app
-        cls.srv = AppServer(app)
-        cls.base = "http://127.0.0.1:%d" % cls.srv.port
-
-    @classmethod
-    def tearDownClass(cls):
-        cls.srv.shutdown()
-        cls.tmp.cleanup()
-
-    def post(self, path, obj):
-        req = urllib.request.Request(self.base + path, json.dumps(obj).encode(), {"Content-Type": "application/json"})
-        with urllib.request.urlopen(req) as r:
-            return r.read()
-
-    def call(self, method, path, obj=None):
-        data = json.dumps(obj).encode() if obj is not None else None
-        req = urllib.request.Request(self.base + path, data, {"Content-Type": "application/json"}, method=method)
-        try:
-            with urllib.request.urlopen(req) as r:
-                return r.status, json.loads(r.read())
-        except urllib.error.HTTPError as e:
-            return e.code, json.loads(e.read())
-
-    def test_starting_up(self):
-        """Right after a (re)start the server reads all songs once (warm_up); meanwhile the API answers 503
-        {"starting": true} at once, api/me and /healthz still work."""
-        app = self.app
-        (app.SONG_DIR / "Start - Lied.cho").write_text("{title: Startlied}\n[C]la\n", encoding="utf-8")
-        app._meta_cache.clear()
-        app.READY.clear()
-        try:
-            st, r = self.call("GET", "/api/songs")
-            self.assertEqual((st, r["ok"], r["starting"]), (503, False, True))
-            self.assertEqual(self.call("POST", "/api/me/tours", {"seen": "list"})[0], 503)
-            st, r = self.call("GET", "/api/me")
-            self.assertEqual((st, r["ok"], r["starting"]), (200, True, True))
-            with urllib.request.urlopen(self.base + "/healthz") as h:
-                self.assertEqual(h.status, 200)
-            app.warm_up()
-        finally:
-            app.READY.set()
-        self.assertIn("Start - Lied.cho", app._meta_cache)  # read in advance: the first song list is quick
-        self.assertFalse(self.call("GET", "/api/me")[1]["starting"])
-        self.assertIn("Startlied", [s["title"] for s in self.call("GET", "/api/songs")[1]["songs"]])
-        (app.SONG_DIR / "Start - Lied.cho").unlink()
-
-    def test_tours_single_user(self):
-        """Without login the page introductions are shown once (stored on the server, not per browser)."""
-        self.call("POST", "/api/me/tours", {"reset": True})
-        self.assertEqual(self.call("GET", "/api/me")[1]["tours"], [])
-        st, r = self.call("POST", "/api/me/tours", {"seen": "list"})
-        self.assertEqual((st, r["tours"]), (200, ["list"]))
-        self.call("POST", "/api/me/tours", {"seen": "song"})
-        self.call("POST", "/api/me/tours", {"seen": "list"})  # twice: no error, no duplicate
-        self.assertEqual(self.call("GET", "/api/me")[1]["tours"], ["list", "song"])
-        for bad in ({"seen": "../x"}, {"seen": ""}, {"seen": 3}, {}):
-            self.assertEqual(self.call("POST", "/api/me/tours", bad)[0], 400)
-        self.assertEqual(self.call("POST", "/api/me/tours", {"reset": True})[1]["tours"], [])
-
-    def test_single_user_has_no_sharing_or_visibility(self):
-        """Without login: no visibility, share links, campfire mode or collaborators; new things are always public;
-        the owner of legacy songs can be set in bulk edit once users exist (e.g. before switching on the login)."""
-        st, song = self.call("POST", "/api/songs", {"content": "{title: Einzel}\n[C]x\n", "public": False})
-        self.assertEqual(st, 200)
-        st, book = self.call("POST", "/api/books", {"name": "Einzelbuch", "public": False})
-        listed = {s["title"]: s for s in self.call("GET", "/api/songs")[1]["songs"]}
-        self.assertTrue(listed["Einzel"]["public"])  # "public": false is ignored
-        self.assertTrue(self.call("GET", f"/api/books/{book['id']}")[1]["public"])
-        for path, body in ((f"/api/books/{book['id']}/share", {"on": True}), (f"/api/books/{book['id']}/campfire", {"days": 2}),
-                           ("/api/visibility", {"song": song["id"], "public": False}),
-                           (f"/api/collab/song/{song['id']}", {"users": [], "all": True})):
-            self.assertEqual(self.call("POST" if "collab" not in path else "PUT", path, body)[0], 404, path)
-        self.assertEqual(self.call("GET", "/api/shared/" + "x" * 24)[0], 404)
-        self.assertEqual(self.call("GET", "/api/me")[1]["campfire"], [])
-        self.assertEqual(self.call("POST", "/api/songs/bulk", {"ids": [song["id"]], "changes": {"public": False}})[0], 400)
-        # owner in bulk edit: only known users
-        self.assertEqual(self.call("POST", "/api/songs/bulk", {"ids": [song["id"]], "changes": {"owner": "nobody"}})[0], 404)
-        with self.app.tx() as c:
-            c.execute("INSERT INTO users (sub, username, name, admin) VALUES ('s-1', 'sam', 'Sam', 0)")
-        self.assertEqual([u["username"] for u in self.call("GET", "/api/users")[1]["users"]], ["sam"])
-        st, r = self.call("POST", "/api/songs/bulk", {"ids": [song["id"]], "changes": {"owner": "s-1"}})
-        self.assertEqual((st, r["changed"]), (200, 1))
-        with self.app.tx() as c:
-            self.assertEqual(c.execute("SELECT owner FROM songs WHERE id=?", (song["id"],)).fetchone()[0], "s-1")
-            self.assertEqual(c.execute("SELECT count(*) FROM activity").fetchone()[0], 0)  # nobody to record it for
-            c.execute("DELETE FROM users")
-        self.call("DELETE", "/api/songs/Einzel.cho")
-        self.call("DELETE", f"/api/books/{book['id']}")
-
-    def test_http_layer(self):
-        """Behaviour both servers (Waitress and the built-in fallback) must share."""
-        def req(method, path, body=None, headers=None):
-            r = urllib.request.Request(self.base + path, data=body, method=method, headers=headers or {})
-            try:
-                with urllib.request.urlopen(r) as resp:
-                    return resp.status, dict(resp.headers), resp.read()
-            except urllib.error.HTTPError as e:
-                return e.code, dict(e.headers), e.read()
-        st, h, body = req("GET", "/")
-        self.assertEqual(st, 200)
-        self.assertIn("default-src 'self'", h["Content-Security-Policy"])
-        self.assertEqual((h["X-Content-Type-Options"], h["Content-Length"]), ("nosniff", str(len(body))))
-        self.assertEqual(h["X-Robots-Tag"], "noindex, nofollow")
-        st, h, body = req("GET", "/robots.txt")
-        self.assertEqual((st, body), (200, b"User-agent: *\nDisallow: /\n"))
-        st, h, body = req("HEAD", "/healthz")
-        self.assertEqual((st, body, h["Content-Length"]), (200, b"", "3"))
-        st, h, body = req("PATCH", "/api/songs", b"{}")
-        self.assertIn(st, (405, 501))
-        st, h, body = req("POST", "/api/convert", b"not json", {"Content-Type": "application/json"})
-        self.assertEqual(st, 400)
-        st, h, body = req("GET", "/api/songs/" + urllib.parse.quote("../app.py"))
-        self.assertEqual(st, 400)
-        st, h, body = req("GET", "/api/songs/%2e%2e%2Fapp.cho")
-        self.assertEqual(st, 400)
-        st, h, body = req("POST", "/api/songs", b"{}", {"Origin": "https://evil.example"})
-        self.assertEqual(st, 403)
-        # a song with spaces and umlauts in its name round-trips through the URL
-        st, h, body = req("POST", "/api/songs", json.dumps({"content": "{title: Über Brücken}\n{artist: Ä Ö}\n[C]x\n"}).encode())
-        f = json.loads(body)["file"]
-        st, h, body = req("GET", "/api/songs/" + urllib.parse.quote(f))
-        self.assertEqual((st, json.loads(body)["file"]), (200, f))
-        req("DELETE", "/api/songs/" + urllib.parse.quote(f))
-
-    def test_body_limit(self):
-        import socket
-        with socket.create_connection(("127.0.0.1", int(self.base.rsplit(":", 1)[1]))) as sock:
-            sock.sendall(b"POST /api/songs HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\n"
-                         b"Content-Length: %d\r\nConnection: close\r\n\r\n" % (self.app.MAX_BODY + 1))
-            sock.settimeout(10)
-            head = sock.recv(200)
-        self.assertRegex(head, rb"^HTTP/1\.[01] 413")
-
-    def test_language_of_errors(self):
-        st, r = self.call("POST", "/api/songs", {"content": "[C]no title"})
-        self.assertEqual(r["error"], "Please add a title: {title: …}")  # no language info: English
-        req = urllib.request.Request(self.base + "/api/songs", json.dumps({"content": "[C]x"}).encode(),
-                                     {"Content-Type": "application/json", "Accept-Language": "de-AT,de"}, method="POST")
-        try:
-            urllib.request.urlopen(req)
-        except urllib.error.HTTPError as e:
-            self.assertEqual(json.loads(e.read())["error"], "Bitte einen Titel angeben: {title: …}")
-        req.add_header("X-Lang", "en")
-        try:
-            urllib.request.urlopen(req)
-        except urllib.error.HTTPError as e:
-            self.assertIn("Please add a title", json.loads(e.read())["error"])
-
-    def test_static(self):
-        for p in ("/sw.js", "/manifest.webmanifest", "/icon.svg"):
-            with urllib.request.urlopen(self.base + p) as r:
-                self.assertEqual(r.status, 200, p)
-
-    def test_version(self):
-        version = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "VERSION")).read().strip()
-        self.assertRegex(version, r"^\d+\.\d+\.\d+(-(alpha|beta|rc)\.\d+)?$")  # test releases: 1.1.0-beta.1
-        with urllib.request.urlopen(self.base + "/sw.js") as r:
-            self.assertIn(f'"dissonance-{version}"', r.read().decode())  # offline cache per release
-        self.assertEqual(self.call("GET", "/api/me")[1]["version"], version)
-
-    def test_songbook(self):
-        song = "{title: Über den Wolken}\n{artist: Reinhard Mey}\n{key: G}\n\n[G]Wind Nord-Ost\n"
-        st, r = self.call("POST", "/api/songs", {"content": song})
-        self.assertEqual((st, r["file"]), (200, "Reinhard Mey - Über den Wolken.cho"))
-        f, mt = r["file"], r["mtime"]
-        # same name again without overwrite -> 409, with -> ok
-        st, r = self.call("POST", "/api/songs", {"content": song})
-        self.assertEqual((st, r["conflict"]), (409, "exists"))
-        st, r = self.call("GET", "/api/songs")
-        self.assertEqual([(s["title"], s["artist"], s["key"]) for s in r["songs"]], [("Über den Wolken", "Reinhard Mey", "G")])
-        st, r = self.call("GET", "/api/songs/" + urllib.parse.quote(f))
-        self.assertEqual(r["content"], song)
-        # edit with a stale mtime -> conflict; with the right one -> ok
-        st, r = self.call("POST", "/api/songs", {"content": song + "x\n", "old": f, "base_mtime": mt - 5})
-        self.assertEqual((st, r["conflict"]), (409, "changed"))
-        st, r = self.call("POST", "/api/songs", {"content": song + "x\n", "old": f, "base_mtime": mt})
-        self.assertEqual(st, 200)
-        # rename via title -> old file goes to the trash
-        st, r = self.call("POST", "/api/songs", {"content": song.replace("Über den Wolken", "Wolken"), "old": f})
-        self.assertEqual(r["file"], "Reinhard Mey - Wolken.cho")
-        names = sorted(p.name for p in self.app.SONG_DIR.iterdir() if not p.name.startswith(".liederbuch.db"))
-        self.assertEqual(names, [".papierkorb", "Reinhard Mey - Wolken.cho"])
-        st, r = self.call("DELETE", "/api/songs/" + urllib.parse.quote("Reinhard Mey - Wolken.cho"))
-        self.assertEqual(st, 200)
-        trash = [p.name for p in (self.app.SONG_DIR / ".papierkorb").iterdir() if "Reinhard Mey" in p.name]
-        self.assertEqual(len(trash), 2)
-        self.assertEqual(self.call("GET", "/api/songs")[1]["songs"], [])
-
-    def test_history_and_restore(self):
-        song = "{title: Verlauf}\n{artist: Test}\n\n[C]eins\n"
-        st, r = self.call("POST", "/api/songs", {"content": song})
-        sid, f = r["id"], r["file"]
-        self.call("POST", "/api/songs", {"content": song.replace("eins", "zwei"), "old": f})
-        self.call("POST", "/api/songs", {"content": song.replace("eins", "zwei"), "old": f})  # unchanged: no version
-        # edit outside the app (SMB) shows up as its own version
-        p = self.app.SONG_DIR / f
-        p.write_text(song.replace("eins", "drei"), encoding="utf-8")
-        os.utime(p, ns=(p.stat().st_mtime_ns + 10**9,) * 2)
-        st, h = self.call("GET", f"/api/history/{sid}")
-        self.assertEqual([v["action"] for v in h["versions"]], ["außerhalb geändert", "geändert", "neu"])
-        first = h["versions"][-1]
-        st, r = self.call("POST", "/api/restore", {"version": first["id"]})
-        self.assertEqual((st, r["id"]), (200, sid))
-        self.assertEqual(p.read_text(encoding="utf-8"), song)
-        # rename keeps the history, delete + restore brings the song back under its id
-        st, r = self.call("POST", "/api/songs", {"content": song.replace("Verlauf", "Verlauf 2"), "old": f})
-        self.assertEqual((r["id"], r["file"]), (sid, "Test - Verlauf 2.cho"))
-        self.call("DELETE", "/api/songs/" + urllib.parse.quote(r["file"]))
-        st, d = self.call("GET", "/api/deleted")
-        (gone,) = [s for s in d["songs"] if s["id"] == sid]
-        self.assertEqual(gone["title"], "Verlauf 2")
-        st, h = self.call("GET", f"/api/history/{sid}")
-        acts = [v["action"] for v in h["versions"]]
-        self.assertEqual(acts[:2], ["gelöscht", "umbenannt"])
-        self.assertTrue(acts[2].startswith("wiederhergestellt (Stand "), acts[2])
-        older = [v for v in h["versions"] if "drei" in v["content"]][0]
-        st, r = self.call("POST", "/api/restore", {"version": older["id"]})
-        self.assertEqual((st, r["id"], r["file"]), (200, sid, f))
-        self.assertIn("drei", p.read_text(encoding="utf-8"))
-        # restoring onto a name that another song uses -> 409, with overwrite the other one is retired
-        st, other = self.call("POST", "/api/songs", {"content": song.replace("Verlauf", "Verlauf 2")})
-        st, r = self.call("POST", "/api/restore", {"version": h["versions"][1]["id"]})  # "Verlauf 2"
-        self.assertEqual((st, r["conflict"]), (409, "exists"))
-        st, r = self.call("POST", "/api/restore", {"version": h["versions"][1]["id"], "overwrite": True})
-        self.assertEqual((st, r["id"], r["file"]), (200, sid, "Test - Verlauf 2.cho"))
-        self.assertFalse(p.exists())
-        st, h2 = self.call("GET", f"/api/history/{other['id']}")
-        self.assertEqual((h2["file"], h2["versions"][0]["action"]), (None, "überschrieben"))
-        self.call("DELETE", "/api/songs/" + urllib.parse.quote("Test - Verlauf 2.cho"))
-
-    def test_books(self):
-        ids = []
-        for t in ("Alpha", "Beta", "Gamma"):
-            st, r = self.call("POST", "/api/songs", {"content": f"{{title: {t}}}\n{{artist: Buch}}\n[G]{t}\n"})
-            ids.append(r["id"])
-        st, r = self.call("POST", "/api/books", {"name": "  Lagerfeuer  2026 "})
-        bid = r["id"]
-        st, b = self.call("GET", f"/api/books/{bid}")
-        self.assertEqual((b["name"], b["songs"]), ("Lagerfeuer 2026", []))
-        st, r = self.call("PUT", f"/api/books/{bid}", {"songs": [ids[2], ids[0], ids[2], 99999], "base_updated": b["updated"]})
-        self.assertEqual(st, 200)
-        st, r2 = self.call("PUT", f"/api/books/{bid}", {"name": "x", "base_updated": b["updated"]})
-        self.assertEqual((st, r2["conflict"]), (409, "changed"))
-        self.call("POST", f"/api/books/{bid}/songs", {"song": ids[1], "add": True})
-        st, b = self.call("GET", f"/api/books/{bid}/contents")
-        self.assertEqual([s["title"] for s in b["songs"]], ["Gamma", "Alpha", "Beta"])
-        self.assertIn("[G]Gamma", b["songs"][0]["content"])
-        st, s = self.call("GET", "/api/songs/" + urllib.parse.quote("Buch - Beta.cho"))
-        self.assertEqual(s["books"], [bid])
-        # renaming a song keeps it in the book
-        self.call("POST", "/api/songs", {"content": "{title: Alpha neu}\n{artist: Buch}\n", "old": "Buch - Alpha.cho"})
-        with urllib.request.urlopen(self.base + f"/api/books/{bid}/export.cho") as r:
-            self.assertIn("filename*=UTF-8''Lagerfeuer%202026.cho", r.headers["Content-Disposition"])
-            text = r.read().decode()
-        self.assertEqual(text.count("{new_song}"), 2)
-        self.assertLess(text.index("Gamma"), text.index("Alpha neu"))
-        with urllib.request.urlopen(self.base + f"/api/books/{bid}/export.zip") as r:
-            self.assertEqual(zipfile.ZipFile(io.BytesIO(r.read())).namelist(),
-                             ["1 Buch - Gamma.cho", "2 Buch - Alpha neu.cho", "3 Buch - Beta.cho"])
-        # a deleted song stays listed (marked) but is not exported
-        self.call("DELETE", "/api/songs/" + urllib.parse.quote("Buch - Beta.cho"))
-        st, b = self.call("GET", f"/api/books/{bid}")
-        self.assertEqual([(s["title"], bool(s.get("deleted"))) for s in b["songs"]],
-                         [("Gamma", False), ("Alpha neu", False), ("Beta", True)])
-        st, lst = self.call("GET", "/api/books")
-        self.assertEqual([(x["name"], x["count"]) for x in lst["books"]], [("Lagerfeuer 2026", 2)])
-        self.call("DELETE", f"/api/books/{bid}")
-        self.assertEqual(self.call("GET", f"/api/books/{bid}")[0], 404)
-        for f in ("Buch - Gamma.cho", "Buch - Alpha neu.cho"):
-            self.call("DELETE", "/api/songs/" + urllib.parse.quote(f))
-
-    def test_tempo_per_device(self):
-        st, r = self.call("POST", "/api/songs", {"content": "{title: Tempo}\n{x_instrument: ukulele}\n[C]x\n"})
-        sid, f = r["id"], r["file"]
-        self.assertEqual(self.call("POST", "/api/tempo", {"song": sid, "device": "phone", "speed": 12})[0], 200)
-        self.call("POST", "/api/tempo", {"song": sid, "device": "pc", "speed": 7})
-        self.call("POST", "/api/tempo", {"song": sid, "device": "phone", "speed": 14})
-        st, s = self.call("GET", "/api/songs/" + urllib.parse.quote(f))
-        self.assertEqual(s["tempos"], {"phone": 14, "pc": 7})
-        for bad in ({"song": sid, "device": "watch", "speed": 5}, {"song": sid, "device": "pc", "speed": 99}):
-            self.assertEqual(self.call("POST", "/api/tempo", bad)[0], 400)
-        self.assertEqual(self.call("POST", "/api/tempo", {"song": 99999, "device": "pc", "speed": 5})[0], 404)
-        st, lst = self.call("GET", "/api/songs")
-        self.assertEqual([x["instrument"] for x in lst["songs"] if x["id"] == sid], ["ukulele"])
-        # renaming keeps the tempos (same song id)
-        st, r = self.call("POST", "/api/songs", {"content": "{title: Tempo 2}\n[C]x\n", "old": f})
-        st, s = self.call("GET", "/api/songs/" + urllib.parse.quote(r["file"]))
-        self.assertEqual(s["tempos"]["phone"], 14)
-        self.call("DELETE", "/api/songs/" + urllib.parse.quote(r["file"]))
-
-    def test_favorites_server_wide(self):
-        st, a = self.call("POST", "/api/songs", {"content": "{title: Fav A}\n[C]x\n"})
-        st, b = self.call("POST", "/api/songs", {"content": "{title: Fav B}\n[C]x\n"})
-        self.assertEqual(self.call("POST", "/api/favorite", {"song": a["id"], "fav": True})[0], 200)
-        favs = {s["title"]: s["fav"] for s in self.call("GET", "/api/songs")[1]["songs"]}
-        self.assertEqual((favs["Fav A"], favs["Fav B"]), (True, False))
-        self.assertTrue(self.call("GET", "/api/songs/" + urllib.parse.quote(a["file"]))[1]["fav"])
-        self.call("POST", "/api/favorite", {"song": a["id"], "fav": False})
-        self.assertFalse(self.call("GET", "/api/songs/" + urllib.parse.quote(a["file"]))[1]["fav"])
-        self.assertEqual(self.call("POST", "/api/favorite", {"song": 99999, "fav": True})[0], 404)
-        for f in (a, b):
-            self.call("DELETE", "/api/songs/" + urllib.parse.quote(f["file"]))
-
-    def test_song_names(self):
-        for bad in ["..%2Fapp.py", "%2Fetc%2Fpasswd.cho", ".papierkorb", "x.txt", "..%2F..%2Fx.cho"]:
-            st, r = self.call("GET", "/api/songs/" + bad)
-            self.assertIn(st, (400, 404), bad)
-        st, r = self.call("POST", "/api/songs", {"content": "[C]no title"})
-        self.assertEqual(st, 400)
-        st, r = self.call("POST", "/api/songs", {"content": "{title: ../../evil}"})
-        self.assertEqual((st, r["file"]), (200, "evil.cho"))
-        self.call("DELETE", "/api/songs/evil.cho")
-
-    def test_index(self):
-        with urllib.request.urlopen(self.base + "/") as r:
-            self.assertIn(b"ChordPro", r.read())
-
-    def test_convert_html_and_zip(self):
-        r = json.loads(self.post("/api/convert", {"source": "html", "value": example("SOLDAT"), "transpose": 2}))
-        self.assertTrue(r["ok"])
-        self.assertIn("Ich [F#m]weiß", r["chordpro"])
-        z = zipfile.ZipFile(io.BytesIO(self.post("/api/zip", {"files": [
-            {"name": r["filename"], "content": r["chordpro"]}, {"name": r["filename"], "content": "x"}]})))
-        self.assertEqual(z.namelist(), ["ok.danke.tschüss - Soldat.cho", "ok.danke.tschüss - Soldat (2).cho"])
-
-    def test_errors(self):
-        r = json.loads(self.post("/api/convert", {"source": "url", "value": "https://evil.net/"}))
-        self.assertFalse(r["ok"])
-        r = json.loads(self.post("/api/convert", {"source": "html", "value": "<html></html>"}))
-        self.assertFalse(r["ok"])
-        self.assertIn("js-store", r["error"])
-
-
-
-class FakeKeycloak:
-    """Minimal OIDC provider: /auth logs in whoever is in `self.next` and redirects straight back."""
-
-    def __init__(self):
-        import base64
-        import hashlib
-        import http.server
-        import urllib.parse as up
-        fake = self
-        self.next, self.codes, self.logouts, self.public_ok, self.userinfo, self.tokens = None, {}, 0, False, {}, {}
-
-        class H(http.server.BaseHTTPRequestHandler):
-            def log_message(self, *a):
-                pass
-
-            def reply(self, code, body=b"", headers=()):
-                self.send_response(code)
-                for k, v in headers:
-                    self.send_header(k, v)
-                self.send_header("Content-Length", str(len(body)))
-                self.end_headers()
-                self.wfile.write(body)
-
-            def do_GET(self):
-                u = up.urlsplit(self.path)
-                q = dict(up.parse_qsl(u.query))
-                if u.path == "/realm/.well-known/openid-configuration":
-                    b = fake.base
-                    cfg = {"issuer": b, "authorization_endpoint": b + "/auth", "token_endpoint": b + "/token",
-                           "end_session_endpoint": b + "/logout", "userinfo_endpoint": b + "/userinfo"}
-                    return self.reply(200, json.dumps(cfg).encode(), [("Content-Type", "application/json")])
-                if u.path == "/realm/auth":
-                    code = "c" + str(len(fake.codes))
-                    fake.codes[code] = (q, fake.next)
-                    return self.reply(302, headers=[("Location", q["redirect_uri"] + "?" + up.urlencode({"code": code, "state": q["state"]}))])
-                if u.path == "/realm/userinfo":
-                    who = fake.tokens.get(self.headers.get("Authorization", "")[7:])
-                    if not who:
-                        return self.reply(401)
-                    return self.reply(200, json.dumps({"sub": who["sub"], **fake.userinfo}).encode(), [("Content-Type", "application/json")])
-                if u.path == "/realm/logout":
-                    fake.logouts += 1
-                    return self.reply(302, headers=[("Location", q["post_logout_redirect_uri"])])
-                self.reply(404)
-
-            def do_POST(self):
-                form = dict(up.parse_qsl(self.rfile.read(int(self.headers["Content-Length"])).decode()))
-                q, who = fake.codes.pop(form.get("code"), (None, None))
-                challenge = base64.urlsafe_b64encode(hashlib.sha256(form.get("code_verifier", "").encode()).digest()).rstrip(b"=").decode()
-                basic = self.headers.get("Authorization", "")
-                secret_ok = form.get("client_secret") == "geheim" or basic == "Basic " + base64.b64encode(b"dissonance:geheim").decode()
-                if not q or not (secret_ok or fake.public_ok) or challenge != q.get("code_challenge"):
-                    return self.reply(400, b'{"error":"invalid_grant"}')
-                claims = {"iss": fake.base, "aud": "dissonance", "azp": "dissonance", "exp": time.time() + 300,
-                          "nonce": q["nonce"], **who}
-                seg = lambda d: base64.urlsafe_b64encode(json.dumps(d).encode()).rstrip(b"=").decode()
-                access = "at" + str(len(fake.tokens))
-                fake.tokens[access] = who
-                tok = {"id_token": seg({"alg": "RS256"}) + "." + seg(claims) + ".sig", "access_token": access}
-                self.reply(200, json.dumps(tok).encode(), [("Content-Type", "application/json")])
-
-        self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), H)
-        self.base = "http://127.0.0.1:%d/realm" % self.srv.server_address[1]
-        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+from helpers import ROOT, AppServer, FakeKeycloak, example  # noqa: F401  (also puts the app on sys.path)
 
 
 class Users(unittest.TestCase):
@@ -1246,8 +585,8 @@ class Users(unittest.TestCase):
         self.assertIn(bid, self.call(ben, "GET", q(own2["file"]))[1]["books"])  # shows in his 📚 dialog
         self.assertEqual(self.call(ben, "POST", f"/api/books/{bid}/songs", {"song": own2["id"], "add": False})[0], 200)
         self.assertEqual(self.call(ben, "GET", q(own2["file"]))[0], 404)  # out of the book: private again for him
-        for path, body in ((f"/api/books/{bid}/share", {"on": True}), ("/api/visibility", {"book": bid, "public": True})):
-            self.assertEqual(self.call(ben, "POST", path, body)[0], 403, path)
+        self.assertEqual(self.call(ben, "POST", "/api/visibility", {"book": bid, "public": True})[0], 403)
+        # passing on a private book: collaborators may (share link, campfire mode) – see test_pass_on
         self.assertEqual(self.call(ben, "DELETE", f"/api/books/{bid}")[0], 403)
         self.assertEqual(self.call(ben, "PUT", f"/api/collab/book/{bid}", {"users": []})[0], 403)
         # deleting the user removes the collaboration
@@ -1401,6 +740,97 @@ class Users(unittest.TestCase):
         self.call(ann, "DELETE", f"/api/books/{bk}")
         self.call(ben, "DELETE", q(x["file"]))
 
+    def test_pass_on(self):
+        """Share links (songbooks and songs) and campfire mode: on public items everybody signed in, on private ones
+        owner, collaborators and admins. What a link shows depends on who made it, checked on every use."""
+        ann = self.client({"sub": "p-1", "preferred_username": "pann", "name": "PAnn"})
+        bob = self.client({"sub": "p-2", "preferred_username": "pbob", "name": "PBob"})
+        cid = self.client({"sub": "p-3", "preferred_username": "pcid", "name": "PCid"})  # collaborates
+        guest = self.client()
+        mk = lambda who, t, pub=True: self.call(who, "POST", "/api/songs", {"content": t, "public": pub})[1]
+        pub = mk(ann, "{title: PA Offen}\n[C]x\n")
+        priv = mk(ann, "{title: PA Geheim}\n[D]y\n", False)
+        bid = self.call(ann, "POST", "/api/books", {"name": "PA Buch"})[1]["id"]  # public
+        for x in (pub, priv):
+            self.call(ann, "POST", f"/api/books/{bid}/songs", {"song": x["id"], "add": True})
+        book_titles = lambda who, path: [x["title"] for x in self.call(who, "GET", path)[1]["songs"]]
+        # public book: bob (no rights at all) may share it and start campfire mode; guests may not
+        self.assertEqual(self.call(guest, "POST", f"/api/books/{bid}/share", {"on": True})[0], 403)
+        self.assertEqual(self.call(guest, "POST", f"/api/books/{bid}/campfire", {})[0], 403)
+        b = self.call(bob, "GET", f"/api/books/{bid}")[1]
+        self.assertEqual((b["pass_on"], b["manage"]), (True, False))
+        st, r = self.call(bob, "POST", f"/api/books/{bid}/share", {"on": True})
+        self.assertEqual(st, 200)
+        bobs = r["share"]
+        # …but his link never reveals ann's private song (only she, collaborators and admins can see it)
+        self.assertEqual(book_titles(guest, f"/api/shared/{bobs}"), ["PA Offen"])
+        self.assertEqual(self.call(guest, "GET", f"/api/shared/{bobs}/songs/{priv['id']}")[0], 404)
+        # ann renews it: now it is her link and shows her private song too
+        anns = self.call(ann, "POST", f"/api/books/{bid}/share", {"on": True, "renew": True})[1]["share"]
+        self.assertEqual(book_titles(guest, f"/api/shared/{anns}"), ["PA Offen", "PA Geheim"])
+        self.assertEqual(self.call(guest, "GET", f"/api/shared/{bobs}")[0], 404)  # replaced
+        # campfire started by bob: public songs only; restarted by ann: hers as well
+        self.app.GUEST_ACCESS = False
+        try:
+            self.assertEqual(self.call(bob, "POST", f"/api/books/{bid}/campfire", {"days": 1})[0], 200)
+            self.assertEqual(book_titles(guest, f"/api/books/{bid}"), ["PA Offen"])
+            self.assertEqual(self.call(guest, "GET", f"/api/songs/{priv['id']}")[0], 404)
+            self.call(ann, "POST", f"/api/books/{bid}/campfire", {"days": 1})
+            self.assertEqual(book_titles(guest, f"/api/books/{bid}"), ["PA Offen", "PA Geheim"])
+            # bob may end it as well
+            self.assertEqual(self.call(bob, "POST", f"/api/books/{bid}/campfire", {"days": 0})[0], 200)
+            self.assertEqual(self.call(guest, "GET", f"/api/books/{bid}")[0], 404)
+            # private book: bob may no longer; a collaborator may
+            self.call(bob, "POST", f"/api/books/{bid}/campfire", {"days": 1})
+            bobs = self.call(bob, "POST", f"/api/books/{bid}/share", {"on": True, "renew": True})[1]["share"]
+            self.call(ann, "POST", "/api/visibility", {"book": bid, "public": False})
+            self.assertEqual(self.call(bob, "POST", f"/api/books/{bid}/share", {"on": True})[0], 404)  # can't see it
+            self.assertEqual(self.call(bob, "POST", f"/api/books/{bid}/campfire", {})[0], 404)
+            # what bob passed on stops working with it
+            self.assertEqual(self.call(guest, "GET", f"/api/shared/{bobs}")[0], 404)
+            self.assertEqual(self.call(guest, "GET", f"/api/books/{bid}")[0], 404)
+            self.assertEqual(self.call(guest, "GET", "/api/me")[1]["campfire"], [])
+            self.call(ann, "PUT", f"/api/collab/book/{bid}", {"users": ["p-3"]})
+            self.assertTrue(self.call(cid, "GET", f"/api/books/{bid}")[1]["pass_on"])
+            self.assertEqual(self.call(cid, "POST", f"/api/books/{bid}/campfire", {"days": 2})[0], 200)
+            self.assertEqual(book_titles(guest, f"/api/books/{bid}"), ["PA Offen", "PA Geheim"])  # cid may edit ann's songs
+            cids = self.call(cid, "POST", f"/api/books/{bid}/share", {"on": True, "renew": True})[1]["share"]
+            self.assertEqual(book_titles(guest, f"/api/shared/{cids}"), ["PA Offen", "PA Geheim"])
+            # collaborator removed: his link and campfire stop
+            self.call(ann, "PUT", f"/api/collab/book/{bid}", {"users": []})
+            self.assertEqual(self.call(guest, "GET", f"/api/shared/{cids}")[0], 404)
+            self.assertEqual(self.call(guest, "GET", f"/api/books/{bid}")[0], 404)
+        finally:
+            self.app.GUEST_ACCESS = True
+        # songs: public song – everybody signed in; private – owner, collaborators, admins
+        st, r = self.call(bob, "POST", f"/api/songs/{pub['id']}/share", {"on": True})
+        self.assertEqual(st, 200)
+        tok = r["share"]
+        st, s = self.call(guest, "GET", f"/api/shared-song/{tok}")
+        self.assertEqual((st, s["title"] if "title" in s else s["content"].splitlines()[0], s["editable"], s["pass_on"]),
+                         (200, "{title: PA Offen}", False, False))
+        self.assertEqual(self.call(bob, "GET", f"/api/songs/{pub['id']}")[1]["share"], tok)  # passer-on sees the link
+        self.assertEqual(self.call(guest, "POST", f"/api/songs/{pub['id']}/share", {"on": True})[0], 403)
+        self.assertEqual(self.call(bob, "POST", f"/api/songs/{priv['id']}/share", {"on": True})[0], 404)
+        self.assertEqual(self.call(cid, "POST", f"/api/songs/{priv['id']}/share", {"on": True})[0], 404)
+        self.call(ann, "PUT", f"/api/collab/song/{priv['id']}", {"users": ["p-3"]})
+        st, r = self.call(cid, "POST", f"/api/songs/{priv['id']}/share", {"on": True, "days": 1})
+        self.assertEqual(st, 200)
+        self.assertEqual(self.call(guest, "GET", f"/api/shared-song/{r['share']}")[1]["via_share"], True)
+        # bob's link to the public song dies when ann makes it private; expiry and switching off work as for books
+        self.call(ann, "POST", "/api/visibility", {"song": pub["id"], "public": False})
+        self.assertEqual(self.call(guest, "GET", f"/api/shared-song/{tok}")[0], 404)
+        with self.app.tx() as c:
+            c.execute("UPDATE songs SET share_expires=? WHERE id=?", (int(time.time() * 1000) - 1000, priv["id"]))
+        self.assertEqual(self.call(guest, "GET", f"/api/shared-song/{r['share']}")[0], 404)
+        self.call(ann, "POST", f"/api/songs/{priv['id']}/share", {"on": False})
+        self.assertIsNone(self.call(ann, "GET", f"/api/songs/{priv['id']}")[1]["share"])
+        self.assertEqual(self.call(guest, "GET", "/api/shared-song/nonsense-token-12345")[0], 404)
+        # clean up
+        self.call(ann, "DELETE", f"/api/books/{bid}")
+        for x in (pub, priv):
+            self.call(ann, "DELETE", f"/api/songs/{x['id']}")
+
     def test_campfire_mode(self):
         """Campfire mode: a songbook open to everybody for a few days, without login or link – also with guest access off."""
         ann = self.client({"sub": "n-1", "preferred_username": "ann", "name": "Ann"})
@@ -1426,7 +856,7 @@ class Users(unittest.TestCase):
         try:
             self.assertEqual(self.call(guest, "GET", f"/api/books/{bid}")[0], 404)
             self.assertEqual(self.call(guest, "GET", "/api/me")[1]["campfire"], [])
-            # only owner/admin may switch it on
+            # a private book: not for people without rights on it (see test_pass_on)
             self.assertEqual(self.call(ben, "POST", f"/api/books/{bid}/campfire", {})[0], 404)
             self.assertEqual(self.call(guest, "POST", f"/api/books/{bid}/campfire", {})[0], 404)
             now = time.time() * 1000
@@ -1541,51 +971,6 @@ class Users(unittest.TestCase):
         forged = self.client()
         forged.addheaders = [("Cookie", "diss_session=abc")]
         self.assertIsNone(self.call(forged, "GET", "/api/me")[1]["user"])
-
-
-class RequireDb(unittest.TestCase):
-    """REQUIRE_DB=on: an unmounted song folder (empty mountpoint) must not get a fresh, empty database."""
-
-    def run_app(self, song_dir, require):
-        import socket, subprocess, sys, tempfile  # noqa: E401
-        with socket.socket() as s:
-            s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
-        env = {k: v for k, v in os.environ.items() if not k.startswith("OIDC_")}
-        env.update(SONG_DIR=song_dir, PORT=str(port), REQUIRE_DB="on" if require else "off")
-        p = subprocess.Popen([sys.executable, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "app.py")],
-                             env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        self.addCleanup(lambda: (p.poll() is None and p.kill(), p.wait()))
-        return p, f"http://127.0.0.1:{port}/healthz"
-
-    def health(self, url):
-        for _ in range(100):
-            try:
-                return urllib.request.urlopen(url, timeout=2).status
-            except urllib.error.HTTPError as e:
-                return e.code
-            except OSError:
-                time.sleep(0.1)
-        self.fail("app did not start")
-
-    def test_missing_db_refuses_to_start(self):
-        import tempfile
-        with tempfile.TemporaryDirectory() as d:
-            p, _ = self.run_app(d, True)
-            out = p.communicate(timeout=20)[0]
-            self.assertNotEqual(p.returncode, 0)
-            self.assertIn("is the song folder mounted", out)
-            self.assertEqual(os.listdir(d), [])  # no new database created
-
-    def test_db_removed_while_running_is_unhealthy(self):
-        import tempfile
-        with tempfile.TemporaryDirectory() as d:
-            p, url = self.run_app(d, False)  # first start: creates the database
-            self.assertEqual(self.health(url), 200)
-            p.kill(); p.wait()
-            p, url = self.run_app(d, True)
-            self.assertEqual(self.health(url), 200)
-            os.rename(os.path.join(d, ".liederbuch.db"), os.path.join(d, "moved.db"))  # like an unmount
-            self.assertEqual(self.health(url), 503)
 
 
 if __name__ == "__main__":

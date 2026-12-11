@@ -5,6 +5,7 @@ __pycache__/
 # runtime data (only if SONG_DIR points here)
 *.db
 *.cho
+.trash/
 .papierkorb/
 # invented test songs belong in the repo
 !tests/browser/fixtures/**/*.cho

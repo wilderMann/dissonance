@@ -10,9 +10,9 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir --no-deps --only-binary=:all: --require-hashes -r requirements.txt \
  && rm requirements.txt
-COPY VERSION app.py auth.py i18n.py ug2chordpro.py index.html sw.js manifest.webmanifest \
-     nosleep.mp4 nosleep.webm chords.json ./
-COPY icons ./icons
+COPY VERSION app.py auth.py i18n.py ./
+COPY importers ./importers
+COPY web ./web
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 SONG_DIR=/songs PORT=8080
 USER dissonance

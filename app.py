@@ -1,7 +1,7 @@
 """Dissonance: UG -> ChordPro converter + songbook (stdlib only). Listens on :8080.
 
-Songs are plain .cho files in SONG_DIR (default /songs); deleted songs go to SONG_DIR/.papierkorb/.
-Version history, songbooks, users: SQLite database SONG_DIR/.liederbuch.db.
+Songs are plain .cho files in SONG_DIR (default /songs); deleted songs go to SONG_DIR/.trash/.
+Version history, songbooks, users: SQLite database SONG_DIR/.dissonance.db.
 Login via any OpenID Connect provider when OIDC_ISSUER is set (auth.py, README); without it everybody is admin.
 """
 import contextlib
@@ -25,26 +25,29 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+WEB = HERE / "web"  # everything the browser loads: the page, service worker, chord tables, icons
 try:  # release version (the VERSION file; git tags are "v" + this)
     VERSION = (HERE / "VERSION").read_text(encoding="utf-8").strip()
 except OSError:
     VERSION = "dev"
 sys.path.insert(0, str(HERE))
-import ug2chordpro as ug  # noqa: E402
+import importers  # noqa: E402
 import auth  # noqa: E402
 import i18n  # noqa: E402
 
 MAX_BODY = 20 * 1024 * 1024
 MAX_SONG = 1024 * 1024
 SONG_DIR = Path(os.environ.get("SONG_DIR", "/songs"))
-TRASH = ".papierkorb"
-DB_NAME = ".liederbuch.db"
+TRASH = ".trash"
+DB_NAME = ".dissonance.db"
+OLD_TRASH, OLD_DB_NAME = ".papierkorb", ".liederbuch.db"  # names before 1.3 (from the app's old name) – see migrate_names
+DB_COMPANIONS = ("-journal", "-wal", "-shm")  # SQLite's files next to the database, found by its name
 PUBLIC_URL = os.environ.get("PUBLIC_URL", "").rstrip("/")  # e.g. https://songs.example.com
 SESSION_DAYS = 30
 # GUEST_ACCESS=off (with login): people who are not signed in see nothing except share links – for servers on the
 # internet, where "public" songs would otherwise be readable by everybody (lyrics are usually copyrighted).
 GUEST_ACCESS = os.environ.get("GUEST_ACCESS", "on").strip().lower() not in ("off", "0", "false", "no")
-# REQUIRE_DB=on: never create a new database – refuse to start (and report unhealthy) when SONG_DIR/.liederbuch.db is
+# REQUIRE_DB=on: never create a new database – refuse to start (and report unhealthy) when SONG_DIR/.dissonance.db is
 # missing. Protects against a song folder that is not mounted: an empty mountpoint would otherwise get a fresh, empty
 # database and the app would show no songs, users or songbooks. Set it once the database exists.
 REQUIRE_DB = os.environ.get("REQUIRE_DB", "off").strip().lower() in ("on", "1", "true", "yes")
@@ -66,7 +69,7 @@ def _oidc():
 
 OIDC = _oidc()
 LOCAL_ADMIN = {"sub": None, "name": "", "username": "", "admin": True}  # no login configured: full access
-STATIC = {  # path -> (file, content type)
+STATIC = {  # path -> (file in web/, content type)
     "/": ("index.html", "text/html; charset=utf-8"),
     "/index.html": ("index.html", "text/html; charset=utf-8"),
     "/sw.js": ("sw.js", "text/javascript; charset=utf-8"),
@@ -75,7 +78,7 @@ STATIC = {  # path -> (file, content type)
     "/nosleep.mp4": ("nosleep.mp4", "video/mp4"),
     "/nosleep.webm": ("nosleep.webm", "video/webm"),
 }
-ICONS = {  # path -> (file in icons/<colour scheme>/, content type); drawn by tools/make_icons.py
+ICONS = {  # path -> (file in web/icons/<colour scheme>/, content type); drawn by tools/make_app_icons.py
     "/icon.svg": ("icon.svg", "image/svg+xml"),
     "/icon-192.png": ("icon-192.png", "image/png"),
     "/icon-512.png": ("icon-512.png", "image/png"),
@@ -103,35 +106,35 @@ def do_convert(req, lang="en"):
         "steps": int(req.get("transpose") or 0),
         "flats": {"sharp": False, "flat": True}.get(req.get("spelling")),
         "apply_capo": bool(req.get("apply_capo")),
-        "instrument": req.get("instrument") if req.get("instrument") in ug.INSTRUMENTS else "",
+        "instrument": req.get("instrument") if req.get("instrument") in importers.INSTRUMENTS else "",
         "lang": lang,
     }
     if not value.strip():
-        raise ug.ConvertError("Keine Eingabe.")
+        raise importers.ConvertError("Keine Eingabe.")
     if src == "url":
-        page = ug.fetch_page(value)
+        page = importers.fetch_page(value)
         try:
-            s, text = ug.convert_page(page, **opts)
-        except ug.AlbumPage as e:  # ukulele-tabs.com album link: follow it to the song once
+            s, text = importers.convert_page(page, **opts)
+        except importers.AlbumPage as e:  # ukulele-tabs.com album link: follow it to the song once
             if not e.url:
                 raise
-            s, text = ug.convert_page(ug.fetch_page(e.url), **opts)
+            s, text = importers.convert_page(importers.fetch_page(e.url), **opts)
     elif src == "html":
-        s, text = ug.convert_page(value, **opts)
+        s, text = importers.convert_page(value, **opts)
     elif src == "text":
         s = {"title": (req.get("title") or "").strip(), "artist": (req.get("artist") or "").strip()}
-        text = ug.convert(value, s["title"], s["artist"], **opts)
+        text = importers.convert(value, s["title"], s["artist"], **opts)
     else:
-        raise ug.ConvertError("Unbekannte Quelle.")
+        raise importers.ConvertError("Unbekannte Quelle.")
     return {"ok": True, "title": s["title"], "artist": s["artist"], "instrument": opts["instrument"] if src == "text" else s["instrument"],
-            "filename": ug.filename(s["title"], s["artist"]), "chordpro": text}
+            "filename": importers.filename(s["title"], s["artist"]), "chordpro": text}
 
 
 def make_zip(files):
     buf, used = io.BytesIO(), set()
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for f in files:
-            name = ug.filename(os.path.splitext(f.get("name") or "song")[0], "")
+            name = importers.filename(os.path.splitext(f.get("name") or "song")[0], "")
             base, n = name[:-4], 2
             while name in used:
                 name, n = f"{base} ({n}).cho", n + 1
@@ -251,12 +254,65 @@ OWNED = ("songs", "books")
 _db, _db_lock = None, threading.Lock()
 
 
+def migrate_names():
+    """Before 1.3 the database was SONG_DIR/.liederbuch.db and the trash SONG_DIR/.papierkorb/ (German, from the app's
+    old name "Liederbuch"). Renames them once, before the database is opened and before REQUIRE_DB looks for it.
+
+    - Database: only when the old one exists and the new one doesn't. SQLite finds its rollback journal (left behind
+      by a crash; it must be replayed into exactly this database) and WAL files by the database's name, so they are
+      renamed with it – first, the database last: if the app stops half-way, the next start finds the old database
+      still there and finishes the job, and a journal never ends up next to the wrong file.
+    - Both databases exist (e.g. an old backup copied back): nothing is touched, the new one is used, a note is printed.
+    - Trash: renamed when only the old folder exists; when both exist, the old one's files are moved over (a name that
+      is taken gets " (2)", " (3)" …) and the empty old folder removed.
+    Idempotent: without old names it does nothing. Never creates anything – an empty mountpoint stays empty."""
+    old, new = SONG_DIR / OLD_DB_NAME, SONG_DIR / DB_NAME
+    if old.is_file() and not new.exists():
+        for suffix in DB_COMPANIONS:
+            o, n = SONG_DIR / (OLD_DB_NAME + suffix), SONG_DIR / (DB_NAME + suffix)
+            if o.exists() and not n.exists():
+                os.rename(o, n)
+        os.rename(old, new)
+        print(f"renamed {OLD_DB_NAME} -> {DB_NAME}", flush=True)
+    elif old.is_file():
+        print(f"note: {OLD_DB_NAME} and {DB_NAME} both exist in {SONG_DIR} – using {DB_NAME}, the old file is left "
+              "as it is (remove it once you no longer need it)", flush=True)
+    old_t, new_t = SONG_DIR / OLD_TRASH, SONG_DIR / TRASH
+    if old_t.is_dir():
+        if not new_t.exists():
+            os.rename(old_t, new_t)
+            print(f"renamed {OLD_TRASH}/ -> {TRASH}/", flush=True)
+        elif new_t.is_dir():
+            moved = 0
+            for f in sorted(old_t.iterdir()):
+                target, n = new_t / f.name, 2
+                while target.exists():
+                    target = new_t / f"{f.stem} ({n}){f.suffix}"
+                    n += 1
+                os.rename(f, target)
+                moved += 1
+            old_t.rmdir()
+            print(f"moved {moved} file(s) from {OLD_TRASH}/ to {TRASH}/", flush=True)
+
+
+_migrated = False
+
+
+def migrate_once():
+    """migrate_names() before the first use of the database (start-up check, first connection)."""
+    global _migrated
+    if not _migrated:
+        migrate_names()
+        _migrated = True
+
+
 @contextlib.contextmanager
 def tx():
     """One connection, one writer at a time (a handful of users); commits on success."""
     global _db
     with _db_lock:
         if _db is None:
+            migrate_once()
             if REQUIRE_DB:  # mode=rw: fails instead of creating an empty database
                 _db = sqlite3.connect(f"file:{urllib.parse.quote(str(SONG_DIR / DB_NAME))}?mode=rw", uri=True,
                                       check_same_thread=False)
@@ -281,6 +337,13 @@ def tx():
                 _db.execute("ALTER TABLE books ADD COLUMN share_expires INTEGER")  # ms; NULL: the link does not expire
             if "campfire_until" not in {r[1] for r in _db.execute("PRAGMA table_info(books)")}:
                 _db.execute("ALTER TABLE books ADD COLUMN campfire_until INTEGER")  # ms; campfire mode active until then
+            # who made the share link / started campfire mode (sub; NULL = from before 1.3: the owner) – see link_rule
+            for table, col, typ in (("books", "share_by", "TEXT"), ("books", "campfire_by", "TEXT"),
+                                    ("songs", "share", "TEXT"), ("songs", "share_expires", "INTEGER"),
+                                    ("songs", "share_by", "TEXT")):
+                if col not in {r[1] for r in _db.execute(f"PRAGMA table_info({table})")}:
+                    _db.execute(f"ALTER TABLE {table} ADD COLUMN {col} {typ}")
+            _db.execute("CREATE UNIQUE INDEX IF NOT EXISTS songs_share ON songs(share)")
         with _db:
             yield _db
 
@@ -345,14 +408,15 @@ def cached_meta(p):
 def entry(sid, file, mt, m):
     return {"id": sid, "file": file, "mtime": mt, "title": m.get("title") or (file or "")[:-4],
             "artist": m.get("artist") or m.get("subtitle") or "", "key": m.get("key") or "", "capo": m.get("capo") or "",
-            "instrument": m.get("x_instrument", "").lower() if m.get("x_instrument", "").lower() in ug.INSTRUMENTS else ""} \
+            "instrument": m.get("x_instrument", "").lower() if m.get("x_instrument", "").lower() in importers.INSTRUMENTS else ""} \
         | {k: m[k] for k in ("sorttitle", "sortartist") if m.get(k)}
 
 
 # ---------------------------------------------------------------- permissions
 
 # Three levels: view (public, or own/collaborating/admin), edit (owner, collaborators, admins: change the text or the
-# songbook's songs, restore versions) and manage (owner and admins only: delete, visibility, share link, collaborators).
+# songbook's songs, restore versions) and manage (owner and admins only: delete, visibility, collaborators).
+# Passing on (share links of songs and songbooks, campfire mode of songbooks) has its own rule, see can_pass_on.
 
 def can_view(u, owner, public, co=False):
     if u is None and not GUEST_ACCESS:
@@ -367,6 +431,12 @@ def can_manage(u, owner):
 def can_edit(u, owner, co=False):
     """co: u collaborates on it (see collab_ids)."""
     return can_manage(u, owner) or (co and u is not None)
+
+
+def can_pass_on(u, owner, public, co=False):
+    """Share links and campfire mode: a public song or songbook may be passed on by everybody who is signed in,
+    a private one by its owner, collaborators and admins."""
+    return u is not None and u["sub"] is not None and (bool(public) or can_edit(u, owner, co))
 
 
 def collab_ids(c, u):
@@ -421,6 +491,44 @@ def check_manage(u, c, table, rid):
     return owner, public
 
 
+def check_pass_on(u, c, table, rid):
+    owner, public = check_view(u, c, table, rid)
+    if not can_pass_on(u, owner, public, co_of(c, u, table, rid)):
+        raise HttpError(403, "Bei privaten Liedern und Liederbüchern darf das nur, wem es gehört, wer mitarbeitet (oder ein Admin)."
+                        if u else "Bitte zuerst anmelden.")
+    return owner, public
+
+
+def link_maker(c, by, owner):
+    """The user who made a share link or started campfire mode, as a user dict (None: deleted since). Links from
+    before 1.3 have no maker: only owners and admins could make them then – they count as the owner's."""
+    if by is None:
+        if owner is None:  # a song/book from before the login: only admins could pass it on
+            return {"sub": "", "admin": True}
+        by = owner
+    row = c.execute("SELECT admin FROM users WHERE sub=?", (by,)).fetchone()
+    return {"sub": by, "admin": bool(row[0])} if row else None
+
+
+def link_rule(c, table, rid, by):
+    """What a share link or campfire mode of song/songbook rid, made by `by`, shows now. It is checked on every
+    use, so a link stops working when its maker may no longer pass the item on (made private, maker removed).
+    None: the link does not work; a song: True; a songbook: f(song owner, song public) -> shown. A songbook shows
+    its public songs, and the private songs of its owner only when the maker may edit the book (owner,
+    collaborators, admins) – somebody who shares a public songbook of someone else never reveals private songs."""
+    owner, public = owner_of(c, table, rid)
+    maker = link_maker(c, by, owner)
+    if maker is None:
+        return None
+    co = co_of(c, maker, table, rid) if maker["sub"] else False
+    if not can_pass_on(maker, owner, public, co):
+        return None
+    if table == "songs":
+        return True
+    full = can_edit(maker, owner, co)
+    return lambda o, p: bool(p) or (full and o is not None and o == owner)
+
+
 def owner_nick(c, owner):
     """Username (nick, e.g. "anna") of a user – never the full name."""
     row = c.execute("SELECT username FROM users WHERE sub=?", (owner,)).fetchone()
@@ -433,7 +541,8 @@ def access(u, owner, public, c, co=False):
     show = owner and u is not None and u["sub"] is not None
     name = (owner_nick(c, owner),) if show else None
     return {"public": bool(public), "owner": name[0] if name else "", "mine": u is not None and owner is not None and owner == u["sub"],
-            "editable": can_edit(u, owner, co), "manage": can_manage(u, owner), "collab": bool(co) and not can_manage(u, owner)}
+            "editable": can_edit(u, owner, co), "manage": can_manage(u, owner), "collab": bool(co) and not can_manage(u, owner),
+            "pass_on": not single() and can_pass_on(u, owner, public, co)}
 
 
 def all_songs():
@@ -549,7 +658,7 @@ def clean(text):
 def target_of(text, fallback=None):
     m = meta_of(text)
     if m.get("title"):
-        return song_path(ug.filename(m["title"], m.get("artist", "")))
+        return song_path(importers.filename(m["title"], m.get("artist", "")))
     if fallback:
         return song_path(fallback)
     raise HttpError(400, "Bitte einen Titel angeben: {{title: …}}")
@@ -639,17 +748,23 @@ def tempos_for(c, sid, u, owner):
     return t
 
 
-def get_song(p, u=LOCAL_ADMIN, token=None):
-    """token: opened from a share link – the song must be in that songbook (see via_share)."""
+def get_song(p, u=LOCAL_ADMIN, token=None, song_token=None):
+    """token: opened from a songbook's share link – the song must be in that songbook (see link_rule);
+    song_token: opened from the song's own share link."""
     with tx() as c:
         sid = track(c, p)
         via = False
-        if token:
-            bid, bowner = shared(c, token)
+        if song_token:
+            if shared_song(c, song_token) != sid:
+                raise HttpError(404, "Lied nicht gefunden.")
+            owner, public = owner_of(c, "songs", sid)
+            via = not can_view(u, owner, public, co_of(c, u, "songs", sid))
+        elif token:
+            bid, rule = shared(c, token)
             owner, public = owner_of(c, "songs", sid)
             if not can_view(u, owner, public, co_of(c, u, "songs", sid)):
                 in_book = c.execute("SELECT 1 FROM book_songs WHERE book=? AND song=?", (bid, sid)).fetchone()
-                if not (in_book and via_share(bowner)(owner, public)):
+                if not (in_book and rule(owner, public)):
                     raise HttpError(404, "Lied nicht gefunden.")
                 via = True  # only visible through the link: no favorites/tempos/books for it
         else:
@@ -663,6 +778,10 @@ def get_song(p, u=LOCAL_ADMIN, token=None):
                                          "WHERE bs.song=?", (sid,)) if can_edit(u, o, b in co_books)]  # the 📚 dialog
         tempos = tempos_for(c, sid, u, owner)
         acc = access(u, owner, public, c, sid in co_songs) | {"fav": sid in favorites_of(c, u), "via_share": via}
+        if via:
+            acc["pass_on"] = False
+        link = c.execute("SELECT share, share_expires FROM songs WHERE id=?", (sid,)).fetchone() if acc["pass_on"] else (None, None)
+        acc |= {"share": link[0], "share_expires": link[1], "share_days": share_days_default(c)}
     return {"ok": True, "id": sid, "file": p.name, "mtime": mtime_of(p), "books": books, "tempos": tempos,
             "content": p.read_text(encoding="utf-8", errors="replace"), **acc}
 
@@ -766,10 +885,10 @@ def bulk_edit(req, u=LOCAL_ADMIN):
         raise HttpError(400, "Ungültige Anfrage.")
     ids = list(dict.fromkeys(int(i) for i in ids))
     key = ch.get("key")
-    if key is not None and (not isinstance(key, str) or len(key) > 20 or (key.strip() and not ug.CHORD_RE.match(key.strip()))):
+    if key is not None and (not isinstance(key, str) or len(key) > 20 or (key.strip() and not importers.CHORD_RE.match(key.strip()))):
         raise HttpError(400, "Ungültige Tonart.")
     inst = ch.get("instrument")
-    if inst is not None and inst not in ("",) + tuple(ug.INSTRUMENTS):
+    if inst is not None and inst not in ("",) + tuple(importers.INSTRUMENTS):
         raise HttpError(400, "Ungültige Anfrage.")
     tb = ch.get("transpose_by")
     if tb is not None and (isinstance(tb, bool) or not isinstance(tb, int) or not -11 <= tb <= 11):
@@ -968,11 +1087,11 @@ def books(u=LOCAL_ADMIN):
             if not normal and bid not in fires:
                 continue
             ids = [r[0] for r in c.execute("SELECT song FROM book_songs WHERE book=?", (bid,))]
-            seen = (lambda o, p, i: can_view(u, o, p, i in co_songs)) if normal else (lambda o, p, i: via_share(owner)(o, p))
+            seen = (lambda o, p, i: can_view(u, o, p, i in co_songs)) if normal else (lambda o, p, i, r=fires[bid]: r(o, p))
             count = sum(1 for i in ids if i in songs and seen(*songs[i], i))
             acc = access(u, owner, public, c, bid in co_books)
             out.append({"id": bid, "name": name, "updated": updated, "count": count,
-                        "shared": share_active(share, expires) and acc["manage"],
+                        "shared": share_active(share, expires) and acc["pass_on"],
                         "together": bid in has_collab and acc["editable"],
                         "campfire_until": fire_until if bid in fires else None} | acc)
     out.sort(key=lambda b: b["name"].casefold())
@@ -998,17 +1117,17 @@ def create_book(req, u=LOCAL_ADMIN):
 
 def get_book(bid, content=False, u=LOCAL_ADMIN, token=None):
     """Songs the viewer may not see (private songs of others) are left out; deleted ones only show to editors.
-    token: opened from a share link (bid is ignored) – read-only, shows what via_share allows."""
+    token: opened from a share link (bid is ignored) – read-only, shows what link_rule allows."""
     extra, fire = None, False
     if token:
         with tx() as c:
-            bid, bowner = shared(c, token)
-        extra = via_share(bowner)
+            bid, extra = shared(c, token)
     else:
         with tx() as c:  # campfire mode: everybody may open the book, like with a share link
             bowner, bpublic = owner_of(c, "books", bid)
-            if not can_view(u, bowner, bpublic, co_of(c, u, "books", bid)) and bid in campfire_books(c):
-                extra, fire = via_share(bowner), True
+            if not can_view(u, bowner, bpublic, co_of(c, u, "books", bid)):
+                extra = campfire_books(c).get(bid)
+                fire = extra is not None
     by_id = {s["id"]: s for s in list_songs(u, extra)}
     with tx() as c:
         owner, public = owner_of(c, "books", bid) if token or fire else check_view(u, c, "books", bid)
@@ -1016,6 +1135,7 @@ def get_book(bid, content=False, u=LOCAL_ADMIN, token=None):
         co = co_of(c, u, "books", bid)
         editable = can_edit(u, owner, co) and not token
         manage = can_manage(u, owner) and not token
+        pass_on = can_pass_on(u, owner, public, co) and not token and not fire and not single()
         ids = [r[0] for r in c.execute("SELECT song FROM book_songs WHERE book=? ORDER BY pos", (bid,))]
         live = {r[0] for r in c.execute("SELECT id FROM songs WHERE file IS NOT NULL")}
         songs = []
@@ -1030,12 +1150,12 @@ def get_book(bid, content=False, u=LOCAL_ADMIN, token=None):
             else:
                 continue
             songs.append(s)
-        acc = access(u, owner, public, c, co) | {"editable": editable, "manage": manage}
+        acc = access(u, owner, public, c, co) | {"editable": editable, "manage": manage, "pass_on": pass_on}
         days_default = share_days_default(c)
         fire_days = campfire_days_default(c)
     active = b[4] if b[4] and b[4] > now_ms() else None
     return {"ok": True, "id": bid, "name": b[0], "updated": b[1], "songs": songs, **acc,
-            "share": b[2] if manage else None, "share_expires": b[3] if manage else None,
+            "share": b[2] if pass_on else None, "share_expires": b[3] if pass_on else None,
             "share_days": days_default, "via_share": bool(token), "via_campfire": fire,
             "campfire_until": active, "campfire_days": fire_days}
 
@@ -1116,18 +1236,23 @@ CAMPFIRE_DAYS_MAX = 21
 
 
 def campfire_books(c):
-    """Songbooks in campfire mode right now: {book id: owner}."""
+    """Songbooks in campfire mode right now: {book id: what it shows (see link_rule)}."""
     if single():
         return {}
-    return {r[0]: r[1] for r in c.execute("SELECT id, owner FROM books WHERE campfire_until > ?", (now_ms(),))}
+    out = {}
+    for bid, by in c.execute("SELECT id, campfire_by FROM books WHERE campfire_until > ?", (now_ms(),)).fetchall():
+        rule = link_rule(c, "books", bid, by)
+        if rule:
+            out[bid] = rule
+    return out
 
 
 def campfire_song(c, sid):
     """Id of an active campfire songbook through which song sid may be seen, else None."""
-    for bid, bowner, sowner, spublic in c.execute(
-            "SELECT b.id, b.owner, s.owner, s.public FROM book_songs bs JOIN books b ON b.id = bs.book "
-            "JOIN songs s ON s.id = bs.song WHERE bs.song=? AND b.campfire_until > ?", (sid, now_ms())):
-        if via_share(bowner)(sowner, spublic):
+    fires = campfire_books(c)
+    for bid, sowner, spublic in c.execute(
+            "SELECT bs.book, s.owner, s.public FROM book_songs bs JOIN songs s ON s.id = bs.song WHERE bs.song=?", (sid,)):
+        if bid in fires and fires[bid](sowner, spublic):
             return bid
     return None
 
@@ -1146,13 +1271,14 @@ def campfire_days(v):
 
 
 def set_campfire(bid, req, u=LOCAL_ADMIN):
-    """{"days": n} switches campfire mode on for n days from now (1–21; default: admin setting), {"days": 0} off."""
+    """{"days": n} switches campfire mode on for n days from now (1–21; default: admin setting), {"days": 0} off.
+    Who may: see can_pass_on. Whoever starts it (again) becomes its maker (see link_rule)."""
     not_single()
     with tx() as c:
-        check_manage(u, c, "books", bid)
+        check_pass_on(u, c, "books", bid)
         days = campfire_days(req["days"]) if "days" in req else campfire_days_default(c)
         until = now_ms() + days * DAY_MS if days else None
-        c.execute("UPDATE books SET campfire_until=? WHERE id=?", (until, bid))
+        c.execute("UPDATE books SET campfire_until=?, campfire_by=? WHERE id=?", (until, u["sub"] if until else None, bid))
         note(c, u, "Lagerfeuer-Modus gestartet" if until else "Lagerfeuer-Modus beendet", "book", bid,
              c.execute("SELECT name FROM books WHERE id=?", (bid,)).fetchone()[0])
     return {"ok": True, "campfire_until": until}
@@ -1163,13 +1289,16 @@ def campfire_list():
     if single():
         return []
     with tx() as c:
+        fires = campfire_books(c)
         return [{"id": r[0], "name": r[1], "until": r[2]} for r in
-                c.execute("SELECT id, name, campfire_until FROM books WHERE campfire_until > ? ORDER BY name", (now_ms(),))]
+                c.execute("SELECT id, name, campfire_until FROM books WHERE campfire_until > ? ORDER BY name", (now_ms(),))
+                if r[0] in fires]
 
 
 # ---------------------------------------------------------------- share links
-# A songbook can be shared with a secret link (#/share/<token>), also when it is private: whoever has the link may
-# read, play, print and download it without an account. The token is random (144 bit); a new one replaces the old
+# A songbook (#/share/<token>) or a song (#/share/song/<token>) can be shared with a secret link, also when it is
+# private: whoever has the link may read, play, print and download it without an account. Who may make one: see
+# can_pass_on; what it shows: see link_rule. The token is random (144 bit); a new one replaces the old
 # link, switching sharing off makes the link invalid. Links expire after a number of days (chosen when sharing;
 # the default is an admin setting, 0 = never); an expired link can be extended and then works again.
 SHARE_RE = re.compile(r"[A-Za-z0-9_-]{16,64}")
@@ -1195,22 +1324,26 @@ def share_active(token, expires):
     return bool(token) and (expires is None or expires > now_ms())
 
 
-def shared(c, token):
-    """(book id, book owner) of a share link that is still valid."""
+def _shared(c, table, token):
     not_single()
-    row = c.execute("SELECT id, owner, share_expires FROM books WHERE share=?", (token,)).fetchone() \
+    row = c.execute(f"SELECT id, share_expires, share_by FROM {table} WHERE share=?", (token,)).fetchone() \
         if SHARE_RE.fullmatch(token or "") else None
-    if not row:
+    rule = row and link_rule(c, table, row[0], row[2])
+    if not rule:
         raise HttpError(404, "Dieser Link gilt nicht (mehr) – die Freigabe wurde vielleicht beendet.")
-    if not share_active(token, row[2]):
+    if not share_active(token, row[1]):
         raise HttpError(404, "Dieser Link ist abgelaufen.")
-    return row[:2]
+    return row[0], rule
 
 
-def via_share(book_owner):
-    """Songs a share link shows: public ones and the book owner's own private ones (private songs of other people
-    stay hidden, even when an admin put them into the book)."""
-    return lambda owner, public: bool(public) or (owner is not None and owner == book_owner)
+def shared(c, token):
+    """(book id, which songs it shows – see link_rule) of a songbook share link that works."""
+    return _shared(c, "books", token)
+
+
+def shared_song(c, token):
+    """Song id of a song share link that works."""
+    return _shared(c, "songs", token)[0]
 
 
 def share_days(v):
@@ -1219,14 +1352,15 @@ def share_days(v):
     return v
 
 
-def set_share(bid, req, u=LOCAL_ADMIN):
+def set_share(bid, req, u=LOCAL_ADMIN, table="books"):
     """{"on": true} -> link (kept if there is one), {"on": true, "renew": true} -> new link (the old one stops
     working), {"on": false} -> no link. "days": lifetime from now (0 = no expiry; default: admin setting) – for a
-    new link, or with an existing one to extend/shorten it."""
+    new link, or with an existing one to extend/shorten it. table: "books" or "songs". Who may: see can_pass_on;
+    whoever makes, renews or extends the link becomes its maker (see link_rule)."""
     not_single()
     with tx() as c:
-        check_manage(u, c, "books", bid)
-        token, expires = c.execute("SELECT share, share_expires FROM books WHERE id=?", (bid,)).fetchone()
+        check_pass_on(u, c, table, bid)
+        token, expires = c.execute(f"SELECT share, share_expires FROM {table} WHERE id=?", (bid,)).fetchone()
         old = token
         days = share_days(req["days"]) if "days" in req else None
         if not req.get("on", True):
@@ -1237,9 +1371,11 @@ def set_share(bid, req, u=LOCAL_ADMIN):
                 days = share_days_default(c) if days is None else days
             if days is not None:
                 expires = now_ms() + days * DAY_MS if days else None
-        c.execute("UPDATE books SET share=?, share_expires=? WHERE id=?", (token, expires, bid))
+        c.execute(f"UPDATE {table} SET share=?, share_expires=?, share_by=? WHERE id=?",
+                  (token, expires, u["sub"] if token else None, bid))
+        name = c.execute("SELECT name FROM books WHERE id=?", (bid,)).fetchone()[0] if table == "books" else song_title(c, bid)
         note(c, u, "Teilen beendet" if not token else "Teilen-Link erstellt" if token != old else "Teilen-Link verlängert",
-             "book", bid, c.execute("SELECT name FROM books WHERE id=?", (bid,)).fetchone()[0])
+             "book" if table == "books" else "song", bid, name)
     return {"ok": True, "share": token, "share_expires": expires}
 
 
@@ -1287,7 +1423,7 @@ def icon_file(name):
             pal = palette_default(c)
     except sqlite3.Error:  # no database (yet): the original look
         pal = "amber"
-    return HERE / "icons" / pal / name
+    return WEB / "icons" / pal / name
 
 
 def get_settings(u):
@@ -1656,7 +1792,7 @@ class Request:
         path = split.path
         if method == "GET" and path in STATIC:
             f, ctype = STATIC[path]
-            body = (HERE / f).read_bytes()
+            body = (WEB / f).read_bytes()
             if f == "sw.js":  # cache name per release: a new version replaces the old offline copy
                 body = body.replace(b"__VERSION__", VERSION.encode())
             return self.send(200, body, ctype)
@@ -1708,6 +1844,14 @@ class Request:
                 return self.send_json(200, {"ok": True, "songs": list_songs(u)})
             if method == "POST":
                 return self.send_json(200, save_song(self.body(), u))
+        if (m := re.fullmatch(r"/api/songs/(\d+)/share", path)) and method == "POST":
+            return self.send_json(200, set_share(int(m[1]), self.body(), u, "songs"))
+        if (m := re.fullmatch(r"/api/shared-song/([A-Za-z0-9_-]{1,64})", path)) and method == "GET":
+            with tx() as c:
+                row = c.execute("SELECT file FROM songs WHERE id=?", (shared_song(c, m[1]),)).fetchone()
+            if not row or not row[0] or not (SONG_DIR / row[0]).exists():
+                raise HttpError(404, "Lied nicht gefunden.")
+            return self.send_json(200, get_song(SONG_DIR / row[0], u, song_token=m[1]))
         if path.startswith("/api/songs/"):
             p = song_ref(path[len("/api/songs/"):])
             if not p.exists():
@@ -1770,7 +1914,7 @@ class Request:
             need_user(u)  # fetches pages from the internet: only for signed-in users
             try:
                 return self.send_json(200, do_convert(self.body(), self.lang))
-            except ug.ConvertError as e:
+            except importers.ConvertError as e:
                 return self.send_json(200, {"ok": False, "error": e.localized(self.lang)})
             except ValueError:
                 return self.send_json(200, {"ok": False, "error": i18n.tr(self.lang, "Ungültige Anfrage.")})
@@ -1872,6 +2016,7 @@ def db_problem():
     """Why the database is not usable, or None. Checks the file on disk too: an open connection keeps working on a
     file whose folder was unmounted or replaced underneath."""
     try:
+        migrate_once()  # an old .liederbuch.db counts: renamed before it is looked for
         if REQUIRE_DB and not (SONG_DIR / DB_NAME).is_file():
             return f"{SONG_DIR / DB_NAME} is missing (REQUIRE_DB=on) – is the song folder mounted?"
         with tx() as c:

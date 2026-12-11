@@ -3,15 +3,15 @@
 The capital D's straight bar is the note stem, the note head hangs at its foot. Two rows of the D slip to the left
 and six rainbow stripes streak out of its bowl. The note takes the scheme's dark accent, the tile its dark card
 colour; the rainbow is the same in every scheme. The server sends the set of the scheme the admins chose (app.py).
-The header logo in index.html is the same drawing as inline SVG (animated there).
+The header logo in web/index.html is the same drawing as inline SVG (animated there).
 
-    python3 tools/make_icons.py        # writes icons/<scheme>/… (needs Pillow, only for this script)
+    python3 tools/make_app_icons.py    # writes web/icons/<scheme>/… (needs Pillow, only for this script)
 """
 from pathlib import Path
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parent.parent / "icons"
+ROOT = Path(__file__).resolve().parent.parent / "web" / "icons"
 N = 20  # pixel grid of the tile
 
 # capital D = note stem + note head, in grid coordinates; "+" = highlight on the note head
@@ -38,7 +38,7 @@ SLICE = (8, 9)  # these rows slip 2 pixels to the left
 SHIFT = -2
 RAINBOW = ["#e23d3d", "#f08a24", "#f5c518", "#4cb04a", "#2f8fd8", "#8a4fd0"]  # top to bottom, rows 4–9
 STRIPE = 3
-# scheme: (tile = dark card colour, note = dark accent) – same values as PALETTES in index.html
+# scheme: (tile = dark card colour, note = dark accent) – same values as PALETTES in web/index.html
 SCHEMES = {
     "amber": ("#1c1c1f", "#f59e0b"),
     "ember": ("#1f1714", "#ff7a59"),
@@ -138,7 +138,7 @@ def main():
         # maskable: the launcher cuts its own shape, the drawing stays inside the inner 80 % (safe zone)
         png(512, tile, note, 18, stepped=False, full=True).save(d / "icon-maskable-512.png", optimize=True)
         png(180, tile, note, 9, stepped=False, full=True).convert("RGB").save(d / "apple-touch-icon.png", optimize=True)
-        print("icons/" + name)
+        print("web/icons/" + name)
 
 
 if __name__ == "__main__":

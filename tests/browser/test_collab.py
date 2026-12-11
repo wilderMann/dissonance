@@ -81,8 +81,9 @@ try:
     m.cmd("WebDriver:Navigate", {"url": BASE + f"/#/songbook/{bk['id']}"})
     check("Bob sees the private book", wait("document.querySelector('#b-title').textContent==='Proben'"))
     m.js("document.querySelector('#b-more').click()")
-    check("Bob: rename yes, delete/visibility/👥/campfire no", wait("!document.querySelector('#b-menu').hidden") and vis("#b-rename")
-          and not vis("#b-delete") and not vis("#b-vis") and not vis("#b-collab") and not vis("#b-campfire"))
+    check("Bob: rename and campfire yes (he collaborates on the private book), delete/visibility/👥 no",
+          wait("!document.querySelector('#b-menu').hidden") and vis("#b-rename") and vis("#b-campfire")
+          and not vis("#b-delete") and not vis("#b-vis") and not vis("#b-collab"))
     m.js("document.querySelector('#b-more').click()")
 
     # import a song that exists: the difference, then "take the new version" -> next version of the same song

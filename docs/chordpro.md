@@ -20,13 +20,13 @@ images and delegated environments (ABC, LilyPond, SVG). Dissonance's own additio
 `{x_instrument: guitar|ukulele}` and `{x_autoscroll: n}`; older files may have `{x_transpose: n}` – still read,
 written as `{transpose: n}` the next time the key is remembered.
 
-**Chord diagrams from ChordPro.** `chords.json` holds the guitar and ukulele chord tables of the ChordPro reference
+**Chord diagrams from ChordPro.** `web/chords.json` holds the guitar and ukulele chord tables of the ChordPro reference
 implementation (by Johan Vromans, [Artistic License 2.0](https://github.com/ChordPro/chordpro/blob/master/LICENSE),
 compatible with the GPL). It is generated, not edited:
 
 ```bash
-python3 tools/chordpro_chords.py            # latest ChordPro release -> chords.json (commit the diff)
-python3 tools/chordpro_chords.py --check    # only check whether a newer release changed anything
+python3 tools/update_chord_tables.py            # latest ChordPro release -> chords.json (commit the diff)
+python3 tools/update_chord_tables.py --check    # only check whether a newer release changed anything
 ```
 
 The app checks every shape when it loads the table and skips the few that do not fit their name (e.g. `A#7`, stored

@@ -92,7 +92,9 @@
   plain app address, without login and without a link, also with `GUEST_ACCESS=off` (scout camp: everybody opens
   the site and lands in the songbook; with several active songbooks a short list appears). Shows what a share link
   shows (public songs + the owner's own songs), read-only, no version history; ends by itself or with "End".
-  Owners and admins switch it on; the default duration is an admin setting (Server settings, 7 days out of the box).
+  Who may switch it on (and off): for a public songbook everybody signed in, for a private one the owner,
+  collaborators and admins. Started by somebody else, it shows only the public songs. The default duration is an
+  admin setting (Server settings, 7 days out of the box).
 - The songbook toolbar keeps Play, Random and Sort; everything else is in the **⋯** menu: Print / download (one dialog:
   print or PDF, one `.cho` file, ZIP of single files), share, campfire mode, visibility, collaborators, rename, delete.
 - 🎲 **Random** opens a random song of the songbook.
@@ -114,9 +116,12 @@
   same pictures; the pattern's name runs down the frame at the outer edge. Song pages that are more than three
   quarters empty get half a page of it at the bottom.
 - Export a songbook as one ChordPro file or as a ZIP of numbered `.cho` files.
-- **Share a songbook** (with login; songbook → ⋯ → Share) with a link – also a private one. Whoever has the link can view, play, print and
-  download it without an account; "New link" replaces it, "Stop sharing" switches it off. Private songs of other
-  people in the book stay hidden. Links expire: choose 1 day … 1 year or unlimited when sharing (admins set the
+- **Share a songbook or a song** (with login; songbook or song → ⋯ → Share) with a link – also a private one. Whoever
+  has the link can view, play, print and download it without an account; "New link" replaces it, "Stop sharing"
+  switches it off. Who may: for public songs and songbooks everybody signed in, for private ones the owner,
+  collaborators and admins. A songbook link shows the public songs and – when the owner or a collaborator made it –
+  the owner's private songs; private songs of other people stay hidden. A link stops working when the person who made
+  it may no longer share the item (it was made private, they no longer collaborate). Links expire: choose 1 day … 1 year or unlimited when sharing (admins set the
   default in the Server settings, 30 days out of the box); an expired link can be extended and then works again.
 
 **Working together** (with login)
@@ -137,8 +142,8 @@
   The "already exists" dialog only appears for songs you may edit (your own or shared with you).
 - **Collaborate on a song or a songbook** (editor → ⋯ → Collaborators, or songbook → ⋯ → Collaborators): pick users, or allow every signed-in
   user. Collaborators can edit the song – or the songbook's song list and the owner's songs in it – even when it is
-  private, and restore old versions. Deleting, visibility, share links and the collaborator list stay with the owner
-  (and admins). Songs you work on are marked "👥 shared work".
+  private, restore old versions, share it and start campfire mode. Deleting, visibility and the collaborator list
+  stay with the owner (and admins). Songs you work on are marked "👥 shared work".
 - The history shows who saved each version (to the people working on the song).
 - **Users in the Server settings** (admins): tap a user to see their songs and songbooks (private ones too) and their
   activity – sign-ins, saved songs, songbooks created/renamed/changed/deleted, songs added or removed, visibility,

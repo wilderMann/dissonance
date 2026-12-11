@@ -38,6 +38,7 @@ TESTS = [
     ("test_play_layout.py", [390, 1400], "app"),
     ("test_tuner.py", [390, 1400], "app"),
     ("test_share.py", [390, 1400], "login"),
+    ("test_share_song.py", [390, 1400], "login"),
     ("test_collab.py", [390, 1400], "login"),
     ("test_chordpro.py", [390, 1400], "app"),
     ("test_notation.py", [390, 1400], "app"),
@@ -71,7 +72,7 @@ def start_server(kind, songs, port):
     if kind == "slowstart":  # single-user app whose start-up takes a while (see slow_start_server.py)
         env = {k: v for k, v in env.items() if not k.startswith("OIDC_")}
         cmd = [sys.executable, os.path.join(HERE, "slow_start_server.py")]
-    elif kind == "login":  # app with login against a fake OpenID provider (see test_ug2chordpro.FakeKeycloak)
+    elif kind == "login":  # app with login against a fake OpenID provider (see tests/unit/helpers.py FakeKeycloak)
         cmd = [sys.executable, os.path.join(HERE, "login_server.py")]
     else:
         cmd = [sys.executable, "-I", os.path.join(ROOT, "app.py")]

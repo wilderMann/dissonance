@@ -16,7 +16,7 @@ import xml.etree.ElementTree as ET
 from PIL import ImageFont
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-import ug2chordpro as ug  # noqa: E402
+import importers  # noqa: E402
 
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 FONTS = {  # Word font -> metric-compatible font file (regular, bold)
@@ -161,7 +161,7 @@ SECTION_PREFIX = re.compile(r"^\s*[\[(]((?:[A-Za-zÄÖÜäöü-]+)(?: ?\d+)?)[\]
 def split_section(l):
     """"[Chorus] Wenn du …" -> ("[Chorus]", "Wenn du …", leading spaces to shift the chords by); [Am] is no label."""
     m = SECTION_PREFIX.match(l)
-    if m and not ug.is_chord(m.group(1)) and ug.SECTION_RE.match("[" + m.group(1) + "]"):
+    if m and not importers.is_chord(m.group(1)) and importers.SECTION_RE.match("[" + m.group(1) + "]"):
         # the label was typed in front of the lyric later – the chords still refer to the lyric without it
         return "[" + m.group(1) + "]", l[m.end():], len(l) - len(l.lstrip(" "))
     lead = len(l) - len(l.lstrip(" "))
@@ -207,7 +207,7 @@ def song_text(lines):
     """Measured lines -> plain 'chords over lyrics' text for the converter, plus notes for the report.
     Chord/lyric pairs are aligned twice (measured widths vs. character columns); per song the method that puts
     more chords at word starts wins – Word files mix visually aligned songs and songs pasted from fixed-width text."""
-    kinds = [ug.parse_line(t.replace("\t", " "))["kind"] for t, _ in lines]
+    kinds = [importers.parse_line(t.replace("\t", " "))["kind"] for t, _ in lines]
     pairs = {i for i in range(len(lines) - 1) if kinds[i] == "chords" and kinds[i + 1] == "text"}
     score = {}
     for name, fn in (("Breite", align), ("Spalten", align_mono)):
@@ -275,9 +275,9 @@ def main(src, dest):
     for n, s in enumerate(songs, 1):
         title, artist = split_title(s["heading"])
         text, notes = song_text(s["lines"])
-        cho = ug.convert(text, title, artist, lang="de")
+        cho = importers.convert(text, title, artist, lang="de")
         cho = cho.replace("{artist: %s}\n" % artist, "{artist: %s}\n# Quelle: %s\n" % (artist, os.path.basename(src)), 1) if artist else cho
-        name = ug.filename(title, artist)
+        name = importers.filename(title, artist)
         base, k = name[:-4], 2
         while name in used:
             name, k = f"{base} ({k}).cho", k + 1

@@ -14,8 +14,8 @@ for (const e of document.querySelectorAll('#v-help [title]')) if (G.test(e.title
 return hits;""" % GERMAN
 SHOWN = "return [...document.querySelectorAll('#v-help details')].filter(d => d.getClientRects().length).map(d => d.id)"
 ALL = ["faq-where", "faq-word", "faq-cho", "faq-bulk", "faq-undo", "faq-key", "faq-conflict",
-       "faq-vis", "faq-collab", "faq-bookedit", "faq-sites"]
-AUTH_ONLY = {"faq-vis", "faq-collab", "faq-bookedit"}
+       "faq-vis", "faq-collab", "faq-share", "faq-campfire", "faq-bookedit", "faq-sites"]
+AUTH_ONLY = {"faq-vis", "faq-collab", "faq-share", "faq-campfire", "faq-bookedit"}
 
 b = Browser()
 m, wait = b.m, b.wait

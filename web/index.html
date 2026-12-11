@@ -510,7 +510,7 @@ body.fullsheet main { max-width:none; }
 @media print { .pi { --pi-c:currentColor; --pi-h:currentColor; } }
 @media (prefers-reduced-motion: reduce) { .pi.on .pi-band, .pi.on .pi-sl, .pi.on .pi-rb { animation:none; } }
 /* logo: pixel-art capital D whose bar is a note stem, with a retro rainbow glitch (same drawing as the app icons,
-   tools/make_icons.py). The D stays put; the glitch is a horizontal interference band (.lg-band – the rect of a mask
+   tools/make_app_icons.py). The D stays put; the glitch is a horizontal interference band (.lg-band – the rect of a mask
    that cuts the band out of the picture and of a clip that shows the shifted copy, .lg-sl, with a red edge .lg-red).
    The band jumps up and down, then climbs row by row through the D carrying the colour (.lg-rb: rainbow inside the
    band and a short trail below it), pauses, flickers once more and comes to rest 2 rows left on rows 8–9 (= the
@@ -623,7 +623,7 @@ body.fullsheet main { max-width:none; }
         <div class="menu bmenu" id="b-menu" role="menu" hidden>
           <button id="b-export" role="menuitem">🖨 Drucken / Herunterladen</button>
           <button class="needs-auth" id="b-share" role="menuitem" title="Link zum Weitergeben – funktioniert auch bei privaten Liederbüchern">🔗 Teilen</button>
-          <button class="needs-manage needs-auth" id="b-campfire" role="menuitem" title="Für ein paar Tage für alle offen – ohne Anmeldung und ohne Link"><span class="ico-fire"></span> Lagerfeuer-Modus</button>
+          <button class="needs-auth" id="b-campfire" role="menuitem" title="Für ein paar Tage für alle offen – ohne Anmeldung und ohne Link"><span class="ico-fire"></span> Lagerfeuer-Modus</button>
           <button class="needs-manage needs-auth" id="b-vis" role="menuitem" title="Wer darf dieses Liederbuch sehen?"></button>
           <button class="needs-manage needs-auth" id="b-collab" role="menuitem" title="Wer darf an diesem Liederbuch mitarbeiten?">👥 Mitarbeit</button>
           <button class="needs-edit" id="b-rename" role="menuitem">✎ Umbenennen</button>
@@ -783,17 +783,29 @@ body.fullsheet main { max-width:none; }
         <div class="faq-a" data-i18n-html="faq-conflict"><p>Beim Speichern prüft Dissonance, ob das Lied seit dem Öffnen geändert wurde – von jemand anderem, auf einem anderen Gerät oder direkt in der Datei. Dann wirst du gefragt, ob du trotzdem überschreiben willst, statt dass still etwas verloren geht. Überschreibst du, bleibt die andere Fassung im Verlauf erhalten; brichst du ab, bleibt dein Text im Editor, und du kannst ihn kopieren, das Lied neu laden und deine Änderungen einarbeiten.</p></div></details>
     </div>
     <div class="card faq needs-auth">
-      <h2 class="sub" style="margin-top:0">Sichtbarkeit und Mitarbeit</h2>
+      <h2 class="sub" style="margin-top:0">Sichtbarkeit, Mitarbeit und Teilen</h2>
       <details id="faq-vis"><summary>Wie funktioniert die Sichtbarkeit bei Liedern und Liederbüchern?</summary>
         <div class="faq-a" data-i18n-html="faq-vis"><p>Jedes Lied und jedes Liederbuch ist entweder 🌐 <b>öffentlich</b> – alle sehen es, auch Gäste, sofern der Server Gäste zulässt – oder 🔒 <b>privat</b> – nur der Besitzer, wer daran mitarbeitet, und die Admins. Neue Lieder und Bücher sind öffentlich, wenn du nichts anderes wählst.</p>
         <p>Einstellen: beim Lied im Editor ⋯ → <i>Sichtbar für</i>, beim Liederbuch ⋯ → Sichtbarkeit, beim Import vor dem Speichern, für viele Lieder auf einmal mit ☑ Auswählen.</p>
-        <p>Lieder und Liederbücher sind getrennt: <b>Ein Liederbuch macht kein Lied sichtbar.</b> In einem öffentlichen Buch sehen andere nur die Lieder, die sie ohnehin sehen dürfen; private Lieder bleiben verborgen. Ausnahme: Ein Teilen-Link und der Lagerfeuer-Modus zeigen auch die privaten Lieder dessen, dem das Buch gehört – private Lieder anderer nie.</p></div></details>
+        <p>Lieder und Liederbücher sind getrennt: <b>Ein Liederbuch macht kein Lied sichtbar.</b> In einem öffentlichen Buch sehen andere nur die Lieder, die sie ohnehin sehen dürfen; private Lieder bleiben verborgen. Ausnahme: Ein Teilen-Link und der Lagerfeuer-Modus zeigen auch die privaten Lieder dessen, dem das Buch gehört, wenn der Besitzer oder jemand, der mitarbeitet, sie gestartet hat – private Lieder anderer nie.</p></div></details>
       <details id="faq-collab"><summary>Wie funktioniert die Mitarbeit bei Liedern und Liederbüchern?</summary>
         <div class="faq-a" data-i18n-html="faq-collab"><p>Wem ein Lied oder Buch gehört, lädt andere ein: im Editor ⋯ → 👥 Mitarbeit für ein Lied, im Liederbuch ⋯ → 👥 Mitarbeit für ein Buch. Wähle bestimmte Personen oder erlaube es allen angemeldeten Benutzern.</p>
         <ul><li>Wer an einem <b>Lied</b> mitarbeitet, darf genau dieses Lied bearbeiten und alte Versionen wiederherstellen – auch wenn es privat ist.</li>
         <li>Wer an einem <b>Liederbuch</b> mitarbeitet, darf Lieder hinzufügen, entfernen und sortieren und die Lieder des Buch-Besitzers darin bearbeiten.</li>
-        <li>Löschen, Sichtbarkeit, Teilen-Links, Lagerfeuer-Modus und die Liste der Mitarbeitenden bleiben beim Besitzer (und den Admins).</li></ul>
+        <li>Bei privaten Liedern und Büchern dürfen Mitarbeitende auch Teilen-Links erstellen und den Lagerfeuer-Modus starten.</li>
+        <li>Löschen, Sichtbarkeit und die Liste der Mitarbeitenden bleiben beim Besitzer (und den Admins).</li></ul>
         <p>Lieder, an denen du mitarbeitest, tragen das Zeichen 👥 gemeinsam; im Verlauf steht, wer welche Version gespeichert hat.</p></div></details>
+      <details id="faq-share"><summary>Wie teile ich ein Lied oder Liederbuch mit einem Link?</summary>
+        <div class="faq-a" data-i18n-html="faq-share"><p>Im Lied ⋯ → 🔗 Teilen, im Liederbuch ⋯ → 🔗 Teilen. Das erzeugt einen geheimen Link: Wer ihn hat, kann das Lied oder Buch ansehen, spielen, drucken und herunterladen – ohne Konto, auch wenn es privat ist. Du bestimmst, wie lange er gilt (1 Tag bis unbegrenzt), kannst ihn verlängern, durch einen neuen ersetzen oder beenden.</p>
+        <ul><li>Ein <b>öffentliches</b> Lied oder Buch darf jede:r Angemeldete teilen.</li>
+        <li>Ein <b>privates</b> nur, wem es gehört, wer mitarbeitet, und die Admins.</li></ul>
+        <p>Ein Liederbuch-Link zeigt die öffentlichen Lieder darin; die privaten Lieder des Buch-Besitzers nur, wenn der Besitzer oder jemand, der mitarbeitet, den Link erstellt hat. Wird das Lied oder Buch später privat und darf der Ersteller es nicht mehr teilen, hört sein Link auf zu funktionieren.</p></div></details>
+      <details id="faq-campfire"><summary>Was ist der Lagerfeuer-Modus?</summary>
+        <div class="faq-a" data-i18n-html="faq-campfire"><p>Für ein Lager, ein Fest oder einen Abend am Feuer: Ein Liederbuch ist für ein paar Tage (1 Tag bis 3 Wochen) für <b>alle</b> offen – direkt unter der Adresse der App, <b>ohne Anmeldung und ohne Link</b>. Wer die Seite öffnet, landet gleich im Buch (bei mehreren offenen Büchern in einer kurzen Liste) und kann spielen und drucken. Danach schließt es sich von selbst.</p>
+        <ul><li>Starten: im Liederbuch ⋯ → Lagerfeuer-Modus, Dauer wählen, <i>Starten</i>. Solange er läuft, zeigt das Buch ein Feuer-Abzeichen mit dem Ende; dort lässt er sich verlängern oder beenden.</li>
+        <li>Wer darf: bei einem <b>öffentlichen</b> Buch jede:r Angemeldete, bei einem <b>privaten</b> der Besitzer, wer mitarbeitet, und die Admins.</li>
+        <li>Was zu sehen ist: wie bei einem Teilen-Link – die öffentlichen Lieder und, wenn der Besitzer oder jemand, der mitarbeitet, ihn gestartet hat, auch die privaten Lieder des Besitzers. Nur lesen, kein Verlauf, nichts ändern.</li></ul>
+        <p>Er funktioniert auch auf Servern, die Gästen sonst nichts zeigen – praktisch, wenn alle am Lagerplatz nur die Adresse aufrufen sollen.</p></div></details>
       <details id="faq-bookedit"><summary>Wer darf in einem Liederbuch mit Mitarbeit die Lieder bearbeiten?</summary>
         <div class="faq-a" data-i18n-html="faq-bookedit"><p>Mitarbeit an einem Buch gibt Rechte an den Liedern <b>des Buch-Besitzers</b> darin – nie an Liedern, die anderen gehören. Im Einzelnen:</p>
         <ul><li><b>Wem das Lied gehört</b>, darf es immer bearbeiten.</li>
@@ -808,7 +820,7 @@ body.fullsheet main { max-width:none; }
         <div class="faq-a" data-i18n-html="faq-sites"><p>Links und gespeicherte Seiten versteht Dissonance von <b>Ultimate Guitar</b> und <b>Ukulele-Tabs.com</b> (＋ → Importieren). Bei jeder anderen Seite:</p>
         <ul><li>Kopiere das Lied („Akkorde über Text“) und füge es beim Import unter <i>Text einfügen</i> ein – Dissonance wandelt es in ChordPro um. Prüfe die Vorschau, bevor du speicherst.</li>
         <li>Bietet die Seite ChordPro-Dateien an, lade sie unter <i>ChordPro-Datei(en)</i> hoch.</li></ul>
-        <p>Soll deine Lieblingsseite direkt per Link funktionieren? <b>Bitte den Entwickler, sie zu unterstützen</b>: Eröffne auf GitHub ein <a href="https://github.com/wilderMann/dissonance/issues" target="_blank" rel="noopener">Issue</a> mit dem Namen der Seite und einem Beispiel-Link. Oder bau es selbst ein – die Umwandlung steckt in <code>ug2chordpro.py</code>, ein <a href="https://github.com/wilderMann/dissonance/pulls" target="_blank" rel="noopener">Pull Request</a> ist herzlich willkommen.</p></div></details>
+        <p>Soll deine Lieblingsseite direkt per Link funktionieren? <b>Bitte den Entwickler, sie zu unterstützen</b>: Eröffne auf GitHub ein <a href="https://github.com/wilderMann/dissonance/issues" target="_blank" rel="noopener">Issue</a> mit dem Namen der Seite und einem Beispiel-Link. Oder bau es selbst ein – jede Seite ist ein kleines Modul im Ordner <code>importers/</code>, ein <a href="https://github.com/wilderMann/dissonance/pulls" target="_blank" rel="noopener">Pull Request</a> ist herzlich willkommen.</p></div></details>
     </div>
     <p class="hint" style="text-align:center" data-i18n-html="faq-more">Noch eine Frage, einen Fehler gefunden oder eine Idee? <a href="https://github.com/wilderMann/dissonance/issues" target="_blank" rel="noopener">Schreib es auf GitHub</a>.</p>
   </section>
@@ -946,6 +958,7 @@ body.fullsheet main { max-width:none; }
         <div class="menu bmenu" id="s-menu" role="menu" hidden>
           <button class="needs-user" id="s-books" role="menuitem">📚 In Liederbücher aufnehmen</button>
           <button class="needs-user" id="s-copy" role="menuitem" title="Eine eigene Version dieses Lieds anlegen und bearbeiten – das Original bleibt, wie es ist">⧉ Eigene Version</button>
+          <button class="needs-auth" id="s-share" role="menuitem" title="Link zum Weitergeben – funktioniert auch bei privaten Liedern">🔗 Teilen</button>
           <button id="s-print" role="menuitem">🖨 Drucken</button>
           <button id="s-dl" role="menuitem">⇩ Herunterladen (.cho)</button>
         </div>
@@ -1033,7 +1046,7 @@ body.fullsheet main { max-width:none; }
   <h2 id="sh-title">Liederbuch teilen</h2>
   <p class="hint" id="sh-text" style="margin:0 0 10px"></p>
   <input type="text" id="sh-link" readonly aria-label="Link">
-  <div class="sh-life needs-edit" id="sh-lifebox">
+  <div class="sh-life" id="sh-lifebox">
     <label for="sh-days">Gültig für</label>
     <select id="sh-days" class="days-select"></select>
     <span class="hint" id="sh-exp" style="margin:0"></span>
@@ -1041,8 +1054,8 @@ body.fullsheet main { max-width:none; }
   <div class="row">
     <button class="ib pri" id="sh-copy">Link kopieren</button>
     <button class="ib" id="sh-native" hidden>Teilen …</button>
-    <button class="ib needs-edit" id="sh-renew" title="Neuen Link erzeugen – der bisherige funktioniert dann nicht mehr">Neuer Link</button>
-    <button class="ib danger needs-edit" id="sh-off" title="Der Link funktioniert dann nicht mehr">Nicht mehr teilen</button>
+    <button class="ib" id="sh-renew" title="Neuen Link erzeugen – der bisherige funktioniert dann nicht mehr">Neuer Link</button>
+    <button class="ib danger" id="sh-off" title="Der Link funktioniert dann nicht mehr">Nicht mehr teilen</button>
     <span style="flex:1"></span>
     <button class="ib" id="sh-close">Fertig</button>
   </div>
@@ -1183,6 +1196,17 @@ function waitForStart() {
 /* ---------------- languages: English (default) and German ----------------
    German texts are the keys; I18N_EN translates them. Choice: settings (lb.lang) > browser languages > English. */
 const I18N_EN = {
+"Sichtbarkeit, Mitarbeit und Teilen": "Visibility, collaboration and sharing",
+"Wie teile ich ein Lied oder Liederbuch mit einem Link?": "How do I share a song or songbook with a link?",
+"Was ist der Lagerfeuer-Modus?": "What is campfire mode?",
+"Lied teilen": "Share song",
+"Link zu diesem Lied zum Weitergeben.": "Link to this song to pass on.",
+"Wer diesen Link hat, kann das Lied ansehen, spielen, drucken und herunterladen – ohne Konto, auch wenn es privat ist. Ändern kann es nur, wer es auch jetzt schon darf.": "Anyone with this link can view, play, print and download the song – without an account, even if it is private. Only people who may already change it can change it.",
+"Wer diesen Link hat, kann das Liederbuch ansehen, spielen, drucken und herunterladen – ohne Konto. Er zeigt nur die öffentlichen Lieder darin.": "Anyone with this link can view, play, print and download the songbook – without an account. It shows only the public songs in it.",
+"Lied wird nicht mehr geteilt": "The song is no longer shared",
+"Private Lieder anderer Personen bleiben verborgen.": "Private songs of other people stay hidden.",
+"Es zeigt nur die öffentlichen Lieder darin – private bleiben verborgen.": "It shows only the public songs in it – private ones stay hidden.",
+"Link zum Weitergeben – funktioniert auch bei privaten Liedern": "Link to pass on – works for private songs too",
 "Hilfe und häufige Fragen": "Help and FAQ",
 "❓ Hilfe und häufige Fragen": "❓ Help and FAQ",
 "Importieren": "Import",
@@ -1624,7 +1648,7 @@ const I18N_EN = {
 "3 Wochen": "3 weeks",
 "Lagerfeuer bis {date}": "Campfire until {date}",
 "offen bis {date}": "open until {date}",
-"Für ein Lager oder einen Abend: Solange der Lagerfeuer-Modus läuft, kann jede:r dieses Liederbuch direkt unter {url} öffnen, spielen und drucken – ohne Anmeldung und ohne Link. Private Lieder anderer Personen bleiben verborgen. Danach ist es wieder wie vorher.": "For a camp or an evening: while campfire mode runs, anyone can open, play and print this songbook directly at {url} – no login, no link. Private songs of other people stay hidden. Afterwards everything is as before.",
+"Für ein Lager oder einen Abend: Solange der Lagerfeuer-Modus läuft, kann jede:r dieses Liederbuch direkt unter {url} öffnen, spielen und drucken – ohne Anmeldung und ohne Link. Danach ist es wieder wie vorher.": "For a camp or an evening: while campfire mode runs, anyone can open, play and print this songbook directly at {url} – no login, no link. Afterwards everything is as before.",
 "Läuft bis {date}.": "Running until {date}.",
 "Aus.": "Off.",
 "Lagerfeuer-Modus läuft bis {date}": "Campfire mode runs until {date}",
@@ -1762,7 +1786,7 @@ const I18N_EN = {
 "Mikrofon konnte nicht gestartet werden: {err}": "Could not start the microphone: {err}",
 /* page introductions (tours) */
 "Lieder und Liederbücher – wer sieht was?": "Songs and songbooks – who sees what?",
-"Sichtbarkeit und Mitarbeit stellst du für Lieder und für Liederbücher getrennt ein.\n• Ein Liederbuch macht kein Lied sichtbar: In einem öffentlichen Buch sehen andere nur die Lieder, die sie ohnehin sehen dürfen – private Lieder bleiben verborgen.\n• Ausnahme Teilen-Link und Lagerfeuer-Modus: Sie zeigen auch die privaten Lieder dessen, dem das Buch gehört – private Lieder anderer nie.\n• Wer an einem Liederbuch mitarbeitet, darf Lieder hinzufügen, entfernen und sortieren und die Lieder des Buch-Besitzers darin bearbeiten.\n• Wer an einem Lied mitarbeitet, darf nur dieses Lied bearbeiten.\nMitarbeitende sehen auch private Lieder und Bücher, an denen sie mitarbeiten. Sichtbarkeit, Teilen, Mitarbeit und Löschen bleiben beim Besitzer (und den Admins).": "Visibility and collaboration are set separately for songs and for songbooks.\n• A songbook never makes a song visible: in a public songbook, others only see the songs they may see anyway – private songs stay hidden.\n• Exception, share link and campfire mode: they also show the private songs of the songbook's owner – never other people's private songs.\n• Collaborators on a songbook may add, remove and reorder songs and edit the owner's songs in it.\n• Collaborators on a song may edit only that song.\nCollaborators also see private songs and songbooks they work on. Visibility, sharing, collaborators and deleting stay with the owner (and the admins).",
+"Sichtbarkeit und Mitarbeit stellst du für Lieder und für Liederbücher getrennt ein.\n• Ein Liederbuch macht kein Lied sichtbar: In einem öffentlichen Buch sehen andere nur die Lieder, die sie ohnehin sehen dürfen – private Lieder bleiben verborgen.\n• Ausnahme Teilen-Link und Lagerfeuer-Modus: Gestartet vom Besitzer oder von jemandem, der mitarbeitet, zeigen sie auch die privaten Lieder dessen, dem das Buch gehört – private Lieder anderer nie.\n• Wer an einem Liederbuch mitarbeitet, darf Lieder hinzufügen, entfernen und sortieren und die Lieder des Buch-Besitzers darin bearbeiten.\n• Wer an einem Lied mitarbeitet, darf nur dieses Lied bearbeiten.\nMitarbeitende sehen auch private Lieder und Bücher, an denen sie mitarbeiten. Teilen und den Lagerfeuer-Modus darf bei öffentlichen Liedern und Büchern jede:r Angemeldete starten, bei privaten, wer mitarbeitet. Sichtbarkeit, Mitarbeit und Löschen bleiben beim Besitzer (und den Admins).": "Visibility and collaboration are set separately for songs and for songbooks.\n• A songbook never makes a song visible: in a public songbook, others only see the songs they may see anyway – private songs stay hidden.\n• Exception, share link and campfire mode: started by the owner or a collaborator, they also show the private songs of the songbook's owner – never other people's private songs.\n• Collaborators on a songbook may add, remove and reorder songs and edit the owner's songs in it.\n• Collaborators on a song may edit only that song.\nCollaborators also see private songs and songbooks they work on. Anyone signed in may start sharing and campfire mode for public songs and songbooks, collaborators for private ones. Visibility, collaborators and deleting stay with the owner (and the admins).",
 "Willkommen bei Dissonance!": "Welcome to Dissonance!",
 "Eine kurze Einführung zu dieser Seite. Mit den Pfeilen blätterst du weiter, „Überspringen“ beendet sie. In den Einstellungen kannst du die Einführungen jederzeit wieder einschalten.": "A short introduction to this page. Use the arrows to go on, “Skip” ends it. You can switch the introductions back on in the settings at any time.",
 "Alle Lieder, die du sehen darfst: die öffentlichen aller Nutzer und deine eigenen privaten (🔒). Jedes Lied ist eine ChordPro-Datei – Text mit Akkorden darüber.": "All songs you may see: everybody's public songs and your own private ones (🔒). Every song is a ChordPro file – lyrics with the chords above them.",
@@ -1849,7 +1873,7 @@ const I18N_EN = {
 "Im nächsten Schritt klappt die Einführung sie auf – sonst öffnest du sie mit einem Tipp auf ⋯.": "In the next step the introduction opens them for you – otherwise you open them by tapping ⋯.",
 "Im Menü ⋯ – die Einführung hat es für dich aufgeklappt.": "In the ⋯ menu – the introduction opened it for you.",
 };
-const HINTS_EN = {"editor": "ChordPro: <code>{title: …}</code>, <code>{artist: …}</code>, chords in square brackets in the lyrics <code>[Am]Hello</code>, sections <code>{start_of_chorus: Chorus}</code> … <code>{end_of_chorus}</code>, notes <code>{comment: …}</code>. File name = “Artist - Title”.", "cho": "ChordPro files (.cho, .chordpro, .chopro, .crd, .pro, .txt). Several songs in one file (separated by <code>{new_song}</code>) are imported one by one. Without <code>{title}</code> the file name is used (“Artist - Title”). Plain “chords over lyrics” files are converted.", "faq-where": "<p>In the song list (<b>Songs</b> at the top) – every song you may see, sorted by title. The search finds title and artist. One is missing?</p>\n        <ul><li>Is a filter on? ♥ next to the sort order shows only your favorites; clear the search field as well.</li>\n        <li class=\"needs-auth\">Private songs (🔒) only appear when you are signed in – for their owner, collaborators and admins.</li>\n        <li>Deleted? At the very bottom of the song list: <i>Restore deleted songs</i>.</li>\n        <li>Without a connection you only see songs you have opened before or stored on the device with <i>Save offline</i>.</li></ul>\n        <p>On the server every song is a plain text file (<code>Artist - Title.cho</code>) in the songs folder. Whoever runs the server can back them up or change them with any text editor – Dissonance notices the change and records a version.</p>", "faq-word": "<p>Not directly – there is no Word export. Instead:</p>\n        <ul><li><b>PDF</b>: in a song ⋯ → 🖨 Print and choose “Save as PDF” as the printer; a whole songbook via ⋯ → 🖨 Print / download. Word can open PDFs and turns them into an editable document (the layout may shift a little).</li>\n        <li><b>ChordPro</b>: in a song ⋯ → ⇩ Download (.cho), a songbook as one .cho file or as a ZIP. It is plain text: Word and any editor open it, the chords then stand in square brackets in the lyrics, like <code>[Am]Hello</code>.</li></ul>", "faq-cho": "<p><a href=\"https://www.chordpro.org/\" target=\"_blank\" rel=\"noopener\">ChordPro</a> is an open, widely used text format for songs with chords; a .cho file is one song in this format. It is plain text you can read and write by hand: chords go in square brackets right before the syllable they are played on, everything else in curly braces.</p>\n        <pre>{title: Example}\n{artist: Somebody}\n{key: G}\n\n{start_of_chorus}\n[G]Sing it [D]loud, [Em]sing it [C]clear\n{end_of_chorus}</pre>\n        <p>Dissonance shows the chords above the lyrics. Because it is a standard, many other songbook programs read these files too – your songs are not tied to Dissonance. When importing, Dissonance also understands <code>.chordpro</code>, <code>.chopro</code>, <code>.crd</code> and <code>.pro</code>.</p>", "faq-bulk": "<p>In the song list tap ☑ Select, tick the songs – or search or filter first and take <i>All shown</i> – then <i>Edit …</i>.</p>\n        <p>You can change key, instrument, transposition, songbook (add or remove) and delete<span class=\"needs-auth\">; with login also visibility and collaborators, and admins can change the owner</span>. Songs you may not change are skipped and listed afterwards. Text changes appear in each song's history as one “bulk edit” version.</p>", "faq-undo": "<p>As long as you haven't saved: <i>Cancel</i> throws the changes away. After that the history helps: in the editor ⋯ → 🕘 History. Every save is a version with its date <span class=\"needs-auth\">and who made it</span>; you see what changed and can restore any version. That adds a new version – nothing is lost, not even the one you are replacing.</p>", "faq-key": "<p>Two ways:</p>\n        <ul><li><b>In the editor</b> ♭ and ♯ rewrite every chord in the text a semitone lower or higher. Then save – the song is in the new key for everybody.</li>\n        <li><b>In play mode</b> ♭ ♯ (under ⋯) only shift what you see. <i>Remember key</i> stores that as <code>{transpose: n}</code> in the song: the chords in the text stay as they are, but the song is always shown transposed. Good when the original should stay readable.</li></ul>", "faq-conflict": "<p>When you save, Dissonance checks whether the song was changed since you opened it – by somebody else, on another device or directly in the file. If so, it asks whether you want to overwrite anyway instead of silently losing something. If you overwrite, the other version stays in the history; if you cancel, your text stays in the editor, and you can copy it, reload the song and work your changes in.</p>", "faq-vis": "<p>Every song and every songbook is either 🌐 <b>public</b> – everybody sees it, guests too if the server lets guests in – or 🔒 <b>private</b> – only its owner, collaborators and admins. New songs and songbooks are public unless you choose otherwise.</p>\n        <p>Where to set it: for a song in the editor ⋯ → <i>Visible to</i>, for a songbook ⋯ → Visibility, when importing before you save, for many songs at once with ☑ Select.</p>\n        <p>Songs and songbooks are separate: <b>a songbook never makes a song visible.</b> In a public songbook others only see the songs they may see anyway; private songs stay hidden. Exception: a share link and campfire mode also show the private songs of the songbook's owner – never private songs of others.</p>", "faq-collab": "<p>The owner of a song or songbook invites others: in the editor ⋯ → 👥 Collaborators for a song, in the songbook ⋯ → 👥 Collaborators for a songbook. Pick particular people or allow every signed-in user.</p>\n        <ul><li>Collaborators on a <b>song</b> may edit exactly that song and restore old versions – also when it is private.</li>\n        <li>Collaborators on a <b>songbook</b> may add, remove and sort songs and edit the songbook owner's songs in it.</li>\n        <li>Deleting, visibility, share links, campfire mode and the list of collaborators stay with the owner (and the admins).</li></ul>\n        <p>Songs you work on carry the tag 👥 team; the history shows who saved which version.</p>", "faq-bookedit": "<p>Collaborating on a songbook gives rights to the songs of <b>the songbook's owner</b> in it – never to songs that belong to somebody else. In detail:</p>\n        <ul><li><b>The owner of a song</b> may always edit it.</li>\n        <li><b>Collaborators on the songbook</b> may edit the songbook owner's songs in it.</li>\n        <li><b>Collaborators on a song</b> may edit that song, whichever songbook it is in.</li>\n        <li><b>Admins</b> may do everything.</li></ul>\n        <p>Example: Anna owns the songbook, Ben collaborates. Ben may change Anna's songs in the book and add his own – but those stay Ben's songs, Anna may not change them. A song by Clara in the book may be changed by neither of them unless Clara invites them to that song. Otherwise ⋯ → ⧉ My own version helps: a copy that belongs to you.</p>", "faq-sites": "<p>Dissonance understands links and saved pages from <b>Ultimate Guitar</b> and <b>Ukulele-Tabs.com</b> (＋ → Import). For any other site:</p>\n        <ul><li>Copy the song (“chords over lyrics”) and paste it in the import under <i>Paste text</i> – Dissonance converts it to ChordPro. Check the preview before you save.</li>\n        <li>If the site offers ChordPro files, upload them under <i>ChordPro file(s)</i>.</li></ul>\n        <p>Want your favourite site to work straight from a link? <b>Ask the developer to support it</b>: open an <a href=\"https://github.com/wilderMann/dissonance/issues\" target=\"_blank\" rel=\"noopener\">issue</a> on GitHub with the site's name and an example link. Or build it in yourself – the conversion lives in <code>ug2chordpro.py</code>, and a <a href=\"https://github.com/wilderMann/dissonance/pulls\" target=\"_blank\" rel=\"noopener\">pull request</a> is very welcome.</p>", "faq-more": "Another question, found a bug or have an idea? <a href=\"https://github.com/wilderMann/dissonance/issues\" target=\"_blank\" rel=\"noopener\">Tell us on GitHub</a>."};
+const HINTS_EN = {"editor": "ChordPro: <code>{title: …}</code>, <code>{artist: …}</code>, chords in square brackets in the lyrics <code>[Am]Hello</code>, sections <code>{start_of_chorus: Chorus}</code> … <code>{end_of_chorus}</code>, notes <code>{comment: …}</code>. File name = “Artist - Title”.", "cho": "ChordPro files (.cho, .chordpro, .chopro, .crd, .pro, .txt). Several songs in one file (separated by <code>{new_song}</code>) are imported one by one. Without <code>{title}</code> the file name is used (“Artist - Title”). Plain “chords over lyrics” files are converted.", "faq-where": "<p>In the song list (<b>Songs</b> at the top) – every song you may see, sorted by title. The search finds title and artist. One is missing?</p>\n        <ul><li>Is a filter on? ♥ next to the sort order shows only your favorites; clear the search field as well.</li>\n        <li class=\"needs-auth\">Private songs (🔒) only appear when you are signed in – for their owner, collaborators and admins.</li>\n        <li>Deleted? At the very bottom of the song list: <i>Restore deleted songs</i>.</li>\n        <li>Without a connection you only see songs you have opened before or stored on the device with <i>Save offline</i>.</li></ul>\n        <p>On the server every song is a plain text file (<code>Artist - Title.cho</code>) in the songs folder. Whoever runs the server can back them up or change them with any text editor – Dissonance notices the change and records a version.</p>", "faq-word": "<p>Not directly – there is no Word export. Instead:</p>\n        <ul><li><b>PDF</b>: in a song ⋯ → 🖨 Print and choose “Save as PDF” as the printer; a whole songbook via ⋯ → 🖨 Print / download. Word can open PDFs and turns them into an editable document (the layout may shift a little).</li>\n        <li><b>ChordPro</b>: in a song ⋯ → ⇩ Download (.cho), a songbook as one .cho file or as a ZIP. It is plain text: Word and any editor open it, the chords then stand in square brackets in the lyrics, like <code>[Am]Hello</code>.</li></ul>", "faq-cho": "<p><a href=\"https://www.chordpro.org/\" target=\"_blank\" rel=\"noopener\">ChordPro</a> is an open, widely used text format for songs with chords; a .cho file is one song in this format. It is plain text you can read and write by hand: chords go in square brackets right before the syllable they are played on, everything else in curly braces.</p>\n        <pre>{title: Example}\n{artist: Somebody}\n{key: G}\n\n{start_of_chorus}\n[G]Sing it [D]loud, [Em]sing it [C]clear\n{end_of_chorus}</pre>\n        <p>Dissonance shows the chords above the lyrics. Because it is a standard, many other songbook programs read these files too – your songs are not tied to Dissonance. When importing, Dissonance also understands <code>.chordpro</code>, <code>.chopro</code>, <code>.crd</code> and <code>.pro</code>.</p>", "faq-bulk": "<p>In the song list tap ☑ Select, tick the songs – or search or filter first and take <i>All shown</i> – then <i>Edit …</i>.</p>\n        <p>You can change key, instrument, transposition, songbook (add or remove) and delete<span class=\"needs-auth\">; with login also visibility and collaborators, and admins can change the owner</span>. Songs you may not change are skipped and listed afterwards. Text changes appear in each song's history as one “bulk edit” version.</p>", "faq-undo": "<p>As long as you haven't saved: <i>Cancel</i> throws the changes away. After that the history helps: in the editor ⋯ → 🕘 History. Every save is a version with its date <span class=\"needs-auth\">and who made it</span>; you see what changed and can restore any version. That adds a new version – nothing is lost, not even the one you are replacing.</p>", "faq-key": "<p>Two ways:</p>\n        <ul><li><b>In the editor</b> ♭ and ♯ rewrite every chord in the text a semitone lower or higher. Then save – the song is in the new key for everybody.</li>\n        <li><b>In play mode</b> ♭ ♯ (under ⋯) only shift what you see. <i>Remember key</i> stores that as <code>{transpose: n}</code> in the song: the chords in the text stay as they are, but the song is always shown transposed. Good when the original should stay readable.</li></ul>", "faq-conflict": "<p>When you save, Dissonance checks whether the song was changed since you opened it – by somebody else, on another device or directly in the file. If so, it asks whether you want to overwrite anyway instead of silently losing something. If you overwrite, the other version stays in the history; if you cancel, your text stays in the editor, and you can copy it, reload the song and work your changes in.</p>", "faq-vis": "<p>Every song and every songbook is either 🌐 <b>public</b> – everybody sees it, guests too if the server lets guests in – or 🔒 <b>private</b> – only its owner, collaborators and admins. New songs and songbooks are public unless you choose otherwise.</p>\n        <p>Where to set it: for a song in the editor ⋯ → <i>Visible to</i>, for a songbook ⋯ → Visibility, when importing before you save, for many songs at once with ☑ Select.</p>\n        <p>Songs and songbooks are separate: <b>a songbook never makes a song visible.</b> In a public songbook others only see the songs they may see anyway; private songs stay hidden. Exception: a share link and campfire mode also show the private songs of the songbook's owner when the owner or a collaborator started them – never private songs of others.</p>", "faq-collab": "<p>The owner of a song or songbook invites others: in the editor ⋯ → 👥 Collaborators for a song, in the songbook ⋯ → 👥 Collaborators for a songbook. Pick particular people or allow every signed-in user.</p>\n        <ul><li>Collaborators on a <b>song</b> may edit exactly that song and restore old versions – also when it is private.</li>\n        <li>Collaborators on a <b>songbook</b> may add, remove and sort songs and edit the songbook owner's songs in it.</li>\n        <li>On private songs and songbooks collaborators may also make share links and start campfire mode.</li>\n        <li>Deleting, visibility and the list of collaborators stay with the owner (and the admins).</li></ul>\n        <p>Songs you work on carry the tag 👥 team; the history shows who saved which version.</p>", "faq-bookedit": "<p>Collaborating on a songbook gives rights to the songs of <b>the songbook's owner</b> in it – never to songs that belong to somebody else. In detail:</p>\n        <ul><li><b>The owner of a song</b> may always edit it.</li>\n        <li><b>Collaborators on the songbook</b> may edit the songbook owner's songs in it.</li>\n        <li><b>Collaborators on a song</b> may edit that song, whichever songbook it is in.</li>\n        <li><b>Admins</b> may do everything.</li></ul>\n        <p>Example: Anna owns the songbook, Ben collaborates. Ben may change Anna's songs in the book and add his own – but those stay Ben's songs, Anna may not change them. A song by Clara in the book may be changed by neither of them unless Clara invites them to that song. Otherwise ⋯ → ⧉ My own version helps: a copy that belongs to you.</p>", "faq-sites": "<p>Dissonance understands links and saved pages from <b>Ultimate Guitar</b> and <b>Ukulele-Tabs.com</b> (＋ → Import). For any other site:</p>\n        <ul><li>Copy the song (“chords over lyrics”) and paste it in the import under <i>Paste text</i> – Dissonance converts it to ChordPro. Check the preview before you save.</li>\n        <li>If the site offers ChordPro files, upload them under <i>ChordPro file(s)</i>.</li></ul>\n        <p>Want your favourite site to work straight from a link? <b>Ask the developer to support it</b>: open an <a href=\"https://github.com/wilderMann/dissonance/issues\" target=\"_blank\" rel=\"noopener\">issue</a> on GitHub with the site's name and an example link. Or build it in yourself – every site is a small module in the <code>importers/</code> folder, and a <a href=\"https://github.com/wilderMann/dissonance/pulls\" target=\"_blank\" rel=\"noopener\">pull request</a> is very welcome.</p>", "faq-more": "Another question, found a bug or have an idea? <a href=\"https://github.com/wilderMann/dissonance/issues\" target=\"_blank\" rel=\"noopener\">Tell us on GitHub</a>.", "faq-share": "<p>In a song ⋯ → 🔗 Share, in a songbook ⋯ → 🔗 Share. That makes a secret link: whoever has it can view, play, print and download the song or songbook – without an account, even if it is private. You choose how long it works (1 day to unlimited) and can extend it, replace it with a new one or end it.</p>\n        <ul><li>A <b>public</b> song or songbook may be shared by anybody who is signed in.</li>\n        <li>A <b>private</b> one only by its owner, collaborators and admins.</li></ul>\n        <p>A songbook link shows the public songs in it; the songbook owner's private songs only if the owner or a collaborator made the link. If the song or songbook later becomes private and the person who made the link may no longer share it, their link stops working.</p>", "faq-campfire": "<p>For a camp, a party or an evening by the fire: a songbook is open to <b>everybody</b> for a few days (1 day to 3 weeks) – right at the app's address, <b>without signing in and without a link</b>. Whoever opens the site lands in the songbook (with several open songbooks in a short list) and can play and print. Afterwards it closes by itself.</p>\n        <ul><li>To start it: in the songbook ⋯ → Campfire mode, choose how long, <i>Start</i>. While it runs, the songbook shows a fire badge with the end time; tap it to extend or end campfire mode.</li>\n        <li>Who may: for a <b>public</b> songbook anybody who is signed in, for a <b>private</b> one the owner, collaborators and admins.</li>\n        <li>What people see: the same as with a share link – the public songs and, if the owner or a collaborator started it, the owner's private songs too. Read only, no history, no changes.</li></ul>\n        <p>It also works on servers that otherwise show guests nothing – handy when everybody at the camp should simply open the address.</p>"};
 const lang = (() => {
   const chosen = store.get("lang", "auto");
   if (chosen === "en" || chosen === "de") return chosen;
@@ -2386,7 +2410,7 @@ function searchShape(root, ivs, bass, inst) {
   }
   return best && shapeOf(best);
 }
-/* chord diagrams from ChordPro (chords.json, made by tools/chordpro_chords.py from the ChordPro reference
+/* chord diagrams from ChordPro (chords.json, made by tools/update_chord_tables.py from the ChordPro reference
    implementation, Artistic License 2.0) – used before our own tables; loaded once, also offline (service worker) */
 let CPDB = null, cpRejected = [];
 /* a few entries in ChordPro's tables are wrong (e.g. A#7 at base fret 3 = a C7 shape): a shape with more than one
@@ -2693,6 +2717,12 @@ async function route() {
   if (modern) { history.replaceState(null, "", "#" + modern); return route(); }
   const h = decodeURIComponent(raw);
   let m;
+  /* share link of a song: #/share/song/<token> – read-only, works without an account */
+  songShareTok = null;
+  if ((m = h.match(/^\/share\/song\/([\w-]{16,64})$/))) {
+    songShareTok = m[1]; shareTok = null; bookCtx = null;
+    return openSong(m[1], false);
+  }
   /* share link of a songbook: #/share/<token>[/print | /song/<id>] – read-only, works without an account */
   if ((m = h.match(/^\/share\/([\w-]{16,64})(?:\/(print)|\/song\/(.+))?$/))) {
     shareTok = m[1];
@@ -2744,9 +2774,11 @@ window.addEventListener("hashchange", () => {
 });
 window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 let shareTok = null;  // set while a songbook is open through its share link
+let songShareTok = null;  // set while a song is open through its own share link
 const bookHash = b => shareTok ? "#/share/" + shareTok : "#/songbook/" + bookSeg(b);  // b: songbook (or its id)
 const bookApi = id => shareTok ? "api/shared/" + shareTok : "api/books/" + id;
-const songApi = f => (shareTok ? "api/shared/" + shareTok + "/songs/" : "api/songs/") + encodeURIComponent(f);
+const songApi = f => songShareTok ? "api/shared-song/" + songShareTok
+  : (shareTok ? "api/shared/" + shareTok + "/songs/" : "api/songs/") + encodeURIComponent(f);
 const songHref = (s, edit, book = bookCtx) =>  // s: a song with id (and file or title); book: songbook or its id
   edit ? "#/edit/" + songSeg(s) : (book ? bookHash(book) + "/" : "#/") + "song/" + songSeg(s);
 const fmtDate = ms => new Date(ms).toLocaleString(locale(), { dateStyle: "medium", timeStyle: "short" });
@@ -2890,9 +2922,10 @@ async function openSong(file, edit, book) {
   if (!r.ok) { cur = null; $("#s-title").textContent = r.error || $t("Fehler"); $("#sheet").replaceChildren(); setNav(); setMode(false); setPlaying(false); return; }
   cur = { id: r.id, file: r.file, mtime: r.mtime, content: r.content, books: r.books || [], tempos: r.tempos || {}, isNew: false,
           editable: r.editable !== false, manage: r.manage !== false, collab: !!r.collab,
-          public: r.public !== false, owner: r.owner || "", mine: !!r.mine, fav: !!r.fav, viaShare: !!r.via_share };
+          public: r.public !== false, owner: r.owner || "", mine: !!r.mine, fav: !!r.fav, viaShare: !!r.via_share,
+          pass_on: !!r.pass_on, share: r.share || null, share_expires: r.share_expires ?? null, share_days: r.share_days };
   steps = (baseTranspose(cur.content) || { n: 0 }).n;
-  canonical(songHref(cur, edit, bookCtx || book));
+  if (!songShareTok) canonical(songHref(cur, edit, bookCtx || book));
   setTitle(); setMode(edit);
 }
 function newSong() {
@@ -2933,6 +2966,8 @@ function setMode(edit) {
   $("#e-vis-row").hidden = !cur || !cur.manage;
   $("#s-books").hidden = !cur || cur.isNew || cur.viaShare;
   $("#s-copy").hidden = edit || !cur || cur.isNew || cur.viaShare;
+  $("#s-share").hidden = !cur || cur.isNew || (!cur.public && !cur.pass_on && !songShareTok);  // someone else's private song: nothing to pass on
+  $("#s-share").classList.toggle("on", !!(cur && cur.share));
   $("#p-keep").hidden = !cur || !cur.editable;
   if (cur) $("#e-vis").value = cur.public ? "1" : "0";
   $("#e-msg").textContent = "";
@@ -3312,11 +3347,12 @@ function drawBook() {
   $("#b-vis").textContent = book.public === false ? "🔒 " + $t("privat") : "🌐 " + $t("öffentlich");
   $("#b-share").hidden = !(book.editable || book.public !== false || book.via_share);  // a private book of someone else: nothing to pass on
   $("#b-share").classList.toggle("on", !!book.share);
+  $("#b-campfire").hidden = !book.pass_on;  // public book: everybody signed in; private: owner, collaborators, admins
   const live = book.songs.filter(s => !s.deleted);
   $("#b-play").hidden = $("#b-random").hidden = !live.length;
   if (live.length) $("#b-play").href = songHref(live[0], false, book);
   drawFireBadge(); $("#b-menu").hidden = true;
-  $("#b-fire-badge").classList.toggle("fire-btn", !!book.manage);
+  $("#b-fire-badge").classList.toggle("fire-btn", !!book.pass_on);
   $("#b-print").href = bookHash(book) + "/print";
   $("#b-cho").href = bookApi(book.id) + "/export.cho";
   $("#b-zip").href = bookApi(book.id) + "/export.zip";
@@ -3479,7 +3515,8 @@ function drawFireLanding(fires) {
 }
 function openCampfire() {
   const on = book.campfire_until;
-  $("#cf2-text").textContent = $t("Für ein Lager oder einen Abend: Solange der Lagerfeuer-Modus läuft, kann jede:r dieses Liederbuch direkt unter {url} öffnen, spielen und drucken – ohne Anmeldung und ohne Link. Private Lieder anderer Personen bleiben verborgen. Danach ist es wieder wie vorher.", { url: location.host });
+  $("#cf2-text").textContent = $t("Für ein Lager oder einen Abend: Solange der Lagerfeuer-Modus läuft, kann jede:r dieses Liederbuch direkt unter {url} öffnen, spielen und drucken – ohne Anmeldung und ohne Link. Danach ist es wieder wie vorher.", { url: location.host })
+    + " " + (book.editable ? $t("Private Lieder anderer Personen bleiben verborgen.") : $t("Es zeigt nur die öffentlichen Lieder darin – private bleiben verborgen."));
   $("#cf2-state").textContent = on ? $t("Läuft bis {date}.", { date: fireUntil(on) }) : $t("Aus.");
   fillFireDays($("#cf2-days"), book.campfire_days || 7);
   $("#cf2-go").textContent = on ? $t("Neu ab jetzt") : $t("Starten");
@@ -3494,7 +3531,7 @@ async function setCampfire(days) {
   loadMe();
 }
 $("#b-campfire").onclick = () => book && openCampfire();
-$("#b-fire-badge").onclick = () => { if (book && book.manage) openCampfire(); };
+$("#b-fire-badge").onclick = () => { if (book && book.pass_on) openCampfire(); };
 $("#cf2-go").onclick = () => setCampfire(+$("#cf2-days").value);
 $("#cf2-stop").onclick = () => { if (confirm($t("Lagerfeuer-Modus beenden? Gäste kommen dann nicht mehr hinein."))) setCampfire(0); };
 $("#cf2-close").onclick = () => $("#dlg-campfire").close();
@@ -3543,12 +3580,18 @@ addEventListener("click", e => { if (!e.target.closest || !e.target.closest(".mw
 addEventListener("keydown", e => { if (e.key === "Escape") closeMenus(); });
 addEventListener("hashchange", closeMenus);
 
-/* share: a secret link opens the book read-only for anyone who has it (also private books, see app.py) */
-const shareUrl = tok => location.origin + location.pathname + "#/share/" + tok;
+/* share: a secret link opens a songbook (#/share/<token>) or a song (#/share/song/<token>) read-only for anyone who
+   has it, also private ones. Who may make one: public – everybody signed in, private – owner, collaborators, admins
+   (pass_on from the server); what a songbook link shows depends on who made it (see link_rule in app.py). */
+let shareFor = null;  // { kind: "book" | "song", obj: book or cur } – what the share dialog is about
+const shareUrl = (tok, kind = "book") => location.origin + location.pathname + "#/share/" + (kind === "song" ? "song/" : "") + tok;
 async function setShare(req) {
-  const r = await api("POST", "api/books/" + book.id + "/share", req).catch(failed());
+  const { kind, obj } = shareFor;
+  const r = await api("POST", (kind === "song" ? "api/songs/" : "api/books/") + obj.id + "/share", req).catch(failed());
   if (!r.ok) { toast(r.error); return false; }
-  book.share = r.share; book.share_expires = r.share_expires; drawBook(); return true;
+  obj.share = r.share; obj.share_expires = r.share_expires;
+  if (kind === "book") drawBook(); else $("#s-share").classList.toggle("on", !!r.share);
+  return true;
 }
 const SHARE_DAYS = [1, 7, 30, 90, 365, 0];
 const daysLabel = d => d === 0 ? $t("unbegrenzt") : d === 1 ? $t("1 Tag") : d === 365 ? $t("1 Jahr")
@@ -3559,49 +3602,62 @@ function fillDays(sel, value) {
   sel.value = String(value);
 }
 function drawExpiry() {
-  const exp = book.share_expires, gone = exp != null && exp <= Date.now(), e = $("#sh-exp");
+  const exp = shareFor.obj.share_expires, gone = exp != null && exp <= Date.now(), e = $("#sh-exp");
   e.textContent = exp == null ? $t("läuft nicht ab") : gone ? $t("abgelaufen am {date} – wähle eine Dauer, um ihn wieder zu aktivieren", { date: fmtDate(exp) })
     : $t("bis {date}", { date: fmtDate(exp) });
   e.classList.toggle("expired", gone);
 }
 function drawShare() {
-  $("#sh-lifebox").hidden = !book.manage;
-  if (book.manage) {
+  const { kind, obj } = shareFor, can = !!obj.pass_on, song = kind === "song";
+  $("#sh-title").textContent = song ? $t("Lied teilen") : $t("Liederbuch teilen");
+  $("#sh-lifebox").hidden = $("#sh-renew").hidden = $("#sh-off").hidden = !can;
+  if (can) {
     // preselect the lifetime the link has now (rounded), otherwise the default
-    const left = book.share_expires == null ? 0 : Math.round((book.share_expires - Date.now()) / 86400000);
-    fillDays($("#sh-days"), book.share_expires == null ? 0 : SHARE_DAYS.includes(left) ? left : book.share_days ?? 30);
+    const left = obj.share_expires == null ? 0 : Math.round((obj.share_expires - Date.now()) / 86400000);
+    fillDays($("#sh-days"), obj.share_expires == null ? 0 : SHARE_DAYS.includes(left) ? left : obj.share_days ?? 30);
     drawExpiry();
   }
-  const own = !!book.manage, link = own ? shareUrl(book.share) : shareTok ? shareUrl(shareTok) : location.origin + location.pathname + "#/songbook/" + bookSeg(book);
-  $("#sh-link").value = link;
-  $("#sh-text").textContent = own
-    ? $t("Wer diesen Link hat, kann das Liederbuch ansehen, spielen, drucken und herunterladen – ohne Konto, auch wenn es privat ist. Ändern kann es nur, wer es auch jetzt schon darf. Private Lieder anderer Personen bleiben verborgen.")
-    : $t("Link zu diesem Liederbuch zum Weitergeben.");
+  const here = location.origin + location.pathname;
+  $("#sh-link").value = can ? shareUrl(obj.share, kind)
+    : song ? (songShareTok ? shareUrl(songShareTok, "song") : here + "#/song/" + songSeg(obj))
+    : shareTok ? shareUrl(shareTok) : here + "#/songbook/" + bookSeg(obj);
+  $("#sh-text").textContent = !can ? (song ? $t("Link zu diesem Lied zum Weitergeben.") : $t("Link zu diesem Liederbuch zum Weitergeben."))
+    : song ? $t("Wer diesen Link hat, kann das Lied ansehen, spielen, drucken und herunterladen – ohne Konto, auch wenn es privat ist. Ändern kann es nur, wer es auch jetzt schon darf.")
+    : obj.editable ? $t("Wer diesen Link hat, kann das Liederbuch ansehen, spielen, drucken und herunterladen – ohne Konto, auch wenn es privat ist. Ändern kann es nur, wer es auch jetzt schon darf. Private Lieder anderer Personen bleiben verborgen.")
+    : $t("Wer diesen Link hat, kann das Liederbuch ansehen, spielen, drucken und herunterladen – ohne Konto. Er zeigt nur die öffentlichen Lieder darin.");
   $("#sh-native").hidden = !navigator.share;
 }
-$("#b-share").onclick = async () => {
-  if (book.manage && !book.share && !(await setShare({ on: true }))) return;
+async function openShare(kind, obj) {
+  shareFor = { kind, obj };
+  if (obj.pass_on && !obj.share && !(await setShare({ on: true }))) return;
   drawShare(); $("#dlg-share").showModal(); $("#sh-link").select();
-};
+}
+$("#b-share").onclick = () => book && openShare("book", book);
+$("#s-share").onclick = () => cur && openShare("song", cur);
 $("#sh-copy").onclick = async () => {
   const v = $("#sh-link").value;
   try { await navigator.clipboard.writeText(v); } catch { $("#sh-link").select(); document.execCommand("copy"); }
   toast($t("Link kopiert"));
 };
-$("#sh-native").onclick = () => navigator.share({ title: book.name, url: $("#sh-link").value }).catch(() => {});
+$("#sh-native").onclick = () => navigator.share({
+  title: shareFor.kind === "song" ? directive(shareFor.obj.content, "title|t") || "Dissonance" : shareFor.obj.name,
+  url: $("#sh-link").value }).catch(() => {});
 $("#sh-renew").onclick = async () => {
   if (confirm($t("Neuen Link erzeugen? Der bisherige Link funktioniert dann nicht mehr.")) && await setShare({ on: true, renew: true })) { drawShare(); toast($t("Neuer Link erzeugt")); }
 };
 $("#sh-off").onclick = async () => {
   if (!confirm($t("Nicht mehr teilen? Der Link funktioniert dann nicht mehr."))) return;
-  if (await setShare({ on: false })) { $("#dlg-share").close(); toast($t("Liederbuch wird nicht mehr geteilt")); }
+  if (await setShare({ on: false })) {
+    $("#dlg-share").close();
+    toast(shareFor.kind === "song" ? $t("Lied wird nicht mehr geteilt") : $t("Liederbuch wird nicht mehr geteilt"));
+  }
 };
 $("#sh-close").onclick = () => $("#dlg-share").close();
 $("#sh-days").onchange = async () => {
   const days = +$("#sh-days").value;
   if (await setShare({ on: true, days })) {
     drawExpiry();
-    toast(book.share_expires == null ? $t("Link läuft jetzt nicht mehr ab") : $t("Link gilt jetzt bis {date}", { date: fmtDate(book.share_expires) }));
+    toast(shareFor.obj.share_expires == null ? $t("Link läuft jetzt nicht mehr ab") : $t("Link gilt jetzt bis {date}", { date: fmtDate(shareFor.obj.share_expires) }));
   }
 };
 
@@ -4890,10 +4946,10 @@ const closePlayExtra = () => { if (!$("#p-extra").hidden) $("#p-more").onclick()
 const VIS_AND_COLLAB = ["Lieder und Liederbücher – wer sieht was?",
   "Sichtbarkeit und Mitarbeit stellst du für Lieder und für Liederbücher getrennt ein.\n" +
   "• Ein Liederbuch macht kein Lied sichtbar: In einem öffentlichen Buch sehen andere nur die Lieder, die sie ohnehin sehen dürfen – private Lieder bleiben verborgen.\n" +
-  "• Ausnahme Teilen-Link und Lagerfeuer-Modus: Sie zeigen auch die privaten Lieder dessen, dem das Buch gehört – private Lieder anderer nie.\n" +
+  "• Ausnahme Teilen-Link und Lagerfeuer-Modus: Gestartet vom Besitzer oder von jemandem, der mitarbeitet, zeigen sie auch die privaten Lieder dessen, dem das Buch gehört – private Lieder anderer nie.\n" +
   "• Wer an einem Liederbuch mitarbeitet, darf Lieder hinzufügen, entfernen und sortieren und die Lieder des Buch-Besitzers darin bearbeiten.\n" +
   "• Wer an einem Lied mitarbeitet, darf nur dieses Lied bearbeiten.\n" +
-  "Mitarbeitende sehen auch private Lieder und Bücher, an denen sie mitarbeiten. Sichtbarkeit, Teilen, Mitarbeit und Löschen bleiben beim Besitzer (und den Admins)."];
+  "Mitarbeitende sehen auch private Lieder und Bücher, an denen sie mitarbeiten. Teilen und den Lagerfeuer-Modus darf bei öffentlichen Liedern und Büchern jede:r Angemeldete starten, bei privaten, wer mitarbeitet. Sichtbarkeit, Mitarbeit und Löschen bleiben beim Besitzer (und den Admins)."];
 const TOURS = {
   list: [
     { title: "Willkommen bei Dissonance!", text: "Eine kurze Einführung zu dieser Seite. Mit den Pfeilen blätterst du weiter, „Überspringen“ beendet sie. In den Einstellungen kannst du die Einführungen jederzeit wieder einschalten." },

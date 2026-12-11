@@ -15,6 +15,6 @@ All settings are environment variables. The login settings (`OIDC_…`) are in [
 | `CONNECTION_LIMIT` | `200` | Open connections at most (more wait) |
 | `SERVER` | `waitress` | `builtin` forces Python's built-in server (development) |
 | `GUEST_ACCESS` | `on` | With login: `off` shows people who are not signed in nothing but the sign-in page (share links and campfire mode still work). Use it when the server is reachable from the internet – lyrics are usually copyrighted |
-| `REQUIRE_DB` | `off` | `on` once the database exists: the app never creates a new one – it refuses to start, and `/healthz` reports 503, when `SONG_DIR/.liederbuch.db` is missing. Protects you when the song folder (network share, ZFS dataset, USB disk) is not mounted: otherwise the app would start with an empty database and show no songs |
+| `REQUIRE_DB` | `off` | `on` once the database exists: the app never creates a new one – it refuses to start, and `/healthz` reports 503, when `SONG_DIR/.dissonance.db` is missing. Protects you when the song folder (network share, ZFS dataset, USB disk) is not mounted: otherwise the app would start with an empty database and show no songs |
 
 The default lifetime of share links is set in the app (Server settings, admins only).

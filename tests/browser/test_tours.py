@@ -151,15 +151,15 @@ try:
     m.js("document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true}))")
     check("Esc ends the tour", wait(f"!{TIP}") and "import" in tour_seen())
     if LOGIN:
-        # someone else's songbook: no campfire, visibility or collaborators
+        # someone else's public songbook: share and campfire (everybody signed in may), no visibility or collaborators
         api("POST", "api/visibility", {"book": bk["id"], "public": True})
         sign_out()
         sign_in({"sub": "b-2", "preferred_username": "bob", "name": "Bob"})
         go(f"/songbook/{bk['id']}")
         check("bob: songbook tour", wait(TIP, 5) and title() == "Ein Liederbuch", title())
         steps = walk()
-        check("bob: only what he may use", not {"Lagerfeuer-Modus", "Sichtbarkeit", "Mitarbeit", "Reihenfolge"} & set(steps)
-              and "Teilen" in steps and "Lieder und Liederbücher – wer sieht was?" in steps, steps)
+        check("bob: only what he may use", not {"Sichtbarkeit", "Mitarbeit", "Reihenfolge"} & set(steps)
+              and "Teilen" in steps and "Lagerfeuer-Modus" in steps and "Lieder und Liederbücher – wer sieht was?" in steps, steps)
     # settings: switch off and on
     go("/settings")
     check("settings: switch shown and on", wait("document.querySelector('#set-tours-on').offsetParent !== null") and m.js("return document.querySelector('#set-tours-on').checked"))

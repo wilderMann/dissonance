@@ -7,7 +7,8 @@ from pathlib import Path
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 sys.path.insert(0, ROOT)
-import test_ug2chordpro as t  # noqa: E402
+sys.path.insert(0, os.path.join(ROOT, "tests", "unit"))
+import helpers as t  # noqa: E402  (FakeKeycloak)
 import app  # noqa: E402
 import auth  # noqa: E402
 

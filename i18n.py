@@ -13,6 +13,8 @@ EN = {
     "Das darf nur, wer es angelegt hat (oder ein Admin).": "Only the person who created it (or an admin) may do that.",
     "Das darf nur, wer es angelegt hat, wer mitarbeitet (oder ein Admin).":
         "Only the person who created it, collaborators (or an admin) may do that.",
+    "Bei privaten Liedern und Liederbüchern darf das nur, wem es gehört, wer mitarbeitet (oder ein Admin).":
+        "For private songs and songbooks only the owner, collaborators (or an admin) may do that.",
     "Lied zu groß.": "Song too large.",
     "Bitte einen Titel angeben: {{title: …}}": "Please add a title: {{title: …}}",
     "Das Lied wurde inzwischen gelöscht.": "The song has been deleted in the meantime.",

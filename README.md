@@ -1,4 +1,4 @@
-<p align="center"><img src="icons/amber/icon-192.png" width="96" alt="Dissonance logo: a pixel-art D shaped like a note, with a rainbow glitch"></p>
+<p align="center"><img src="web/icons/amber/icon-192.png" width="96" alt="Dissonance logo: a pixel-art D shaped like a note, with a rainbow glitch"></p>
 
 # Dissonance
 
@@ -145,16 +145,16 @@ Contributions of every size are welcome – you don't have to write code to help
   few rules (no new dependencies, every text in German and English) and how to run the tests.
 - **Want songs from another website?** The import understands links from Ultimate Guitar and Ukulele-Tabs.com. If
   you'd like another site supported, [open an issue](https://github.com/wilderMann/dissonance/issues) with the site's
-  name and an example link – or add it yourself: the converters live in [`ug2chordpro.py`](ug2chordpro.py), and a pull
-  request with a converter and a test is the fastest way to get it in.
+  name and an example link – or add it yourself: every site is one small module in [`importers/`](importers/) (see
+  [development](docs/development.md#development)), and a pull request with the module and a test is the fastest way to get it in.
 - **Translate the app.** Dissonance speaks English and German. To add your language, or to improve a translation,
   [open an issue](https://github.com/wilderMann/dissonance/issues) and say which language – the interface texts are in
-  `index.html` (`I18N_EN`, `HINTS_EN`) and the server messages in [`i18n.py`](i18n.py), each German text with its
+  `web/index.html` (`I18N_EN`, `HINTS_EN`) and the server messages in [`i18n.py`](i18n.py), each German text with its
   translation next to it.
 - **Report bugs and share ideas** in the [issues](https://github.com/wilderMann/dissonance/issues). The app's own
   help page (menu → *Help and FAQ*) answers the most common questions.
 
 ## License
 
-[GPL-3.0](LICENSE). `chords.json` contains chord definitions from [ChordPro](https://www.chordpro.org)
+[GPL-3.0](LICENSE). `web/chords.json` contains chord definitions from [ChordPro](https://www.chordpro.org)
 (Artistic License 2.0).

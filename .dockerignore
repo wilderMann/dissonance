@@ -2,13 +2,8 @@
 !app.py
 !auth.py
 !i18n.py
-!ug2chordpro.py
-!index.html
-!sw.js
-!manifest.webmanifest
-!icons
-!nosleep.mp4
-!nosleep.webm
-!chords.json
+!importers
+!web
 !requirements.txt
 !VERSION
+**/__pycache__

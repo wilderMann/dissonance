@@ -97,9 +97,10 @@ Docker example with a secret file:
 | See, play, print, download public songs and songbooks | ✓ (not with `GUEST_ACCESS=off`) | ✓ | ✓ |
 | Create and import songs and songbooks (public or private) | | ✓ | ✓ |
 | Edit | | own items + where they collaborate | everything |
-| Delete, change visibility, share link, collaborators | | own items | everything |
+| Share link, campfire mode | | public items + own + where they collaborate | everything |
+| Delete, change visibility, collaborators | | own items | everything |
 | See private items | | own + where they collaborate | all |
-| Open a shared songbook (link) | ✓ | ✓ | ✓ |
+| Open a shared song or songbook (link) | ✓ | ✓ | ✓ |
 | Favorites | in the browser | own list | own list |
 | Server settings (defaults, users, activity) | | | ✓ |
 | Change the owner of songs (bulk edit) | | | ✓ |
