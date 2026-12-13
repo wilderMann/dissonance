@@ -5,6 +5,12 @@ have to change something in your setup (see the notes of that release).
 
 ## [Unreleased]
 
+- Tuner: a line below the meter shows the pitch since the pluck, scrolling down – coloured by whether you are getting
+  closer to the note, moving away from it or are in tune. The note and the string buttons are drawn in pixel letters;
+  in tune the note glitches instead of turning green.
+- Fixed: the tuner showed the G string as the high E (and the low E as D, the D string as the high E, the ukulele C
+  as A) when the microphone mostly heard the string an octave higher; the needle then stuck at +50 cents. A string's
+  octave now counts as that string. On narrow phones the tuner's ✕ was cut off.
 - Help and FAQ: a new page in the menu (👤 or ⚙ → *Help and FAQ*, `#/help`) answers the common questions – where your
   songs are, Word and PDF, what ChordPro and `.cho` files are, editing several songs at once, getting an old version
   back, changing the key for good, saving while somebody else edits, how visibility and collaboration of songs and
