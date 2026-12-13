@@ -60,6 +60,18 @@ have to change something in your setup (see the notes of that release).
   - Tools renamed after what they do: `tools/update_chord_tables.py` (was `chordpro_chords.py`),
     `tools/make_app_icons.py` (was `make_icons.py`).
 
+## [1.2.1] – 2026-12-13
+
+- Fixed: the tuner showed the G string as the high E (and the low E as D, the D string as the high E, the ukulele C
+  as A) when the microphone mostly heard the string an octave higher – common with phone microphones, which cut the
+  bass; the needle then stuck at +50 cents. A string's octave (or double octave) now counts as that string, also
+  when a string is tapped.
+- Tuner: a new pluck starts the reading afresh (no smoothing across plucks), so the noisy first moment of the
+  previous pluck no longer lingers in the display.
+- Fixed: on narrow phones the tuner's ✕ was cut off.
+- Tests: the tuner is now also checked with real recordings (steel-string guitar: each string in tune and while
+  tuning; a kalimba for the pitch detection).
+
 ## [1.2.0] – 2026-12-09
 
 - README: new screenshots (pixel icons, editor, phone, a song in the A5 booklet next to a page of ASCII art) and
