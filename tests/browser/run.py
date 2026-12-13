@@ -37,6 +37,7 @@ TESTS = [
     ("test_favorites_login.py", [1400], "login"),
     ("test_play_layout.py", [390, 1400], "app"),
     ("test_tuner.py", [390, 1400], "app"),
+    ("test_tuner_audio.py", [1400], "app"),
     ("test_share.py", [390, 1400], "login"),
     ("test_share_song.py", [390, 1400], "login"),
     ("test_collab.py", [390, 1400], "login"),

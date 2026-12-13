@@ -4998,7 +4998,7 @@ function showPitch(hz) {
       needle.classList.remove("live"); $("#tu-info").textContent = $t("Warte auf einen Ton …");
       tuner.ok = false; showNote(tuner.shown === "–" ? null : tuner.shown, false);  // silence: the note comes to rest
     }
-    return;
+    return null;
   }
   tuner.quiet = 0;
   let midi = 69 + 12 * Math.log2(hz / a4);
@@ -5032,6 +5032,7 @@ function showPitch(hz) {
   if (ok && notes.includes(target) && !tuner.tuned.has(target)) {
     tuner.tuned.add(target); drawTuner();
   }
+  return { target, cents: tuner.cents, ok };
 }
 /* trace: one line per pluck, newest point at the top (under the needle), older points move down and fade.
    Colour per stretch: in tune (±5 ct), getting closer to the note, moving away from it (compared with 0.3 s before). */
@@ -5082,7 +5083,12 @@ function traceDraw() {
 function tick() {
   const an = tuner.an; if (!an) return;
   const raw = new Float32Array(an.fftSize); an.getFloatTimeDomainData(raw);
-  let buf = raw, sr = tuner.ctx.sampleRate;
+  tuneBlock(raw, tuner.ctx.sampleRate);
+  traceDraw();
+}
+/* one block of microphone samples (the newest fftSize samples, every 50 ms) -> pitch -> display; returns what is shown */
+function tuneBlock(raw, sr) {
+  let buf = raw;
   if (sr > 30000) {  // halve the rate (average pairs): 4x less work, still plenty for strings up to ~1 kHz
     buf = new Float32Array(raw.length >> 1);
     for (let i = 0; i < buf.length; i++) buf[i] = (raw[2 * i] + raw[2 * i + 1]) / 2;
@@ -5097,8 +5103,18 @@ function tick() {
   // median of the last readings: plucks start with noise and harmonics
   if (hz) { tuner.hist.push(hz); if (tuner.hist.length > 5) tuner.hist.shift(); } else tuner.hist = [];
   const med = tuner.hist.length >= 3 ? [...tuner.hist].sort((x, y) => x - y)[tuner.hist.length >> 1] : 0;
-  showPitch(med);
-  traceDraw();
+  return showPitch(med);
+}
+/* (tests) a recording through the tuner as the microphone would deliver it: 4096-sample window every 50 ms;
+   returns [seconds, string or note (MIDI), cents, in tune] per block, null for blocks without a reading */
+function tunerReplay(samples, sr, tuningKey = "guitar") {
+  tuning = tuningKey; Object.assign(tuner, { lock: null, near: null, cents: null, hist: [], quiet: 99, ok: false, rms: 0, segs: [], target: null });
+  const out = [], hop = Math.round(sr * 0.05);
+  for (let end = 4096; end <= samples.length; end += hop) {
+    const r = tuneBlock(samples.subarray(end - 4096, end), sr);
+    out.push(r ? [end / sr, r.target, r.cents, r.ok] : null);
+  }
+  return out;
 }
 async function openTuner(inst) {
   tuning = tuningFor(inst || instrument);

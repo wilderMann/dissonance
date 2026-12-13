@@ -74,6 +74,9 @@ Important rules in the code:
   (`GUEST_ACCESS=off`), plus `slowstart` (`slow_start_server.py`: warm-up waits until the test creates
   `SONG_DIR/.go`). Headless Firefox windows are at least 500 px wide, so phone widths are simulated with browser
   zoom. Each run gets a fresh copy of the invented songs in `tests/browser/fixtures/`.
+  `test_tuner_audio.py` feeds real recordings (`tests/browser/fixtures/audio/`, steel-string guitar, phone, lossless
+  FLAC) through the tuner block by block (`tunerReplay()` in `web/index.html`): right string, in tune, and the
+  high → low → overshoot → in tune path. Change the pitch detection only with this test green.
 - Run a single test: `python3 tests/browser/run.py test_play --width 390 -v`. Screenshots and PDFs land in
   `tests/browser/out/` (not committed).
 - `run.py` runs several tests at once (default: half the CPU cores, at most 6; `--jobs 1` = one after the other). Each

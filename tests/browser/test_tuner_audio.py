@@ -1,0 +1,48 @@
+"""Tuner on real recordings (fixtures/audio, guitar with steel strings): the right string, in tune where it is,
+and the high -> low -> overshoot -> in tune path while tuning."""
+import base64, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from browser import BASE, FIXTURES, Browser, check, finish  # noqa: E402
+
+AUDIO = os.path.join(FIXTURES, "audio")
+STRINGS = {"e2": 40, "a2": 45, "d3": 50, "g3": 55, "b3": 59, "e4": 64}
+
+b = Browser()
+m, wait = b.m, b.wait
+try:
+    m.cmd("WebDriver:Navigate", {"url": BASE + "/#/"})
+    wait("document.querySelectorAll('#songs a').length>0")
+
+    def replay(name):
+        data = base64.b64encode(open(os.path.join(AUDIO, name + ".flac"), "rb").read()).decode()
+        return m.js("""const bytes = Uint8Array.from(atob(arguments[0]), c => c.charCodeAt(0));
+          return new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes.buffer)
+            .then(a => tunerReplay(a.getChannelData(0), a.sampleRate, 'guitar'));""", data)
+
+    def median(xs):
+        xs = sorted(xs)
+        return xs[len(xs) // 2] if xs else None
+
+    for s, midi in STRINGS.items():
+        # in tune: (almost) every reading names this string, the median is within ±6 cents
+        r = [x for x in replay(s + "-in-tune") if x]
+        right = sum(1 for x in r if x[1] == midi)
+        med = median([x[2] for x in r if x[1] == midi])
+        check(f"{s} in tune: string recognised, about 0 cents", len(r) >= 5 and right >= 0.97 * len(r) and abs(med) <= 6,
+              (len(r), right, med))
+        # tuning: too high, then too low, then (after the overshoot) in tune at the end
+        r = [x for x in replay(s + "-high-low-tune") if x]
+        right = sum(1 for x in r if x[1] == midi)
+        mine = [x for x in r if x[1] == midi]
+        hi = next((i for i, x in enumerate(mine) if x[2] > 15), None)
+        lo = next((i for i, x in enumerate(mine) if hi is not None and i > hi and x[2] < -15), None)
+        over = next((i for i, x in enumerate(mine) if lo is not None and i > lo and x[2] > 5), None)
+        # the last 2 s: about 0 cents, mostly shown as in tune (a fresh pluck reads sharp for a moment on steel strings)
+        end = [x for x in mine if x[0] > mine[-1][0] - 2] if mine else []
+        ok_share = sum(1 for x in end if x[3]) / len(end) if end else 0
+        check(f"{s} tuning: string recognised, high -> low -> overshoot -> in tune",
+              right >= 0.95 * len(r) and None not in (hi, lo, over) and abs(median([x[2] for x in end])) <= 6 and ok_share >= 0.5,
+              (len(r), right, hi, lo, over, median([x[2] for x in end]), round(ok_share, 2)))
+finally:
+    b.close()
+finish()
