@@ -43,6 +43,33 @@ try:
         check(f"{s} tuning: string recognised, high -> low -> overshoot -> in tune",
               right >= 0.95 * len(r) and None not in (hi, lo, over) and abs(median([x[2] for x in end])) <= 6 and ok_share >= 0.5,
               (len(r), right, hi, lo, over, median([x[2] for x in end]), round(ok_share, 2)))
+
+    # kalimba (no tuning for it): the pitch detection alone, as tick() runs it, on the notes C4–F5 – every reading is the
+    # right note (no octave errors). G5–E6 are not checked: hardly any readings (see fixtures/audio/README.md).
+    data = base64.b64encode(open(os.path.join(AUDIO, "kalimba-c4-e6.flac"), "rb").read()).decode()
+    onsets = [2.6, 4.3, 6.0, 7.6, 9.25, 10.9, 12.6, 14.15, 15.85, 17.45, 19.25, 20.9]
+    notes = [60, 62, 64, 65, 67, 69, 71, 72, 74, 76, 77]  # C4 … F5
+    reads = m.js("""const bytes = Uint8Array.from(atob(arguments[0]), c => c.charCodeAt(0)), on = arguments[1];
+      return new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes.buffer).then(a => {
+        const x = a.getChannelData(0), sr = a.sampleRate, out = [];
+        for (let k = 0; k + 1 < on.length; k++) {
+          const r = []; let hist = [];
+          for (let end = Math.round(on[k] * sr) + 4096; end < on[k + 1] * sr; end += sr / 20) {
+            const raw = x.subarray(end - 4096, end), buf = new Float32Array(2048);
+            for (let i = 0; i < 2048; i++) buf[i] = (raw[2 * i] + raw[2 * i + 1]) / 2;
+            const hz = detectPitch(buf, sr / 2);
+            if (hz) { hist.push(hz); if (hist.length > 5) hist.shift(); } else hist = [];
+            if (hist.length >= 3) r.push(69 + 12 * Math.log2([...hist].sort((p, q) => p - q)[hist.length >> 1] / 440));
+          }
+          out.push(r);
+        }
+        return out; });""", data, onsets)
+    bad = {}
+    for want, r in zip(notes, reads):
+        wrong = [round(x, 1) for x in r if abs(x - want) >= 0.5]
+        if len(r) < 5 or wrong:
+            bad[want] = (len(r), wrong[:3])
+    check("kalimba C4–F5: every reading is the right note", not bad, bad)
 finally:
     b.close()
 finish()
