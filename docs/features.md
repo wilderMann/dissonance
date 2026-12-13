@@ -58,7 +58,9 @@
 - **Chord diagrams** for guitar or ukulele – above the song or in a column next to it that stays visible while
   scrolling, with finger numbers. Fingerings come from [ChordPro](https://www.chordpro.org)'s chord tables (≈ 1,150
   guitar and 220 ukulele chord names); anything not in there from movable barre shapes and a search for the easiest
-  grip. `{define}` lines in a song take precedence.
+  grip. `{define}` lines in a song take precedence. **Tap a diagram** (play mode) for other fingerings of the chord,
+  one per position up the neck (open, barre shapes, closed shapes); tapping one uses it for that chord on this
+  device in every song (*Default fingering* goes back).
 - **Favorites**: tap ♡ in the list or in a song, filter the list with ♥. Without login there is one shared list for the
   server; with login every user has their own, and guests keep theirs in the browser (moved to the account when they
   sign in).
@@ -67,8 +69,8 @@
 - **Tuner** in the browser (👤 or ⚙ menu at the top right → Tuner): guitar (standard, drop D) and ukulele (GCEA, low G) – it
   detects the string you pluck (also when the microphone mostly hears an octave higher), or tap a string to lock it
   and hear its note; adjustable A4. Below the meter a line shows the pitch since the pluck, so you see whether turning
-  the peg brings you closer to the note or further away. The note is drawn in pixel letters and glitches when the string
-  is in tune. Uses the microphone, needs HTTPS.
+  the peg brings you closer to the note or further away. The note is drawn in pixel letters; it glitches while the string
+  sounds out of tune and comes to rest when it is in tune. Uses the microphone, needs HTTPS.
 - Keeps the screen awake (Screen Wake Lock, with a fallback for older browsers).
 
 **Editing**

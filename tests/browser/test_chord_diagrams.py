@@ -98,6 +98,46 @@ try:
     check("setting remembered after reload (right, ukulele)", m.js("return !!document.querySelector(arguments[0]) && document.querySelectorAll('#sheet .dg')[0].querySelectorAll('line').length===9 && document.querySelector('#p-diag').textContent==='Griffe rechts'", "#sheet .diag.d-side" if side else "#sheet .diag.d-top"))
     open(os.path.join(SHOTS, f"diag-uke-{W}.png"), "wb").write(base64.b64decode(m.cmd("WebDriver:TakeScreenshot", {"full": False})["value"]))
     m.js("document.querySelector('#p-more').click(); document.querySelector('#p-inst').click()")  # back to guitar
+    # tap a diagram: other fingerings of the chord, up the neck; picking one uses it for this chord on this device
+    alts = m.js("""const w = window.wrappedJSObject || window, out = {};
+      for (const inst of ['guitar', 'ukulele']) for (const c of ['C', 'G', 'Am', 'F', 'D7', 'Bm', 'E', 'C/E', 'Fmaj9'])
+        out[inst + ' ' + c] = w.chordAlternatives(c, inst).map(s => Array.from(s.frets).join(' '));
+      return out;""")
+    for k in ["guitar C", "guitar Am", "guitar F", "ukulele C", "ukulele G"]:
+        print(" ", k, "->", alts[k])
+    TONES = {"C": [0, 4, 7], "G": [7, 11, 2], "Am": [9, 0, 4], "F": [5, 9, 0], "D7": [2, 6, 9, 0], "Bm": [11, 2, 6], "E": [4, 8, 11],
+             "C/E": [0, 4, 7], "Fmaj9": [5, 9, 0, 4, 7]}
+    BASS = {"C": 0, "G": 7, "Am": 9, "F": 5, "D7": 2, "Bm": 11, "E": 4, "C/E": 4, "Fmaj9": 5}
+    wrong = []
+    for k, lst in alts.items():
+        inst, c = k.split(" ")
+        tun = TUN[inst]
+        for fr in lst:
+            fs = [int(x) for x in fr.split()]
+            pcs = [(tun[i] + f) % 12 for i, f in enumerate(fs) if f >= 0]
+            fifth = TONES[c][2]
+            missing = [t for t in TONES[c] if t not in pcs and t != fifth]
+            if len(missing) > (1 if c == "Fmaj9" else 0) or (inst == "guitar" and pcs[0] != BASS[c]):
+                wrong.append((k, fr))
+    check("alternatives: several per chord, all with the chord tones (and the bass on guitar)",
+          not wrong and all(len(v) >= 3 for k, v in alts.items() if k.split(" ")[1] in ("C", "G", "Am", "F", "E")), (wrong[:5], {k: len(v) for k, v in alts.items()}))
+    m.js("document.querySelectorAll('#p-more').forEach(x => x); window.scrollTo(0, 0)")
+    m.js("[...document.querySelectorAll('#sheet .dg[data-chord]')].find(s => s.dataset.chord === 'C').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
+    check("tap on a diagram opens its fingerings", wait("document.querySelector('#dlg-grips').open")
+          and m.js("return document.querySelectorAll('#gr-list .gr-opt').length >= 3 && document.querySelectorAll('#gr-list .gr-opt.cur').length === 1"))
+    check("the tap does not start auto-scroll", m.js("return document.querySelector('#p-play') ? !/⏸/.test(document.querySelector('#p-play').textContent) : true"))
+    b.shot(f"grips-{W}")
+    picked = m.js("""const o = [...document.querySelectorAll('#gr-list .gr-opt')].find(b => !b.classList.contains('cur'));
+      const label = o.querySelector('small').textContent; o.click(); return label""")
+    grips = m.js("return JSON.parse(localStorage.getItem('lb.grips'))")
+    check("picking one: dialog closes, saved for C on this device", not m.js("return document.querySelector('#dlg-grips').open")
+          and grips and "0:" in grips.get("guitar", {}), (picked, grips))
+    m.js("[...document.querySelectorAll('#sheet .dg[data-chord]')].find(s => s.dataset.chord === 'C').dispatchEvent(new MouseEvent('click', {bubbles: true}))")
+    wait("document.querySelector('#dlg-grips').open")
+    check("the picked one is marked, reset is possible", m.js("return document.querySelector('#gr-list .gr-opt.cur small').textContent") == picked
+          and not m.js("return document.querySelector('#gr-reset').disabled"))
+    m.js("document.querySelector('#gr-reset').click()")
+    check("reset: back to the default", m.js("return !JSON.parse(localStorage.getItem('lb.grips')).guitar['0:']"))
     check("no horizontal overflow", m.js("return document.documentElement.scrollWidth <= innerWidth"), m.js("return [document.documentElement.scrollWidth, innerWidth]"))
 finally:
     b.close()

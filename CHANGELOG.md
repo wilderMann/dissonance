@@ -5,9 +5,12 @@ have to change something in your setup (see the notes of that release).
 
 ## [Unreleased]
 
+- Other fingerings: in play mode, tap a chord diagram to see the chord's fingerings up the neck (open position,
+  barre shapes, closed shapes – one per position). Tapping one uses it for that chord on this device in every song;
+  *Default fingering* goes back.
 - Tuner: a line below the meter shows the pitch since the pluck, scrolling down – coloured by whether you are getting
   closer to the note, moving away from it or are in tune. The note and the string buttons are drawn in pixel letters;
-  in tune the note glitches instead of turning green.
+  the note glitches while the string sounds out of tune and comes to rest when it is in tune.
 - Fixed: the tuner showed the G string as the high E (and the low E as D, the D string as the high E, the ukulele C
   as A) when the microphone mostly heard the string an octave higher; the needle then stuck at +50 cents. A string's
   octave now counts as that string. On narrow phones the tuner's ✕ was cut off.

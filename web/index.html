@@ -183,23 +183,32 @@ dialog.wide { width:min(760px, calc(100% - 24px)); }
 .sh-life { display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin:10px 0 0; }
 .sh-life select { width:auto; }
 #sh-exp.expired, #sh-exp.expired + .hint { color:var(--err); }
+/* other fingerings of a chord (tap a diagram in play view) */
+#sheet .dg[data-chord] { cursor:pointer; border-radius:6px; }
+#sheet .dg[data-chord]:hover, #sheet .dg[data-chord]:focus-visible { background:color-mix(in srgb, var(--acc) 12%, transparent); outline:none; }
+dialog.grips { width:min(560px, calc(100% - 24px)); }
+.gr-list { display:grid; grid-template-columns:repeat(auto-fill, minmax(96px, 1fr)); gap:8px; max-height:min(60vh, 520px); overflow:auto; --fs:22px; }
+.gr-opt { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 4px 6px; border:1px solid var(--line); border-radius:10px;
+  background:var(--bg); color:var(--fg); cursor:pointer; font:inherit; }
+.gr-opt small { color:var(--mute); font-size:.75rem; }
+.gr-opt.cur { border-color:var(--acc); box-shadow:0 0 0 2px var(--acc) inset; }
 /* tuner */
 dialog.tuner { width:min(460px, calc(100% - 24px)); }
 .tu-head { display:flex; gap:8px; align-items:center; }
 .tu-head h2 { flex:1; margin:0; }
 .tu-head select { width:auto; min-width:0; flex:0 1 auto; text-overflow:ellipsis; }  /* narrow phones: the select shrinks, the ✕ stays visible */
-/* note name in pixel letters (PIXEL_ICONS tu-*); in tune it glitches hard (bigger band, faster, rainbow, shaking)
-   instead of turning green */
+/* note name in pixel letters (PIXEL_ICONS tu-*); while a string sounds out of tune it glitches hard (bigger band,
+   faster, rainbow, shaking) and comes to rest when it is in tune */
 .tu-note { display:flex; justify-content:center; align-items:flex-end; margin:14px 0 4px; height:72px; line-height:1; }
 .tu-note .tu-l { display:flex; align-items:flex-start; }
 .tu-note .pi { width:72px; height:72px; vertical-align:0; }
 .tu-note .tu-l .pi + .pi { width:30px; height:30px; margin:2px 0 0 -6px; }  /* ♯ raised */
 .tu-note sub { display:flex; --pi-c:var(--mute); --pi-h:var(--mute); margin:0 0 2px -4px; }
 .tu-note sub .pi { width:26px; height:26px; }
-.tu-note.ok .pi.on .pi-band { animation:tu-band .3s step-end infinite; }
-.tu-note.ok .pi.on .pi-sl { animation:tu-sl .3s step-end infinite; }
-.tu-note.ok .pi.on .pi-rb { animation:tu-rb .3s step-end infinite; }
-.tu-note.ok .tu-l { animation:tu-jit .42s step-end infinite; }
+.tu-note.glitch .pi.on .pi-band { animation:tu-band .3s step-end infinite; }
+.tu-note.glitch .pi.on .pi-sl { animation:tu-sl .3s step-end infinite; }
+.tu-note.glitch .pi.on .pi-rb { animation:tu-rb .3s step-end infinite; }
+.tu-note.glitch .tu-l { animation:tu-jit .42s step-end infinite; }
 @keyframes tu-band { 0% { transform:translateY(-4px) } 10% { transform:translateY(4px) } 20% { transform:translateY(-1px) }
   30% { transform:translateY(5px) } 40% { transform:translateY(-5px) } 50% { transform:translateY(2px) } 60% { transform:translateY(-3px) }
   70% { transform:translateY(3px) } 80% { transform:translateY(0) } 90% { transform:translateY(-2px) } }
@@ -208,7 +217,7 @@ dialog.tuner { width:min(460px, calc(100% - 24px)); }
 @keyframes tu-rb { 0% { opacity:1 } 20% { opacity:0 } 30% { opacity:1 } 60% { opacity:0 } 70% { opacity:1 } }
 @keyframes tu-jit { 0% { transform:translate(0, 0) } 14% { transform:translate(-3px, 1px) } 28% { transform:translate(2px, 0) }
   42% { transform:translate(0, -2px) } 57% { transform:translate(4px, 1px) } 71% { transform:translate(-2px, 0) } 85% { transform:translate(1px, 2px) } }
-@media (prefers-reduced-motion: reduce) { .tu-note.ok .pi { --pi-c:var(--ok); } .tu-note.ok .pi.on * , .tu-note.ok .tu-l { animation:none !important; } }
+@media (prefers-reduced-motion: reduce) { .tu-note.glitch .pi.on * , .tu-note.glitch .tu-l { animation:none !important; } }
 .tu-meter { position:relative; height:54px; margin:10px 4px 4px; }
 .tu-scale { position:absolute; left:0; right:0; top:22px; height:2px; background:var(--line); }
 .tu-zone { position:absolute; top:10px; height:26px; left:45%; width:10%; background:color-mix(in srgb, var(--ok) 22%, transparent); border-radius:4px; }
@@ -1168,6 +1177,18 @@ body.fullsheet main { max-width:none; }
     <button class="ib" id="cf-rename">Umbenennen …</button>
   </div>
 </dialog>
+<dialog id="dlg-grips" class="grips">
+  <div class="tu-head">
+    <h2 id="gr-title"></h2>
+    <button class="ib" id="gr-close" title="Schließen">✕</button>
+  </div>
+  <p class="hint" style="margin:0 0 8px">Tippe auf einen Griff, um ihn auf diesem Gerät für diesen Akkord zu verwenden – in allen Liedern.</p>
+  <div class="gr-list" id="gr-list"></div>
+  <div class="row">
+    <span style="flex:1"></span>
+    <button class="ib" id="gr-reset">Standardgriff</button>
+  </div>
+</dialog>
 <dialog id="dlg-tuner" class="tuner">
   <div class="tu-head">
     <h2>Stimmgerät</h2>
@@ -1808,6 +1829,12 @@ const I18N_EN = {
 "näher dran": "getting closer",
 "weiter weg": "moving away",
 "gestimmt": "in tune",
+"Griffe für {chord}": "Fingerings for {chord}",
+"aus dem Lied": "from the song",
+"ab {n}. Bund": "from fret {n}",
+"offen": "open",
+"Standardgriff": "Default fingering",
+"Tippe auf einen Griff, um ihn auf diesem Gerät für diesen Akkord zu verwenden – in allen Liedern.": "Tap a fingering to use it for this chord on this device – in every song.",
 "zu tief – höher stimmen ↑": "too low – tune up ↑",
 "zu hoch – tiefer stimmen ↓": "too high – tune down ↓",
 "Mikrofon wird gestartet …": "Starting the microphone …",
@@ -2399,12 +2426,18 @@ for (const inst in SHAPES) {
 /* fallback: try every fret window, keep the easiest fingering that has all chord tones (5th optional) and,
    on guitar, the bass note lowest */
 function searchShape(root, ivs, bass, inst) {
+  let best = null;
+  for (const c of searchShapes(root, ivs, bass, inst)) if (!best || c.score < best.score) best = c;
+  return best && shapeOf(best.frets);
+}
+/* the easiest fingering in each fret window (open position, then frets 1–4, 2–5 … 10–13): the alternatives */
+function searchShapes(root, ivs, bass, inst, alt = false) {  // alt: one shape per position – starting at that fret, open strings only in the open position
   const tun = TUNING[inst], gtr = inst === "guitar", n = tun.length;
   const tone = new Array(12).fill(false); ivs.forEach(i => tone[(root + i) % 12] = true);
   const need = [...new Set(ivs.filter(i => !(i === 7 && ivs.length > 2)).map(i => (root + i) % 12))];
-  if (need.length > n) return null;
+  if (need.length > n) return [];
   const low = gtr ? (bass === null ? root : bass) : -1;
-  let best = null, bestScore = Infinity;
+  let best = null, bestScore = Infinity, pos = 0;
   const fr = new Array(n);
   const score = () => {
     let first = -1, sounding = 0, fretted = 0, lo = 99, hi = 0, mutes = 0, opens = 0, have = 0;
@@ -2419,6 +2452,7 @@ function searchShape(root, ivs, bass, inst) {
     if (need.some(t => !(have & (1 << t)))) return Infinity;
     if (gtr && (first !== low || sounding < 4)) return Infinity;
     if (fretted && hi - lo > 3) return Infinity;
+    if (alt && pos && lo !== pos) return Infinity;
     let fingers = fretted;
     if (fingers > 4) {  // index finger barres the lowest fret
       fingers = fr.filter(f => f > lo).length + 1;
@@ -2426,10 +2460,12 @@ function searchShape(root, ivs, bass, inst) {
     }
     return (fretted ? lo : 0) * 3 + (fretted ? hi - lo : 0) * 1.5 + fingers + mutes * 2 - opens * 0.5;
   };
+  const found = [];
   for (let p = 0; p <= 10; p++) {
+    best = null; bestScore = Infinity; pos = p;
     const win = p ? [p, p + 1, p + 2, p + 3] : [1, 2, 3];
     const opts = tun.map((o, s) => {
-      const r = tone[o % 12] ? [0] : [];
+      const r = tone[o % 12] && (!alt || !p) ? [0] : [];
       for (const f of win) if (tone[(o + f) % 12]) r.push(f);
       if (gtr && s < 2) r.push(-1);  // only the two lowest strings may be muted
       return r;
@@ -2438,8 +2474,38 @@ function searchShape(root, ivs, bass, inst) {
       if (s === n) { const sc = score(); if (sc < bestScore) { bestScore = sc; best = fr.slice(); } return; }
       for (const f of opts[s]) { if (f < 0 && s && fr[s - 1] >= 0) continue; fr[s] = f; rec(s + 1); }
     })(0);
+    if (best) found.push({ frets: best, score: bestScore });
   }
-  return best && shapeOf(best);
+  return found;
+}
+/* every fingering we know for a chord, up the neck: the song's {define}, ChordPro's table, our table, the barre shapes
+   and the easiest one in each fret window (duplicates dropped) */
+function chordAlternatives(name, inst, def) {
+  const m = name.match(CHORD); if (!m) return [];
+  const root = IDX[m[1]], q = qualKey(m[2]), bass = m[3] && IDX[m[3]] !== root ? IDX[m[3]] : null;
+  const list = [], seen = new Set();
+  const add = (sh, src) => { if (!sh) return; const k = sh.frets.join(","); if (seen.has(k)) return; seen.add(k); list.push(Object.assign({}, sh, { src: src || sh.src || "" })); };
+  add(def, "song");
+  add(fromChordPro(m, inst));
+  add(CURATED[inst][root + ":" + q + (bass !== null ? "/" + bass : "")]);
+  if (inst === "guitar" && bass === null)
+    for (const [f, at] of [["E", (root + 8) % 12], ["A", (root + 3) % 12]]) if (q in FORMS[f])
+      for (const o of [at, at + 12]) if (o <= 12) add(shapeOf(parseShape(FORMS[f][q]).map(x => x < 0 ? -1 : x + o)));
+  for (const c of searchShapes(root, QUAL[q], bass, inst, true)) add(shapeOf(c.frets));
+  const pos = sh => { const f = sh.frets.filter(x => x > 0); return f.length ? Math.min(...f) : 0; };
+  const song = list[0] && list[0].src === "song" ? [list.shift()] : [];
+  return song.concat(list.sort((a, b) => pos(a) - pos(b)));
+}
+/* the fingering picked for a chord on this device (lb.grips: instrument → chord → frets) */
+const gripKey = name => { const m = name.match(CHORD); return m ? IDX[m[1]] + ":" + normQual(m[2]) + (m[3] ? "/" + IDX[m[3]] : "") : name; };
+function pickedGrip(name, inst) {
+  const v = (store.get("grips", {})[inst] || {})[gripKey(name)];
+  return v ? shapeOf(v.split(",").map(Number)) : null;
+}
+function setGrip(name, inst, frets) {
+  const g = store.get("grips", {}), m = g[inst] || (g[inst] = {});
+  if (frets) m[gripKey(name)] = frets.join(","); else delete m[gripKey(name)];
+  store.set("grips", g);
 }
 /* chord diagrams from ChordPro (chords.json, made by tools/update_chord_tables.py from the ChordPro reference
    implementation, Artistic License 2.0) – used before our own tables; loaded once, also offline (service worker) */
@@ -2559,7 +2625,19 @@ function placeDiagrams(text, root, noDefs, { inst, mode }) {
   const names = [...new Set([...root.querySelectorAll(".c:not(.n)")].map(e => e.dataset.c || e.textContent).filter(c => CHORD.test(c)))];
   if (!names.length) return;
   const n = TUNING[inst].length, defs = noDefs || songDefines(text, n), box = el("div", "diag d-" + mode);
-  for (const c of names) box.append(diagram(showChord(c), defs[c] || chordShape(c, inst), n));
+  for (const c of names) {
+    const d = diagram(showChord(c), pickedGrip(c, inst) || defs[c] || chordShape(c, inst), n);
+    if (root.id === "sheet") {  // play view: tap a diagram for other fingerings
+      d.dataset.chord = c; d.setAttribute("tabindex", "0"); d.setAttribute("role", "button");
+      d.setAttribute("aria-haspopup", "dialog");  // the name stays the chord
+    }
+    box.append(d);
+  }
+  if (root.id === "sheet") {
+    const open = e => { const d = e.target.closest(".dg[data-chord]"); if (!d) return; e.stopPropagation(); openGrips(d.dataset.chord, inst, defs[d.dataset.chord]); };
+    box.onclick = open;
+    box.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(e); } };
+  }
   const kids = [...root.children], first = kids.find(e => !e.matches(".ttl, .meta"));
   if (mode !== "side") { root.insertBefore(box, first || null); return; }
   const wrap = el("div", "sidewrap"), main = el("div", "smain");
@@ -2575,6 +2653,22 @@ const instTag = s => s.instrument ? el("span", "tag", INST_NAME[s.instrument]) :
 const instFor = (id, text) => (id && store.get("instSong", {})[id]) || instOfText(text || "") || instrument;
 const diagOf = id => (id && store.get("diagrams", {})[id]) || store.get("diagDefault", "none");
 function setDiag(id, v) { const m = store.get("diagrams", {}); m[id] = v; store.set("diagrams", m); store.set("diagDefault", v); }
+/* tapped diagram: all fingerings of the chord; tapping one uses it for this chord on this device (every song) */
+function openGrips(name, inst, def) {
+  const n = TUNING[inst].length, shown = pickedGrip(name, inst) || def || chordShape(name, inst), list = $("#gr-list");
+  $("#gr-title").textContent = $t("Griffe für {chord}", { chord: showChord(name) }) + " · " + INST_NAME[inst];
+  list.replaceChildren();
+  for (const sh of chordAlternatives(name, inst, def)) {
+    const b = el("button", "gr-opt"), f = sh.frets.filter(x => x > 0), lo = f.length ? Math.min(...f) : 0;
+    b.classList.toggle("cur", !!shown && shown.frets.join(",") === sh.frets.join(","));
+    b.append(diagram(showChord(name), sh, n), el("small", "", sh.src === "song" ? $t("aus dem Lied") : sh.frets.includes(0) && lo <= 4 || !lo ? $t("offen") : $t("ab {n}. Bund", { n: lo })));
+    b.onclick = () => { setGrip(name, inst, sh.frets); $("#dlg-grips").close(); drawSheet(); };
+    list.append(b);
+  }
+  $("#gr-reset").disabled = !pickedGrip(name, inst);
+  $("#gr-reset").onclick = () => { setGrip(name, inst, null); $("#dlg-grips").close(); drawSheet(); };
+  $("#dlg-grips").showModal();
+}
 const diagOpts = (id, wide, text) => {
   const d = diagOf(id);
   return d === "none" ? null : { inst: instFor(id, text), mode: d === "right" ? (wide ? "side" : "float") : "top" };
@@ -4849,7 +4943,7 @@ function detectPitch(buf, sr, minHz = 60, maxHz = 1200) {
   return sr / (den ? tau + (a - e) / (2 * den) : tau);
 }
 const tuner = { ctx: null, stream: null, an: null, timer: 0, hist: [], cents: null, lock: null, near: null, tuned: new Set(), quiet: 0,
-  shown: undefined, okShown: false, ok: false, burst: null, rms: 0, pluck: false, segs: [], target: null };
+  shown: undefined, glitchShown: false, ok: false, rms: 0, pluck: false, segs: [], target: null };
 /* a note name ("G", "C#", "4") in pixel letters (PIXEL_ICONS tu-*); the text stays in the page for screen readers */
 function pixelWord(text, band) {
   const w = el("span", "tu-l");
@@ -4861,18 +4955,18 @@ function pixelWord(text, band) {
   w.append(el("span", "pi-g", text));
   return w;
 }
-/* the big note: rebuilt only when it changes (the glitch would restart every tick); in tune it glitches */
-function showNote(target, ok) {
+/* the big note: rebuilt only when it changes (the glitch would restart every tick); glitches while out of tune */
+function showNote(target, glitch) {
   const note = $("#tu-note"), key = target === null ? "–" : target;
   if (tuner.shown !== key) {
-    tuner.shown = key; tuner.okShown = false; note.classList.remove("ok");
+    tuner.shown = key; tuner.glitchShown = false; note.classList.remove("glitch");
     if (target === null) note.replaceChildren(pixelWord("–"));
     else { const sub = el("sub"); sub.append(...pixelWord(String(Math.floor(target / 12 - 1)), 4).childNodes);
       note.replaceChildren(pixelWord(noteName(target), 4), sub); }
   }
-  if (ok !== tuner.okShown) {
-    tuner.okShown = ok; note.classList.toggle("ok", ok);
-    note.querySelectorAll(".pi").forEach(s => piGlitch(s, ok));
+  if (glitch !== tuner.glitchShown) {
+    tuner.glitchShown = glitch; note.classList.toggle("glitch", glitch);
+    note.querySelectorAll(".pi").forEach(s => piGlitch(s, glitch));
   }
 }
 let tuning = store.get("tuning", null), a4 = store.get("a4", 440);
@@ -4882,7 +4976,6 @@ function drawTuner() {
   t.notes.forEach((n, i) => {
     const b = el("button", "ib"), num = t.notes.length - i;  // strings are counted from the highest (1) up
     b.append(pixelWord(noteName(n)), el("small", "", $t("{n}. Saite", { n: num })));
-    if (tuner.burst && tuner.burst.n === n && performance.now() < tuner.burst.until) b.querySelectorAll(".pi").forEach(s => piGlitch(s, true));
     b.title = noteName(n) + Math.floor(n / 12 - 1) + " · " + midiHz(n, a4).toFixed(1) + " Hz";
     b.classList.toggle("on", tuner.lock === n); b.classList.toggle("near", tuner.lock === null && tuner.near === n);
     b.classList.toggle("tuned", tuner.tuned.has(n));
@@ -4903,7 +4996,7 @@ function showPitch(hz) {
   if (!hz) {
     if (++tuner.quiet > 12) {
       needle.classList.remove("live"); $("#tu-info").textContent = $t("Warte auf einen Ton …");
-      if (tuner.okShown) { tuner.ok = false; showNote(tuner.shown === "–" ? null : tuner.shown, false); }  // silence: stop glitching
+      tuner.ok = false; showNote(tuner.shown === "–" ? null : tuner.shown, false);  // silence: the note comes to rest
     }
     return;
   }
@@ -4931,14 +5024,13 @@ function showPitch(hz) {
   if (tuner.pluck) tuner.cents = null;  // a new pluck: no smoothing across it
   tuner.cents = tuner.cents === null ? cents : tuner.cents * 0.6 + cents * 0.4;
   const c = Math.round(tuner.cents), ok = tuner.ok = Math.abs(tuner.cents) < (tuner.ok ? 7 : 5);  // a little hysteresis
-  showNote(target, ok);
+  showNote(target, !ok);
   traceAdd(target, tuner.cents);
   needle.style.left = (50 + tuner.cents) + "%"; needle.classList.add("live"); needle.classList.toggle("ok", ok);
   $("#tu-info").textContent = hz.toFixed(1) + " Hz · " + (c > 0 ? "+" : "") + c + " ct · "
     + (ok ? $t("gestimmt ✓") : c < 0 ? $t("zu tief – höher stimmen ↑") : $t("zu hoch – tiefer stimmen ↓"));
   if (ok && notes.includes(target) && !tuner.tuned.has(target)) {
-    tuner.tuned.add(target); tuner.burst = { n: target, until: performance.now() + 1200 }; drawTuner();
-    setTimeout(() => { if ($("#dlg-tuner").open) drawTuner(); }, 1250);
+    tuner.tuned.add(target); drawTuner();
   }
 }
 /* trace: one line per pluck, newest point at the top (under the needle), older points move down and fade.
@@ -5012,7 +5104,7 @@ async function openTuner(inst) {
   tuning = tuningFor(inst || instrument);
   const sel = $("#tu-tuning"); sel.replaceChildren(...Object.entries(TUNINGS).map(([k, t]) => new Option($t(t.name).replace(/\(.*\)/, "(" + t.notes.map(noteName).join(" ") + ")"), k))); sel.value = tuning;
   $("#tu-a4").value = a4; $("#tu-tone").checked = store.get("tuneTone", true);
-  Object.assign(tuner, { lock: null, near: null, cents: null, hist: [], quiet: 99, shown: undefined, ok: false, burst: null, rms: 0, segs: [], target: null }); tuner.tuned.clear();
+  Object.assign(tuner, { lock: null, near: null, cents: null, hist: [], quiet: 99, shown: undefined, glitchShown: false, ok: false, rms: 0, segs: [], target: null }); tuner.tuned.clear();
   showNote(null, false); traceDraw(); $("#tu-needle").className = "tu-needle"; $("#tu-needle").style.left = "50%";
   $("#tu-msg").textContent = ""; $("#tu-info").textContent = $t("Mikrofon wird gestartet …");
   const meter = $("#tu-meter");
@@ -5048,6 +5140,7 @@ function closeTuner() {
 }
 $("#dlg-tuner").addEventListener("close", closeTuner);
 $("#tu-close").onclick = () => $("#dlg-tuner").close();
+$("#gr-close").onclick = () => $("#dlg-grips").close();
 $("#tu-tuning").onchange = e => { tuning = e.target.value; store.set("tuning", tuning); Object.assign(tuner, { lock: null, near: null, segs: [] }); tuner.tuned.clear(); drawTuner(); };
 $("#tu-a4").onchange = e => { a4 = Math.max(415, Math.min(466, +e.target.value || 440)); e.target.value = a4; store.set("a4", a4); drawTuner(); };
 $("#tu-tone").onchange = e => store.set("tuneTone", e.target.checked);

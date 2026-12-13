@@ -65,21 +65,27 @@ try:
     check("octave harmonics map onto their own string", reads == want, {k: (reads.get(k), v) for k, v in want.items() if reads.get(k) != v})
     check("note in pixel letters, string buttons too", m.js("""return document.querySelector('#tu-note .tu-l .pi[data-pi="tu-D"]') !== null
       && [...document.querySelectorAll('#tu-strings .ib')].every(b => b.querySelector('.tu-l .pi'))"""))
-    # trace: the G string plucked, tuned up from 40 ct flat past the note and back; in tune the note glitches
+    # trace: the G string plucked, tuned up from 40 ct flat past the note and back; out of tune the note glitches,
+    # in tune it comes to rest
     m.js("""document.querySelector('#dlg-tuner').showModal(); const sel = document.querySelector('#tu-tuning');
       sel.value = 'guitar'; sel.onchange({target: sel});
       const path = [-40, -40, -38, -35, -30, -26, -22, -18, -14, -10, -6, -2, 3, 9, 14, 16, 15, 12, 8, 4, 1, 0, 0, 0, 0];
       let i = 0; window.__tu = setInterval(() => { const c = path[Math.min(i >> 2, path.length - 1)]; i++;
         showPitch(440 * Math.pow(2, (55 + c / 100 - 69) / 12)); traceDraw(); }, 50);""")
-    time.sleep(5.6)
-    check("in tune: the note glitches instead of turning green", m.js("""const n = document.querySelector('#tu-note');
-      return n.classList.contains('ok') && [...n.querySelectorAll('.pi')].every(s => s.classList.contains('on'))
+    time.sleep(1)
+    check("out of tune: the note glitches", m.js("""const n = document.querySelector('#tu-note');
+      return n.classList.contains('glitch') && [...n.querySelectorAll('.pi')].every(s => s.classList.contains('on'))
         && getComputedStyle(n.querySelector('.tu-l')).animationName === 'tu-jit'"""))
+    time.sleep(4.6)
+    check("in tune: the note is at rest", m.js("""const n = document.querySelector('#tu-note');
+      return !n.classList.contains('glitch') && !n.querySelector('.pi.on') && getComputedStyle(n.querySelector('.tu-l')).animationName === 'none'"""))
     lit = m.js("""const c = document.querySelector('#tu-trace'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
       let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 200) n++; return n""")
     check("the trace is drawn", lit > 200, lit)
     b.shot(f"tuner-trace-{W}")
-    m.js("clearInterval(window.__tu); document.querySelector('#dlg-tuner').close()")
+    m.js("clearInterval(window.__tu); for (let i = 0; i < 14; i++) showPitch(0)")
+    check("silence: the note is at rest", m.js("return !document.querySelector('#tu-note').classList.contains('glitch')"))
+    m.js("document.querySelector('#dlg-tuner').close()")
     # from a song: the ⚙ menu opens the tuner for the song's instrument
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/song/Beispiel%20Chor%20-%20Abendlied.cho"})
     wait("document.querySelector('#sheet .c')")
