@@ -5,6 +5,8 @@ have to change something in your setup (see the notes of that release).
 
 ## [Unreleased]
 
+- The guitar/ukulele switch for the chord diagrams is now right above the diagrams (*Guitar | Ukulele*) instead of in
+  the play bar's ⋯; it is not printed.
 - Other fingerings: in play mode, tap a chord diagram to see the chord's fingerings up the neck (open position,
   barre shapes, closed shapes – one per position). Tapping one uses it for that chord on this device in every song;
   *Default fingering* goes back.

@@ -78,7 +78,7 @@ try:
     check("back in play mode", m.js("return !document.querySelector('#play').hidden"))
     check("reopen uses saved tempo", m.js("return document.querySelector('#p-speed').value") == "20")
     m.js("document.querySelector('#p-more').click(); document.querySelector('#p-diag').click()")
-    check("ukulele-marked song shows ukulele diagrams", m.js("return document.querySelector('#p-inst').textContent") == "Ukulele"
+    check("ukulele-marked song shows ukulele diagrams", m.js("return document.querySelector('#sheet .dinst .ib.on').textContent") == "Ukulele"
           and m.js("return document.querySelectorAll('#sheet .dg')[0].querySelectorAll('line').length") == 9)
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/"})
     m.cmd("WebDriver:Navigate", {"url": "about:blank"})

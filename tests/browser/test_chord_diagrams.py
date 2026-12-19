@@ -77,18 +77,25 @@ try:
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/song/" + urllib.request.quote(f)})
     wait("document.querySelectorAll('#sheet .c').length>3")
     check("default: no diagrams", m.js("return document.querySelectorAll('#sheet .dg').length") == 0)
+    check("no instrument switch without diagrams", m.js("return !document.querySelector('#sheet .dinst') && !document.querySelector('#p-inst')"))
     m.js("document.querySelector('#p-more').click(); document.querySelector('#p-diag').click()")
     check("top: 6 diagrams before the song", m.js("return document.querySelectorAll('#sheet > .diag.d-top .dg').length") == 6
           and m.js("return document.querySelector('#p-diag').textContent") == "Griffe oben")
+    check("instrument switch at the diagrams, guitar on, not printed",
+          m.js("return [...document.querySelectorAll('#sheet > .diag > .dinst .ib')].map(b=>b.textContent+(b.classList.contains('on')?'*':'')).join()") == "Gitarre*,Ukulele"
+          and m.js("return document.querySelector('#sheet .dinst').classList.contains('noprint')"))
     check("{define} used for Am (base fret 5)", m.js("return [...document.querySelectorAll('#sheet .dg')].find(s=>s.getAttribute('aria-label')==='Am').textContent.includes('5')"))
     m.js("document.querySelector('#p-diag').click()")
     side = W >= 640
     check("right: sticky side column (wide) / above (narrow)", (not side and m.js("return !!document.querySelector('#sheet > .diag.d-top')")) or m.js("return !!document.querySelector('#sheet .sidewrap > .diag.d-side') && getComputedStyle(document.querySelector('.diag.d-side')).position==='sticky'"))
     m.js("document.querySelector('#p-more').click()")
     open(os.path.join(SHOTS, f"diag-right-{W}.png"), "wb").write(base64.b64decode(m.cmd("WebDriver:TakeScreenshot", {"full": False})["value"]))
-    m.js("document.querySelector('#p-more').click(); document.querySelector('#p-inst').click()")
+    m.js("document.querySelector('#p-more').click()")  # close ⋯ again
+    playing = m.js("return document.querySelector('#p-toggle').textContent")
+    m.js("document.querySelector('#p-inst-ukulele').click()")
     check("ukulele: 4 strings", m.js("return document.querySelectorAll('#sheet .dg')[0].querySelectorAll('line').length") == 4 + 5
-          and m.js("return document.querySelector('#p-inst').textContent") == "Ukulele")
+          and m.js("return document.querySelector('#sheet .dinst .ib.on').textContent") == "Ukulele")
+    check("switching doesn't start/stop auto-scroll", m.js("return document.querySelector('#p-toggle').textContent") == playing)
     m.js("document.querySelector('#p-tr-up').click(); document.querySelector('#p-tr-up').click()")
     check("transposed diagrams follow (D first)", m.js("return document.querySelector('#sheet .dg').getAttribute('aria-label')") == "D")
     m.js("document.querySelector('#p-tr-down').click(); document.querySelector('#p-tr-down').click()")
@@ -97,7 +104,7 @@ try:
     wait("document.querySelectorAll('#sheet .dg').length>3")
     check("setting remembered after reload (right, ukulele)", m.js("return !!document.querySelector(arguments[0]) && document.querySelectorAll('#sheet .dg')[0].querySelectorAll('line').length===9 && document.querySelector('#p-diag').textContent==='Griffe rechts'", "#sheet .diag.d-side" if side else "#sheet .diag.d-top"))
     open(os.path.join(SHOTS, f"diag-uke-{W}.png"), "wb").write(base64.b64decode(m.cmd("WebDriver:TakeScreenshot", {"full": False})["value"]))
-    m.js("document.querySelector('#p-more').click(); document.querySelector('#p-inst').click()")  # back to guitar
+    m.js("document.querySelector('#p-inst-guitar').click()")  # back to guitar
     # tap a diagram: other fingerings of the chord, up the neck; picking one uses it for this chord on this device
     alts = m.js("""const w = window.wrappedJSObject || window, out = {};
       for (const inst of ['guitar', 'ukulele']) for (const c of ['C', 'G', 'Am', 'F', 'D7', 'Bm', 'E', 'C/E', 'Fmaj9'])

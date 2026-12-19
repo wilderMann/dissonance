@@ -89,8 +89,9 @@ try:
     # from a song: the ⚙ menu opens the tuner for the song's instrument
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/song/Beispiel%20Chor%20-%20Abendlied.cho"})
     wait("document.querySelector('#sheet .c')")
-    m.js("document.querySelector('#p-more').click(); document.querySelector('#p-inst').click(); document.querySelector('#p-inst').click()")
-    inst = m.js("return document.querySelector('#p-inst').textContent")
+    m.js("document.querySelector('#p-more').click(); document.querySelector('#p-diag').click()")  # diagrams on: the switch shows the instrument
+    inst = m.js("return document.querySelector('#sheet .dinst .ib.on').textContent")
+    m.js("document.querySelector('#p-diag').click(); document.querySelector('#p-diag').click()")  # back to off
     m.js("document.querySelector('#gear').click(); [...document.querySelectorAll('#acct-menu button')].find(b=>b.textContent.includes('Stimmgerät')).click()")
     n = 4 if inst == "Ukulele" else 6
     check("from the song: tuner for the song's instrument", wait("document.querySelector('#dlg-tuner').open")
