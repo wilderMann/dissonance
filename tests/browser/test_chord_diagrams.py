@@ -80,14 +80,18 @@ try:
     check("no instrument switch without diagrams", m.js("return !document.querySelector('#sheet .dinst') && !document.querySelector('#p-inst')"))
     m.js("document.querySelector('#p-more').click(); document.querySelector('#p-diag').click()")
     check("top: 6 diagrams before the song", m.js("return document.querySelectorAll('#sheet > .diag.d-top .dg').length") == 6
-          and m.js("return document.querySelector('#p-diag').textContent") == "Griffe oben")
+          and m.js("return document.querySelector('#p-diag').classList.contains('on')"))
     check("instrument switch at the diagrams, guitar on, not printed",
-          m.js("return [...document.querySelectorAll('#sheet > .diag > .dinst .ib')].map(b=>b.textContent+(b.classList.contains('on')?'*':'')).join()") == "Gitarre*,Ukulele"
-          and m.js("return document.querySelector('#sheet .dinst').classList.contains('noprint')"))
+          m.js("return [...document.querySelectorAll('#sheet > .diag > .dtools > .dinst .ib')].map(b=>b.textContent+(b.classList.contains('on')?'*':'')).join()") == "Gitarre*,Ukulele"
+          and m.js("return document.querySelector('#sheet .dtools').classList.contains('noprint')"))
     check("{define} used for Am (base fret 5)", m.js("return [...document.querySelectorAll('#sheet .dg')].find(s=>s.getAttribute('aria-label')==='Am').textContent.includes('5')"))
-    m.js("document.querySelector('#p-diag').click()")
     side = W >= 640
+    pos = m.js("const b=document.querySelector('#sheet .dtools #p-diag-pos'); return b && b.textContent")
+    check("position button at the diagrams: 'Zur Seite →' (wide) / none (narrow)", pos == ("Zur Seite →" if side else None), pos)
+    if side: m.js("document.querySelector('#p-diag-pos').click()")
     check("right: sticky side column (wide) / above (narrow)", (not side and m.js("return !!document.querySelector('#sheet > .diag.d-top')")) or m.js("return !!document.querySelector('#sheet .sidewrap > .diag.d-side') && getComputedStyle(document.querySelector('.diag.d-side')).position==='sticky'"))
+    if side:
+        check("side: button says 'Nach oben ↑'", m.js("return document.querySelector('#sheet .d-side #p-diag-pos').textContent") == "Nach oben ↑")
     m.js("document.querySelector('#p-more').click()")
     open(os.path.join(SHOTS, f"diag-right-{W}.png"), "wb").write(base64.b64decode(m.cmd("WebDriver:TakeScreenshot", {"full": False})["value"]))
     m.js("document.querySelector('#p-more').click()")  # close ⋯ again
@@ -102,9 +106,16 @@ try:
     m.cmd("WebDriver:Navigate", {"url": "about:blank"})
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/song/" + urllib.request.quote(f)})
     wait("document.querySelectorAll('#sheet .dg').length>3")
-    check("setting remembered after reload (right, ukulele)", m.js("return !!document.querySelector(arguments[0]) && document.querySelectorAll('#sheet .dg')[0].querySelectorAll('line').length===9 && document.querySelector('#p-diag').textContent==='Griffe rechts'", "#sheet .diag.d-side" if side else "#sheet .diag.d-top"))
+    check("setting remembered after reload (right, ukulele)", m.js("return !!document.querySelector(arguments[0]) && document.querySelectorAll('#sheet .dg')[0].querySelectorAll('line').length===9 && document.querySelector('#p-diag').classList.contains('on')", "#sheet .diag.d-side" if side else "#sheet .diag.d-top"))
     open(os.path.join(SHOTS, f"diag-uke-{W}.png"), "wb").write(base64.b64decode(m.cmd("WebDriver:TakeScreenshot", {"full": False})["value"]))
     m.js("document.querySelector('#p-inst-guitar').click()")  # back to guitar
+    if side:  # off and on again: they come back where they were last put
+        m.js("document.querySelector('#p-diag').click()")
+        check("off: no diagrams, button not on", m.js("return !document.querySelector('#sheet .diag') && !document.querySelector('#p-diag').classList.contains('on')"))
+        m.js("document.querySelector('#p-diag').click()")
+        check("on again: back at the side", m.js("return !!document.querySelector('#sheet .diag.d-side')"))
+        m.js("document.querySelector('#p-diag-pos').click()")
+        check("'Nach oben ↑' puts them above", m.js("return !!document.querySelector('#sheet > .diag.d-top') && document.querySelector('#p-diag-pos').textContent==='Zur Seite →'"))
     # tap a diagram: other fingerings of the chord, up the neck; picking one uses it for this chord on this device
     alts = m.js("""const w = window.wrappedJSObject || window, out = {};
       for (const inst of ['guitar', 'ukulele']) for (const c of ['C', 'G', 'Am', 'F', 'D7', 'Bm', 'E', 'C/E', 'Fmaj9'])

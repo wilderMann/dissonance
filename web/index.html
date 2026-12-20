@@ -362,8 +362,10 @@ body.has-az #songs { margin-right:26px; }
 .diag.d-float { float:right; display:grid; grid-template-columns:repeat(2, auto); margin:0 0 .6em 1em; }
 .diag.d-side { display:grid; grid-template-columns:repeat(2, auto); gap:.3em .8em; position:sticky; top:calc(var(--toph, 0px) + var(--headh, 0px) + 12px); margin:0; flex:none; }
 /* instrument switch above the diagrams (play view only, never printed) */
-.diag .dinst { flex-basis:100%; grid-column:1 / -1; display:flex; gap:0; margin-bottom:.2em; }
-.diag .dinst .ib { min-height:30px; padding:3px 10px; font-size:.8rem; border-radius:0; }
+.diag .dtools { flex-basis:100%; grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:6px 10px; align-items:center; margin-bottom:.2em; }
+.diag .dtools .ib { min-height:30px; padding:3px 10px; font-size:.8rem; }
+.diag .dinst { display:flex; }
+.diag .dinst .ib { border-radius:0; }
 .diag .dinst .ib:first-child { border-radius:8px 0 0 8px; }
 .diag .dinst .ib:last-child { border-radius:0 8px 8px 0; margin-left:-1px; }
 .sidewrap { display:flex; gap:1.5em; align-items:flex-start; }
@@ -1060,7 +1062,7 @@ body.fullsheet main { max-width:none; }
     <span class="val" id="p-tr-v"></span>
     <button class="ib" id="p-tr-up" title="Halbton höher">♯</button>
     <button class="ib" id="p-chords" title="Akkorde ein/aus">Akkorde</button>
-    <button class="ib" id="p-diag" title="Griffbilder für dieses Lied: aus / oben / rechts (wird in diesem Browser gespeichert)">Griffe aus</button>
+    <button class="ib" id="p-diag" title="Griffbilder für dieses Lied ein/aus (wird in diesem Browser gespeichert)">Griffe</button>
     <button class="ib" id="p-full" title="Vollbild">⛶</button>
     <button class="ib" id="p-keep" title="Transponierung in diesem Lied speichern (gilt auf allen Geräten; das Tempo wird automatisch pro Gerätetyp gespeichert)">Tonart merken</button>
   </div>
@@ -1334,7 +1336,7 @@ const I18N_EN = {
 "Gitarre": "Guitar",
 "Griffbilder bei neuen Liedern": "Chord diagrams for new songs",
 "Griffbilder für": "Chord diagrams for",
-"Griffe aus": "Diagrams off",
+"Griffe": "Diagrams",
 "HTML-Datei(en)": "HTML file(s)",
 "Hier stehen alle, die sich schon einmal angemeldet haben. Admin ist, wer beim Anmeldedienst in der Admin-Gruppe ist. Gelöschte Benutzer können sich wieder anmelden (mit leerem Konto) – dauerhaft sperren geht beim Anmeldedienst.": "Everyone who has signed in at least once. Admins are the members of the admin group at the sign-in service. Deleted users can sign in again (with an empty account) – to lock someone out for good, do it at the sign-in service.",
 "Im Browser gespeicherte Seiten von Ultimate Guitar oder Ukulele-Tabs.com („Seite speichern unter…“). PDFs gehen nicht – darin fehlen die Akkorde als Text.": "Pages from Ultimate Guitar or Ukulele-Tabs.com saved in the browser (“Save page as…”). PDFs don't work – they don't contain the chords as text.",
@@ -1422,7 +1424,11 @@ const I18N_EN = {
 "Für welches Instrument sind die Akkorde gedacht? ({x_instrument: …})": "Which instrument are the chords for? ({x_instrument: …})",
 "Gespeicherte Lieder gleich ans Ende dieses Liederbuchs anhängen": "Append saved songs to the end of this songbook",
 "Griffbilder für Gitarre oder Ukulele": "Chord diagrams for guitar or ukulele",
-"Griffbilder für dieses Lied: aus / oben / rechts (wird in diesem Browser gespeichert)": "Chord diagrams for this song: off / above / right (saved in this browser)",
+"Griffbilder für dieses Lied ein/aus (wird in diesem Browser gespeichert)": "Chord diagrams for this song on/off (saved in this browser)",
+"Zur Seite →": "Move to side →",
+"Nach oben ↑": "Move above ↑",
+"Griffbilder neben den Text stellen": "Put the chord diagrams next to the lyrics",
+"Griffbilder über den Text stellen": "Put the chord diagrams above the lyrics",
 "Halbton höher": "Semitone up",
 "Halbton tiefer": "Semitone down",
 "Hell/Dunkel": "Light/dark",
@@ -1488,8 +1494,6 @@ const I18N_EN = {
 "Gespeichert": "Saved",
 "„{name}“ löschen?\n(Lässt sich unter „Gelöschte Lieder“ wiederherstellen.)": "Delete “{name}”?\n(Can be restored under “Deleted songs”.)",
 "Gelöscht": "Deleted",
-"Griffe oben": "Diagrams above",
-"Griffe rechts": "Diagrams right",
 "Halbtöne": "semitones",
 "Diese Tonart ist schon gespeichert": "This key is already saved",
 "Tonart {n} gespeichert": "Key {n} saved",
@@ -1896,7 +1900,7 @@ const I18N_EN = {
 "Auto-Scroll": "Auto-scroll",
 "▶ startet das Mitlaufen (auch Leertaste oder Tippen aufs Lied), − und + ändern das Tempo. Das Tempo wird pro Lied und Gerätetyp gespeichert. Der Bildschirm bleibt an, solange das Lied offen ist.": "▶ starts scrolling along (also space bar or tapping the song), − and + change the tempo. The tempo is saved per song and device type. The screen stays on while the song is open.",
 "Darstellung": "Display",
-"Hinter ⋯: Schrift kleiner und größer, transponieren (♭ ♯), Akkorde ein- und ausblenden, Griffbilder oben oder rechts, Vollbild. „Tonart merken“ speichert die Transposition im Lied.": "Behind ⋯: smaller and larger font, transpose (♭ ♯), show or hide chords, chord diagrams at the top or on the right, full screen. “Remember key” saves the transposition in the song.",
+"Hinter ⋯: Schrift kleiner und größer, transponieren (♭ ♯), Akkorde ein- und ausblenden, Griffbilder ein und aus, Vollbild. „Tonart merken“ speichert die Transposition im Lied.": "Behind ⋯: smaller and larger font, transpose (♭ ♯), show or hide chords, chord diagrams on and off, full screen. “Remember key” saves the transposition in the song.",
 "Umblättern": "Turning pages",
 "Bild ↓ und Bild ↑ oder die Pfeiltasten blättern eine Bildschirmseite weiter – so funktionieren auch Bluetooth-Umblätterpedale.": "Page ↓ and Page ↑ or the arrow keys move on by one screen – that is how Bluetooth page-turner pedals work too.",
 "Favorit": "Favorite",
@@ -2638,7 +2642,7 @@ function placeDiagrams(text, root, noDefs, { inst, mode }) {
     box.append(d);
   }
   if (root.id === "sheet") {
-    const sw = el("div", "dinst noprint");
+    const tools = el("div", "dtools noprint"), sw = el("div", "dinst");
     sw.setAttribute("role", "group"); sw.setAttribute("aria-label", $t("Griffbilder für Gitarre oder Ukulele"));
     for (const v of Object.keys(TUNING)) {
       const b = el("button", "ib" + (v === inst ? " on" : ""), INST_NAME[v]);
@@ -2646,7 +2650,14 @@ function placeDiagrams(text, root, noDefs, { inst, mode }) {
       b.onclick = e => { e.stopPropagation(); if (v !== inst) setSongInst(v); };
       sw.append(b);
     }
-    box.prepend(sw);
+    tools.append(sw);
+    if (innerWidth >= 640) {  // narrow screens always show them above the song
+      const side = mode === "side", b = el("button", "ib", $t(side ? "Nach oben ↑" : "Zur Seite →"));
+      b.id = "p-diag-pos"; b.title = $t(side ? "Griffbilder über den Text stellen" : "Griffbilder neben den Text stellen");
+      b.onclick = e => { e.stopPropagation(); setDiag(cur.id, side ? "top" : "right"); drawSheet(); };
+      tools.append(b);
+    }
+    box.prepend(tools);
     const open = e => { const d = e.target.closest(".dg[data-chord]"); if (!d) return; e.stopPropagation(); openGrips(d.dataset.chord, inst, defs[d.dataset.chord]); };
     box.onclick = open;
     box.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(e); } };
@@ -2665,7 +2676,11 @@ const instTag = s => s.instrument ? el("span", "tag", INST_NAME[s.instrument]) :
 /* diagrams for: what was switched for this song in this browser → the song's mark → last choice */
 const instFor = (id, text) => (id && store.get("instSong", {})[id]) || instOfText(text || "") || instrument;
 const diagOf = id => (id && store.get("diagrams", {})[id]) || store.get("diagDefault", "none");
-function setDiag(id, v) { const m = store.get("diagrams", {}); m[id] = v; store.set("diagrams", m); store.set("diagDefault", v); }
+/* diagDefault: on/off and place for new songs; diagPos: where they go when switched on (last place chosen) */
+function setDiag(id, v) {
+  const m = store.get("diagrams", {}); m[id] = v; store.set("diagrams", m); store.set("diagDefault", v);
+  if (v !== "none") store.set("diagPos", v);
+}
 /* tapped diagram: all fingerings of the chord; tapping one uses it for this chord on this device (every song) */
 function openGrips(name, inst, def) {
   const n = TUNING[inst].length, shown = pickedGrip(name, inst) || def || chordShape(name, inst), list = $("#gr-list");
@@ -3289,7 +3304,6 @@ function drawSheet() {
   const d = cur.id ? diagOf(cur.id) : "none";
   const inst = instFor(cur.id, cur.content);
   render(cur.content, sh, { steps, diagrams: d === "none" ? null : { inst, mode: d === "right" && innerWidth >= 640 ? "side" : "top" } });
-  $("#p-diag").textContent = $t({ none: "Griffe aus", top: "Griffe oben", right: "Griffe rechts" }[d]);
   $("#p-diag").classList.toggle("on", d !== "none");
   $("#p-tr-v").replaceChildren(document.createTextNode((steps > 0 ? "+" : "") + steps), el("small", "", $t("Halbtöne")));
   $("#p-chords").classList.toggle("on", showChords);
@@ -3319,7 +3333,8 @@ $("#p-tr-down").onclick = () => { steps = steps <= -11 ? 11 : steps - 1; drawShe
 $("#p-chords").onclick = () => { showChords = !showChords; store.set("chords", showChords); drawSheet(); };
 $("#p-diag").onclick = () => {
   if (!cur || !cur.id) return;
-  const order = ["none", "top", "right"]; setDiag(cur.id, order[(order.indexOf(diagOf(cur.id)) + 1) % 3]); drawSheet();
+  const last = store.get("diagDefault", "none");  // before diagPos existed: the last place chosen
+  setDiag(cur.id, diagOf(cur.id) === "none" ? store.get("diagPos", last === "right" ? "right" : "top") : "none"); drawSheet();
 };
 /* the instrument switch sits above the chord diagrams (placeDiagrams) */
 function setSongInst(v) {
@@ -5237,7 +5252,7 @@ const TOURS = {
   song: [
     { el: "#p-toggle", title: "Auto-Scroll", text: "▶ startet das Mitlaufen (auch Leertaste oder Tippen aufs Lied), − und + ändern das Tempo. Das Tempo wird pro Lied und Gerätetyp gespeichert. Der Bildschirm bleibt an, solange das Lied offen ist." },
     { el: "#p-more", title: "Mehr Knöpfe", text: "⋯ blendet weitere Knöpfe zur Darstellung ein.", note: "Im nächsten Schritt klappt die Einführung sie auf – sonst öffnest du sie mit einem Tipp auf ⋯." },
-    { el: "#p-extra", prep: openPlayExtra, undo: closePlayExtra, title: "Darstellung", text: "Hinter ⋯: Schrift kleiner und größer, transponieren (♭ ♯), Akkorde ein- und ausblenden, Griffbilder oben oder rechts, Vollbild. „Tonart merken“ speichert die Transposition im Lied." },
+    { el: "#p-extra", prep: openPlayExtra, undo: closePlayExtra, title: "Darstellung", text: "Hinter ⋯: Schrift kleiner und größer, transponieren (♭ ♯), Akkorde ein- und ausblenden, Griffbilder ein und aus, Vollbild. „Tonart merken“ speichert die Transposition im Lied." },
     { title: "Umblättern", text: "Bild ↓ und Bild ↑ oder die Pfeiltasten blättern eine Bildschirmseite weiter – so funktionieren auch Bluetooth-Umblätterpedale." },
     { el: "#s-fav", title: "Favorit", text: "♡ merkt das Lied vor; in der Liste zeigt ♥ nur deine Favoriten." },
     { el: "#to-edit", title: "Bearbeiten", text: "Öffnet den Editor mit Vorschau. Das darf, wem das Lied gehört, wer mitarbeitet, und die Admins." },
