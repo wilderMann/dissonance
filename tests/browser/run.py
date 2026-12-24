@@ -31,6 +31,7 @@ TESTS = [
     ("test_import.py", [1400], "app"),
     ("test_pwa_keepawake.py", [390], "app"),
     ("test_offline.py", [500], "app"),
+    ("test_install.py", [390, 1400], "app"),
     ("test_languages.py", [1400], "app"),
     ("test_login.py", [390, 1400], "login"),
     ("test_favorites.py", [390, 1400], "app"),

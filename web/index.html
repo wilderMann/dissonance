@@ -334,6 +334,8 @@ body.has-az #songs { margin-right:26px; }
 .sheet .meta { color:var(--mute); font-size:.8em; margin-bottom:.6em; }
 .sheet .ttl { font-weight:700; font-size:1.15em; }
 .sheet .ttl + .meta { margin-bottom:.2em; }
+.sheet .ttl .sartist { font-weight:400; font-size:.78em; color:var(--mute); }
+.sheet .ttl .sartist::before { content:"– "; }
 .sheet .sec { margin:.9em 0; }
 .sheet .sec.chorus { border-left:3px solid var(--chorus); padding-left:.6em; }
 .sheet .lbl { font-size:.65em; font-weight:700; color:var(--mute); text-transform:uppercase; letter-spacing:.06em; margin-bottom:.15em; }
@@ -740,6 +742,10 @@ body.fullsheet main { max-width:none; }
   <!-- settings (this device) -->
   <section id="v-settings" hidden>
     <div class="play-head"><a class="ib" href="#/" title="Zurück">←</a><h1>Einstellungen</h1></div>
+    <div class="card" id="set-install-card">
+      <button class="ib pri" id="set-install" title="Dissonance als App auf diesem Gerät installieren">Als App installieren</button>
+      <p class="hint" style="margin-bottom:0">Eigenes Symbol, volle Bildschirmfläche und offline gespeicherte Lieder – wie eine App aus dem Store.</p>
+    </div>
     <div class="card" id="set-account" hidden></div>
     <div class="card">
       <h2 class="sub" style="margin-top:0">Akkordnamen</h2>
@@ -1186,6 +1192,13 @@ body.fullsheet main { max-width:none; }
     <button class="ib" id="cf-rename">Umbenennen …</button>
   </div>
 </dialog>
+<dialog id="dlg-install">
+  <h2>Als App installieren</h2>
+  <p class="hint" id="in-intro"></p>
+  <ol id="in-steps"></ol>
+  <p class="hint" id="in-note"></p>
+  <div class="row"><span style="flex:1"></span><button class="ib pri" id="in-close">Fertig</button></div>
+</dialog>
 <dialog id="dlg-grips" class="grips">
   <div class="tu-head">
     <h2 id="gr-title"></h2>
@@ -1321,6 +1334,24 @@ const I18N_EN = {
 "Als App installieren: im Browser-Menü (⋮) „App installieren“ bzw. „Zum Startbildschirm hinzufügen“ wählen (Safari: Teilen → „Zum Home-Bildschirm“).": "Install as an app: choose “Install app” or “Add to Home screen” in the browser menu (⋮) (Safari: Share → “Add to Home Screen”).",
 "Anlegen": "Create",
 "App installieren": "Install app",
+"Als App installieren": "Install as an app",
+"Eigenes Symbol, volle Bildschirmfläche und offline gespeicherte Lieder – wie eine App aus dem Store.": "Its own icon, the whole screen and songs stored offline – like an app from the store.",
+"Dieser Browser lässt den Installationsdialog nicht von einer Webseite öffnen. So geht es von Hand:": "This browser doesn't let a website open the install dialog. Here is how to do it by hand:",
+"Schon installiert? Dann öffne Dissonance über das Symbol auf deinem Gerät.": "Already installed? Then open Dissonance with its icon on your device.",
+"In der App meldest du dich einmal neu an, sie hat einen eigenen Speicher.": "Sign in once more in the app, it keeps its own data.",
+"Öffne diese Seite in Safari.": "Open this page in Safari.",
+"Tippe auf „Teilen“ (Quadrat mit Pfeil nach oben).": "Tap “Share” (square with an arrow pointing up).",
+"Wähle „Zum Home-Bildschirm“ – falls es fehlt, weiter unten oder unter „Mehr“.": "Choose “Add to Home Screen” – if it is missing, look further down or under “More”.",
+"Tippe auf „Hinzufügen“.": "Tap “Add”.",
+"Öffne das Menü des Browsers (drei Punkte).": "Open the browser's menu (three dots).",
+"Wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.": "Choose “Install app” or “Add to Home screen”.",
+"Bestätige mit „Installieren“ oder „Hinzufügen“.": "Confirm with “Install” or “Add”.",
+"Öffne in Safari das Menü „Ablage“.": "Open the “File” menu in Safari.",
+"Wähle „Zum Dock hinzufügen“.": "Choose “Add to Dock”.",
+"Öffne diese Seite in Chrome oder Edge – Firefox kann Web-Apps am Computer nicht überall installieren.": "Open this page in Chrome or Edge – Firefox can't install web apps on every computer.",
+"Klicke dort in den Einstellungen wieder auf „Als App installieren“.": "There, click “Install as an app” in the settings again.",
+"Klicke auf das Installieren-Symbol rechts in der Adressleiste.": "Click the install icon at the right end of the address bar.",
+"Fehlt es, öffne das Menü des Browsers und wähle „App installieren“.": "If it is missing, open the browser's menu and choose “Install app”.",
 "Auf diesem Gerät": "On this device",
 "Bearbeiten": "Edit",
 "Benutzer": "Users",
@@ -3451,17 +3482,42 @@ function unwake() { if (lock) lock.release().catch(() => {}); lock = null; if (n
 document.addEventListener("visibilitychange", () => { if (!$("#bar").hidden && document.visibilityState === "visible") wake(); });
 document.addEventListener("pointerdown", () => { if (!$("#bar").hidden) wake(); });
 
-/* install as app: Chrome/Edge offer a prompt we can trigger; Firefox/Safari only via their menu -> hint on phones */
+/* install as app: Chrome/Edge offer a prompt we can trigger; Firefox/Safari only via their menu -> the steps for this
+   device (Settings → "Als App installieren"), plus a hint below the song list on phones */
 let installPrompt = null;
 const standalone = () => matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || navigator.standalone;
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installPrompt = e; $("#install").hidden = false; $("#install-hint").hidden = true; });
-addEventListener("appinstalled", () => { installPrompt = null; $("#install").hidden = true; toast($t("Dissonance ist jetzt als App installiert")); });
-$("#install").onclick = async () => {
-  if (!installPrompt) return;
-  installPrompt.prompt();
-  await installPrompt.userChoice.catch(() => {});
-  installPrompt = null; $("#install").hidden = true;
+addEventListener("appinstalled", () => { installPrompt = null; $("#install").hidden = $("#set-install-card").hidden = true; toast($t("Dissonance ist jetzt als App installiert")); });
+/* which steps to show; an iPad calls itself a Mac, but only the iPad has a touch screen */
+function installWay(ua, touch) {
+  if (/iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && touch) return "ios";
+  if (/Android/.test(ua)) return "android";
+  if (/Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg|Firefox/.test(ua)) return "mac";
+  return /Firefox/.test(ua) ? "firefox" : "desktop";
+}
+const INSTALL_STEPS = {
+  ios: ["Öffne diese Seite in Safari.", "Tippe auf „Teilen“ (Quadrat mit Pfeil nach oben).", "Wähle „Zum Home-Bildschirm“ – falls es fehlt, weiter unten oder unter „Mehr“.", "Tippe auf „Hinzufügen“."],
+  android: ["Öffne das Menü des Browsers (drei Punkte).", "Wähle „App installieren“ oder „Zum Startbildschirm hinzufügen“.", "Bestätige mit „Installieren“ oder „Hinzufügen“."],
+  mac: ["Öffne in Safari das Menü „Ablage“.", "Wähle „Zum Dock hinzufügen“."],
+  firefox: ["Öffne diese Seite in Chrome oder Edge – Firefox kann Web-Apps am Computer nicht überall installieren.", "Klicke dort in den Einstellungen wieder auf „Als App installieren“."],
+  desktop: ["Klicke auf das Installieren-Symbol rechts in der Adressleiste.", "Fehlt es, öffne das Menü des Browsers und wähle „App installieren“."],
 };
+function showInstallSteps(way) {
+  $("#in-intro").textContent = $t("Dieser Browser lässt den Installationsdialog nicht von einer Webseite öffnen. So geht es von Hand:");
+  $("#in-steps").replaceChildren(...INSTALL_STEPS[way].map(s => el("li", "", $t(s))));
+  $("#in-note").textContent = $t("Schon installiert? Dann öffne Dissonance über das Symbol auf deinem Gerät.")
+    + (me.auth && way === "ios" ? " " + $t("In der App meldest du dich einmal neu an, sie hat einen eigenen Speicher.") : "");
+  $("#dlg-install").showModal();
+}
+async function installApp() {
+  if (!installPrompt) return showInstallSteps(installWay(navigator.userAgent, navigator.maxTouchPoints > 1));
+  const p = installPrompt;
+  installPrompt = null; $("#install").hidden = true;  // the browser allows each prompt only once
+  p.prompt();
+  await p.userChoice.catch(() => {});
+}
+$("#install").onclick = $("#set-install").onclick = installApp;
+$("#in-close").onclick = () => $("#dlg-install").close();
 $("#install-hint").hidden = standalone() || !matchMedia("(pointer: coarse)").matches;
 
 /* ---------------- songbooks ---------------- */
@@ -3902,7 +3958,9 @@ function songSheet(s, i, fsPt) {
   const sh = el("div", "sheet" + ($("#pr-chords").checked ? "" : " nochords"));
   sh.style.setProperty("--fs", fsPt);
   render(s.content, sh, { steps: (baseTranspose(s.content) || { n: 0 }).n, head: true, diagrams: diagOpts(s.id, false, s.content) });
-  sh.querySelector(".ttl").prepend(el("span", "pnum", (i + 1) + ". "));
+  const ttl = sh.querySelector(".ttl"), artist = directive(s.content, "artist|subtitle|st");
+  if (artist) { ttl.nextElementSibling.remove(); ttl.append(" ", el("small", "sartist", artist)); }  // paper: one line for both
+  ttl.prepend(el("span", "pnum", (i + 1) + ". "));
   return sh;
 }
 function drawPrint() {
@@ -4388,6 +4446,7 @@ function showHelp(name) {
 /* ---------------- settings (this browser) ---------------- */
 function showSettings() {
   show("settings");
+  $("#set-install-card").hidden = !!standalone();  // already running as the app
   const acc = $("#set-account");
   acc.hidden = !me.user;
   $("#set-tours-card").hidden = !Array.isArray(me.tours);

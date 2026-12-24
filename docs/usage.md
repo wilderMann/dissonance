@@ -26,8 +26,9 @@
   (optional), the back cover shows the diagrams of all chords in the book (optional) – as the songs use them, for
   guitar, for ukulele, or both on the last two pages. Title, subtitle and author of the cover can be changed in the
   print view (empty = songbook name and owner).
-- **On the phone or tablet** – open the site and choose "Install app" / "Add to Home screen" in the browser menu (iPhone,
-  iPad: Safari → Share → "Add to Home Screen"; sign in once more in the app, it keeps its own data). "Save offline"
+- **As an app** – *Settings → Install as an app* (at the very top) opens the browser's install dialog; where the browser
+  doesn't allow that (Safari, Firefox), it shows the steps for your device (iPhone, iPad: Safari → Share → "Add to Home
+  Screen"; sign in once more in the app, it keeps its own data). "Save offline"
   in the song list stores all songs on the device.
 - **Help** – the menu at the top right → *Help and FAQ* answers common questions (where songs are, Word/PDF, ChordPro,
   bulk edit, the editor, visibility and collaboration, songs from other websites).

@@ -59,7 +59,7 @@ try:
         sheets: sheets.map(s => [...s.children].map(p => [num(p), p.classList.contains('left') ? 'L' : 'R', p.classList.contains('bblank')])),
         overflow: [...document.querySelectorAll('#pbook .bbody')].filter(b => b.scrollHeight > b.clientHeight + 1).map(b => [b.scrollHeight, b.clientHeight, document.querySelector('.bsheets').style.zoom]),
         toc: [...document.querySelectorAll('#pbook .tocl')].map(r => [r.querySelector('.tt').textContent, +r.querySelector('.tp').textContent]),
-        titles: [...document.querySelectorAll('#pbook .bpage .ttl')].map(t => [t.textContent, +(t.closest('.bpage').querySelector('.pno')||{textContent:0}).textContent]),
+        titles: [...document.querySelectorAll('#pbook .bpage .ttl')].map(t => [[...t.childNodes].filter(n => n.className !== 'sartist').map(n => n.textContent).join('').trim(), +(t.closest('.bpage').querySelector('.pno')||{textContent:0}).textContent]),
         forts: [...document.querySelectorAll('#pbook .lbl')].filter(l => l.textContent.includes('Forts.')).length,
         pagestyle: document.querySelector('#pstyle') && document.querySelector('#pstyle').textContent,
         label: document.querySelector('#pbook .blabel').textContent,
@@ -122,6 +122,8 @@ try:
     empty = m.js("return [...document.querySelectorAll('#pbook .bpage:not(.bblank):not(.bcover):not(.bchart)')].filter(p => !p.querySelector('.bbody').textContent.trim()).length")
     check("no empty song pages", empty == 0, empty)
     tmap = {t.split(". ", 1)[1]: p for t, p in info["titles"]}
+    check("title and artist in one line", m.js("""return [...document.querySelectorAll('#pbook .ttl .sartist')].length > 0
+      && ![...document.querySelectorAll('#pbook .ttl + .meta')].some(e => e.textContent === (e.previousElementSibling.querySelector('.sartist') || {}).textContent)"""))
     check("TOC page numbers match", all(tmap[t.split(" – ")[0]] == p for t, p in info["toc"]), (info["toc"], info["titles"]))
     starts = {t.split(". ", 1)[1]: p for t, p in info["titles"]}
     check("long songs start on a left (even) page", starts["Sehr lang"] % 2 == 0 and starts["Lang"] % 2 == 0, starts)
@@ -136,7 +138,7 @@ try:
     STATE = """
       const pages = [...document.querySelectorAll('#pbook .bsheet')].flatMap(s => [...s.children]), N = pages.length, byPage = new Array(N);
       for (let s = 0; s < N / 4; s++) [[N - 2 * s, 2 * s + 1], [2 * s + 2, N - 2 * s - 1]].forEach(([l, r], k) => { byPage[l - 1] = pages[4 * s + 2 * k]; byPage[r - 1] = pages[4 * s + 2 * k + 1]; });
-      const songs = []; byPage.forEach((p, i) => p.querySelectorAll('.ttl').forEach(t => songs.push([t.textContent, i + 1])));
+      const songs = []; byPage.forEach((p, i) => p.querySelectorAll('.ttl').forEach(t => songs.push([[...t.childNodes].filter(n => n.className !== 'sartist').map(n => n.textContent).join('').trim(), i + 1])));
       const len = {}; songs.forEach(([t], k) => { const nx = songs[k + 1]; len[t] = (nx ? nx[1] : byPage.findIndex(p => p.classList.contains('bchart')) + 1 || N + 1) - songs[k][1]; });
       const lastSong = Math.max(...songs.map(([, p]) => p));
       return { songs, N, blanks: byPage.filter((p, i) => p.classList.contains('bblank') && i + 1 < lastSong).length,
@@ -190,7 +192,7 @@ try:
       const pages = [...document.querySelectorAll('#pbook .bsheet')].flatMap(s => [...s.children]), N = pages.length, byPage = new Array(N);
       for (let s = 0; s < N / 4; s++) [[N - 2 * s, 2 * s + 1], [2 * s + 2, N - 2 * s - 1]].forEach(([l, r], k) => { byPage[l - 1] = pages[4 * s + 2 * k]; byPage[r - 1] = pages[4 * s + 2 * k + 1]; });
       return byPage.map((p, i) => p.querySelector('.bart') ? [i + 1, p.querySelector('.bart').textContent.split('\\n')[0],
-        ((byPage[(i + 1) % 2 ? i - 1 : i + 1] || p).querySelector('.ttl') || {textContent: ''}).textContent] : null).filter(Boolean);""")
+        [(byPage[(i + 1) % 2 ? i - 1 : i + 1] || p).querySelector('.ttl')].map(t => t ? [...t.childNodes].filter(n => n.className !== 'sartist').map(n => n.textContent).join('').trim() : '')[0]] : null).filter(Boolean);""")
     print("art pages:", [(n, t.strip("+-")[:30], tt) for n, t, tt in facing], kinds)
     check("art: the facing song's title in the frame", any(tt and tt.split(". ", 1)[1] in t for n, t, tt in facing), facing)
     check("art fills the page without overflowing", not art["overflow"] and art["wide"] and len(lines) > 30, (art["overflow"], art["wide"], len(lines)))
