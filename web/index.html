@@ -64,6 +64,12 @@ button, input, select, textarea { font:inherit; color:inherit; }
 .ib.on, .ib.pri { background:var(--acc); border-color:var(--acc); color:var(--acc-fg); }
 .ib.danger { color:var(--err); }
 .ib:disabled { opacity:.5; }
+/* a button at work: a turning ring in front of its text */
+.ib.busy { opacity:1; cursor:progress; }
+.ib.busy::before { content:""; flex:none; width:16px; height:16px; box-sizing:border-box; border-radius:50%;
+  border:3px solid var(--line); border-top-color:var(--acc); border-right-color:var(--acc); animation:busy .8s steps(8) infinite; }
+@keyframes busy { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ib.busy::before { animation-duration:4s; } }
 /* --toph / --barh / --headh: measured heights of the top bar, the play bar and the song header (script) */
 main { max-width:1100px; margin:0 auto; padding:16px;
   padding-left:max(16px, env(safe-area-inset-left)); padding-right:max(16px, env(safe-area-inset-right));
@@ -1394,6 +1400,7 @@ const I18N_EN = {
 "Löschen – Lieder und Bücher auch löschen": "Delete – delete songs and books too",
 "Offline gespeicherte Lieder auf diesem Gerät löschen": "Delete the songs stored offline on this device",
 "Offline speichern": "Save offline",
+"Speichert …": "Saving …",
 "Offline speichern geht nur über HTTPS.": "Saving offline only works over HTTPS.",
 "Speichern auf diesem Gerät ist fehlgeschlagen – vielleicht ist kein Platz mehr.": "Storing on this device failed – maybe there is no space left.",
 "Offline – gespeicherte Lieder sind verfügbar, Speichern geht erst wieder mit Verbindung.": "Offline – stored songs are available, saving needs a connection again.",
@@ -3098,7 +3105,11 @@ $("#sort").onchange = drawList;
 $("#offline-all").onclick = async () => {
   // one request for everything (hundreds of single ones look like a crawler to CrowdSec & co.), stored under the same
   // addresses and in the same cache the service worker (sw.js) reads from
-  const b = $("#offline-all"); b.disabled = true;
+  const b = $("#offline-all"), t0 = performance.now();
+  b.style.minWidth = b.offsetWidth + "px";  // the list tools don't jump when the text gets shorter
+  b.disabled = true; b.classList.add("busy"); b.setAttribute("aria-busy", "true"); b.textContent = $t("Speichert …");
+  // often done in a moment: show it long enough to be seen
+  const seen = () => new Promise(f => setTimeout(f, Math.max(0, 800 - (performance.now() - t0))));
   try {
     if (!window.caches || !navigator.serviceWorker) { toast($t("Offline speichern geht nur über HTTPS."), 3500); return; }
     const [r] = await Promise.all([api("GET", "api/offline").catch(failed()), loadBooks()]);
@@ -3107,9 +3118,13 @@ $("#offline-all").onclick = async () => {
     const keep = (url, data) => cache.put(url, new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json" } }));
     const ids = Object.keys(r.songs);
     await Promise.all([...ids.map(id => keep("api/songs/" + id, r.songs[id])), ...Object.keys(r.books).map(id => keep("api/books/" + id, r.books[id]))]);
+    await seen();
     toast($t("{n} Lieder auf diesem Gerät gespeichert", { n: ids.length }));
   } catch { toast($t("Speichern auf diesem Gerät ist fehlgeschlagen – vielleicht ist kein Platz mehr."), 3500); }
-  finally { b.disabled = false; }
+  finally {
+    b.disabled = false; b.classList.remove("busy"); b.removeAttribute("aria-busy"); b.style.minWidth = "";
+    b.textContent = $t("Offline speichern");
+  }
 };
 
 /* ---------------- song: play + edit ---------------- */
@@ -5036,10 +5051,10 @@ const TUNINGS = {  // MIDI note numbers, lowest string first
 function noteName(n) { const x = NOTE_NAMES[((n % 12) + 12) % 12]; return notation !== "german" ? x : x === "B" ? "H" : x === "A#" ? "B" : x; }
 const midiHz = (n, a4) => a4 * Math.pow(2, (n - 69) / 12);
 /* YIN pitch detection (de Cheveigné & Kawahara 2002) on one block of samples; returns Hz or 0 (silence/noise) */
-function detectPitch(buf, sr, minHz = 60, maxHz = 1200) {
+function detectPitch(buf, sr, minHz = 60, maxHz = 1200, minRms = 0.004) {
   let rms = 0;
   for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
-  if (Math.sqrt(rms / buf.length) < 0.004) return 0;
+  if (Math.sqrt(rms / buf.length) < minRms) return 0;
   const tMax = Math.min(Math.floor(sr / minHz), buf.length >> 1), tMin = Math.max(2, Math.floor(sr / maxHz)), n = buf.length - tMax - 1;
   const d = new Float32Array(tMax + 2);
   for (let t = 1; t <= tMax + 1; t++) {
@@ -5058,7 +5073,11 @@ function detectPitch(buf, sr, minHz = 60, maxHz = 1200) {
   return sr / (den ? tau + (a - e) / (2 * den) : tau);
 }
 const tuner = { ctx: null, stream: null, an: null, timer: 0, hist: [], cents: null, lock: null, near: null, tuned: new Set(), quiet: 0,
-  shown: undefined, glitchShown: false, ok: false, rms: 0, pluck: false, segs: [], target: null };
+  shown: undefined, glitchShown: false, ok: false, rms: 0, fresh: false, segs: [], target: null,
+  string: null, last: null, other: null, others: 0 };
+/* what tuneBlock follows: string = the string (note) shown last, last = cents of the previous reading while the tone goes on,
+   other/others = a different string heard and how many times in a row */
+const noString = { string: null, last: null, other: null, others: 0 };
 /* a note name ("G", "C#", "4") in pixel letters (PIXEL_ICONS tu-*); the text stays in the page for screen readers */
 function pixelWord(text, band) {
   const w = el("span", "tu-l");
@@ -5094,7 +5113,7 @@ function drawTuner() {
     b.title = noteName(n) + Math.floor(n / 12 - 1) + " · " + midiHz(n, a4).toFixed(1) + " Hz";
     b.classList.toggle("on", tuner.lock === n); b.classList.toggle("near", tuner.lock === null && tuner.near === n);
     b.classList.toggle("tuned", tuner.tuned.has(n));
-    b.onclick = () => { tuner.lock = tuner.lock === n ? null : n; tuner.hist = []; tuner.segs = []; if (tuner.lock !== null && $("#tu-tone").checked) beep(n); drawTuner(); };
+    b.onclick = () => { tuner.lock = tuner.lock === n ? null : n; tuner.hist = []; tuner.segs = []; Object.assign(tuner, noString); if (tuner.lock !== null && $("#tu-tone").checked) beep(n); drawTuner(); };
     box.append(b);
   });
   $("#tu-hint").textContent = tuner.lock === null ? $t("Automatisch – zupf eine Saite") : $t("Fest auf {note} – nochmal tippen für automatisch", { note: noteName(tuner.lock) });
@@ -5106,6 +5125,22 @@ function beep(n) {
   g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 2.2);
   o.connect(g).connect(ctx.destination); o.start(t0); o.stop(t0 + 2.3);
 }
+/* pitch (MIDI, with fraction) -> [string or note it belongs to, pitch folded onto that string's octave] */
+function stringOf(midi) {
+  const notes = TUNINGS[tuning].notes, lock = tuner.lock;
+  if (lock !== null) return [lock, midi - 12 * Math.round((midi - lock) / 12)];  // locked string: any octave of it counts
+  // A string's 2nd/4th harmonic is often louder than its fundamental (small mics cut the bass), so the detector can
+  // hear the string an octave or two too high: the G string (G3) then reads G4, whose nearest string is the high E.
+  // Such a reading is folded back down onto the string it belongs to.
+  const dist = (n, m) => Math.abs(n - m), nearest = m => notes.reduce((x, y) => dist(y, m) < dist(x, m) ? y : x);
+  const best = nearest(midi);
+  if (dist(best, midi) <= 1.5) return [best, midi];  // close to a string: that string
+  // an octave or two above a string (within a quarter tone): that string's harmonic
+  const oct = [12, 24].map(o => [o, nearest(midi - o)]).find(([o, n]) => dist(n, midi - o) <= 0.5);
+  if (oct) return [oct[1], midi - oct[0]];
+  return [dist(best, midi) <= 5 ? best : Math.round(midi), midi];  // badly out of tune string, else chromatic
+}
+const centsOff = (midi, target) => Math.max(-50, Math.min(50, (midi - target) * 100));
 function showPitch(hz) {
   const needle = $("#tu-needle");
   if (!hz) {
@@ -5116,29 +5151,17 @@ function showPitch(hz) {
     return null;
   }
   tuner.quiet = 0;
-  let midi = 69 + 12 * Math.log2(hz / a4);
-  const notes = TUNINGS[tuning].notes;
-  // A string's 2nd/4th harmonic is often louder than its fundamental (small mics cut the bass), so the detector can
-  // hear the string an octave or two too high: the G string (G3) then reads G4, whose nearest string is the high E.
-  // Such a reading is folded back down onto the string it belongs to.
-  const dist = (n, m) => Math.abs(n - m), nearest = m => notes.reduce((x, y) => dist(y, m) < dist(x, m) ? y : x);
-  let target = tuner.lock;
-  if (target === null) {
-    const best = nearest(midi);
-    if (dist(best, midi) <= 1.5) target = best;  // close to a string: that string
-    else {
-      // an octave or two above a string (within a quarter tone): that string's harmonic
-      const oct = [12, 24].map(o => [o, nearest(midi - o)]).find(([o, n]) => dist(n, midi - o) <= 0.5);
-      if (oct) { midi -= oct[0]; target = oct[1]; }
-      else target = dist(best, midi) <= 5 ? best : Math.round(midi);  // badly out of tune string, else chromatic
-    }
+  const notes = TUNINGS[tuning].notes, [target, midi] = stringOf(69 + 12 * Math.log2(hz / a4));
+  if (tuner.lock === null) {
     const near = notes.includes(target) ? target : null;
     if (near !== tuner.near) { tuner.near = near; drawTuner(); }
-  } else midi -= 12 * Math.round((midi - target) / 12);  // locked string: any octave of it counts
-  const cents = Math.max(-50, Math.min(50, (midi - target) * 100));
-  if (tuner.pluck) tuner.cents = null;  // a new pluck: no smoothing across it
-  tuner.cents = tuner.cents === null ? cents : tuner.cents * 0.6 + cents * 0.4;
-  const c = Math.round(tuner.cents), ok = tuner.ok = Math.abs(tuner.cents) < (tuner.ok ? 7 : 5);  // a little hysteresis
+  }
+  const cents = centsOff(midi, target);
+  if (tuner.fresh || target !== tuner.target) { tuner.cents = null; tuner.ok = false; }  // new pluck or string: no smoothing across it
+  // small changes are smoothed (a quiet needle), larger ones followed at once (while the peg is turned)
+  const step = tuner.cents === null ? 0 : cents - tuner.cents;
+  tuner.cents = tuner.cents === null ? cents : tuner.cents + step * Math.min(1, Math.max(0.3, Math.abs(step) / 12));
+  const c = Math.round(tuner.cents), ok = tuner.ok = Math.abs(tuner.cents) < (tuner.ok ? 8 : 5);  // a little hysteresis
   showNote(target, !ok);
   traceAdd(target, tuner.cents);
   needle.style.left = (50 + tuner.cents) + "%"; needle.classList.add("live"); needle.classList.toggle("ok", ok);
@@ -5157,7 +5180,8 @@ function traceAdd(target, c) {
   if (target !== tuner.target) { tuner.target = target; tuner.segs = []; }
   let seg = tuner.segs[tuner.segs.length - 1];
   const last = seg && seg.pts[seg.pts.length - 1];
-  if (!seg || tuner.pluck || now - last.t > 300) { seg = { pts: [] }; tuner.segs.push(seg); }
+  if (!seg || tuner.fresh || now - last.t > 300) { seg = { pts: [] }; tuner.segs.push(seg); }
+  tuner.fresh = false;
   let st = Math.abs(c) < 5 ? "ok" : null;
   if (!st) {
     const back = seg.pts.find(p => now - p.t <= 300);
@@ -5211,19 +5235,34 @@ function tuneBlock(raw, sr) {
   }
   let rms = 0; for (let i = 0; i < buf.length; i++) rms += buf[i] * buf[i];
   rms = Math.sqrt(rms / buf.length);
-  tuner.pluck = rms > 0.01 && rms > tuner.rms * 2;  // the level jumps: the string was (re)plucked
+  // the level jumps: the string was (re)plucked (fresh until the next reading is shown)
+  if (rms > 0.01 && rms > tuner.rms * 2) { tuner.fresh = true; tuner.hist = []; }
   tuner.rms = tuner.rms * 0.7 + rms * 0.3;
-  const hz = detectPitch(buf, sr);
-  if (tuner.pluck) tuner.hist = [];
-  // median of the last readings: plucks start with noise and harmonics
-  if (hz) { tuner.hist.push(hz); if (tuner.hist.length > 5) tuner.hist.shift(); } else tuner.hist = [];
-  const med = tuner.hist.length >= 3 ? [...tuner.hist].sort((x, y) => x - y)[tuner.hist.length >> 1] : 0;
+  // a tone starts loud enough to be a string; once it is there, it is followed far into its decay (nylon fades early)
+  const faint = rms < 0.004, hz = faint && tuner.last === null ? 0 : detectPitch(buf, sr, 60, 1200, 0.001), h = tuner.hist;
+  if (!hz) { tuner.hist = []; tuner.last = null; tuner.others = 0; return showPitch(0); }
+  h.push(hz); if (h.length > 3) h.shift();
+  // median of the last three: plucks start with noise and harmonics
+  const med = h.length < 3 ? hz : [...h].sort((x, y) => x - y)[1], [target, midi] = stringOf(69 + 12 * Math.log2(med / a4));
+  if (target !== tuner.string) {
+    // another string: only when heard four times in a row, and never in a fading tone – that is a harmonic, or another
+    // string ringing along
+    tuner.others = target === tuner.other ? tuner.others + 1 : 1; tuner.other = target;
+    if (faint || tuner.others < 4) return showPitch(0);
+    tuner.string = target;
+  } else if (h.length < 3 && !(h.length === 2 && Math.abs(1200 * Math.log2(h[0] / h[1])) < 15)) {
+    return showPitch(0);  // the same string again: two readings that agree are enough
+  }
+  tuner.others = 0;
+  const cents = centsOff(midi, target);
+  if (faint && Math.abs(cents - tuner.last) > 15) { tuner.hist = []; tuner.last = null; return showPitch(0); }  // a jump while fading: not the string
+  tuner.last = cents;
   return showPitch(med);
 }
 /* (tests) a recording through the tuner as the microphone would deliver it: 4096-sample window every 50 ms;
    returns [seconds, string or note (MIDI), cents, in tune] per block, null for blocks without a reading */
 function tunerReplay(samples, sr, tuningKey = "guitar") {
-  tuning = tuningKey; Object.assign(tuner, { lock: null, near: null, cents: null, hist: [], quiet: 99, ok: false, rms: 0, segs: [], target: null });
+  tuning = tuningKey; Object.assign(tuner, { lock: null, near: null, cents: null, hist: [], quiet: 99, ok: false, rms: 0, fresh: false, segs: [], target: null, ...noString });
   const out = [], hop = Math.round(sr * 0.05);
   for (let end = 4096; end <= samples.length; end += hop) {
     const r = tuneBlock(samples.subarray(end - 4096, end), sr);
@@ -5235,7 +5274,7 @@ async function openTuner(inst) {
   tuning = tuningFor(inst || instrument);
   const sel = $("#tu-tuning"); sel.replaceChildren(...Object.entries(TUNINGS).map(([k, t]) => new Option($t(t.name).replace(/\(.*\)/, "(" + t.notes.map(noteName).join(" ") + ")"), k))); sel.value = tuning;
   $("#tu-a4").value = a4; $("#tu-tone").checked = store.get("tuneTone", true);
-  Object.assign(tuner, { lock: null, near: null, cents: null, hist: [], quiet: 99, shown: undefined, glitchShown: false, ok: false, rms: 0, segs: [], target: null }); tuner.tuned.clear();
+  Object.assign(tuner, { lock: null, near: null, cents: null, hist: [], quiet: 99, shown: undefined, glitchShown: false, ok: false, rms: 0, fresh: false, segs: [], target: null, ...noString }); tuner.tuned.clear();
   showNote(null, false); traceDraw(); $("#tu-needle").className = "tu-needle"; $("#tu-needle").style.left = "50%";
   $("#tu-msg").textContent = ""; $("#tu-info").textContent = $t("Mikrofon wird gestartet …");
   const meter = $("#tu-meter");
@@ -5272,7 +5311,7 @@ function closeTuner() {
 $("#dlg-tuner").addEventListener("close", closeTuner);
 $("#tu-close").onclick = () => $("#dlg-tuner").close();
 $("#gr-close").onclick = () => $("#dlg-grips").close();
-$("#tu-tuning").onchange = e => { tuning = e.target.value; store.set("tuning", tuning); Object.assign(tuner, { lock: null, near: null, segs: [] }); tuner.tuned.clear(); drawTuner(); };
+$("#tu-tuning").onchange = e => { tuning = e.target.value; store.set("tuning", tuning); Object.assign(tuner, { lock: null, near: null, segs: [], ...noString }); tuner.tuned.clear(); drawTuner(); };
 $("#tu-a4").onchange = e => { a4 = Math.max(415, Math.min(466, +e.target.value || 440)); e.target.value = a4; store.set("a4", a4); drawTuner(); };
 $("#tu-tone").onchange = e => store.set("tuneTone", e.target.checked);
 

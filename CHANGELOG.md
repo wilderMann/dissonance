@@ -5,8 +5,13 @@ have to change something in your setup (see the notes of that release).
 
 ## [Unreleased]
 
+- Tuner, improved with recordings of a classical guitar (nylon strings): it follows a string much further into its decay,
+  shows a re-plucked string sooner, and the needle keeps up while you turn the peg but stays quiet otherwise. Harmonics
+  and other strings ringing along are hardly ever taken for another string any more. Fixed: the reading was still smoothed
+  across plucks.
 - Fixed: *Save offline* asked the server for every song separately. With a few hundred songs that looked like a crawler to
-  intrusion detection (CrowdSec), which then blocked the user's whole address. It is one request now, and much faster.
+  intrusion detection (CrowdSec), which then blocked the user's whole address. It is one request now, and much faster;
+  the button shows a turning ring while it works.
 - Songbooks have a search field: it shows the songs of the songbook whose title or artist matches, with their number in
   the book.
 - Printing: title and artist share one line (single songs, songbooks, A5 booklet). A single song no longer shows its

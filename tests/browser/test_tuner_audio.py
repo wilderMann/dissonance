@@ -1,5 +1,6 @@
-"""Tuner on real recordings (fixtures/audio, guitar with steel strings): the right string, in tune where it is,
-and the high -> low -> overshoot -> in tune path while tuning."""
+"""Tuner on real recordings (fixtures/audio, guitars with steel and with nylon strings): the right string, in tune where
+it is, the high -> low -> in tune path while tuning (steel: with an overshoot), few gaps in the display, and a tone followed into
+its decay."""
 import base64, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from browser import BASE, FIXTURES, Browser, check, finish  # noqa: E402
@@ -19,10 +20,25 @@ try:
           return new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes.buffer)
             .then(a => tunerReplay(a.getChannelData(0), a.sampleRate, 'guitar'));""", data)
 
+    # readings of a recording: share of the blocks with a clearly audible tone (rms >= 0.004) that show one, and how many
+    # there are below that level (the string fading away); in the page, as single samples
+    # are slow to read through the test's sandbox
+    m.js("""const s = document.createElement('script'); s.textContent = `function loudBlocks(x) { const out = [];
+      for (let e = 4096; e <= x.length; e += 2400) { let q = 0; for (let i = e - 4096; i < e; i++) q += x[i] * x[i]; out.push(Math.sqrt(q / 4096) >= 0.004); }
+      return out; }`; document.head.append(s);""")
+
+    def coverage(name, r):
+        data = base64.b64encode(open(os.path.join(AUDIO, name + ".flac"), "rb").read()).decode()
+        loud = m.js("""const bytes = Uint8Array.from(atob(arguments[0]), c => c.charCodeAt(0));
+          return new OfflineAudioContext(1, 1, 48000).decodeAudioData(bytes.buffer).then(a => loudBlocks(a.getChannelData(0)));""", data)
+        shown = [x is not None for x, l in zip(r, loud) if l]
+        return round(sum(shown) / len(shown), 3), sum(1 for x, l in zip(r, loud) if x and not l)
+
     def median(xs):
         xs = sorted(xs)
         return xs[len(xs) // 2] if xs else None
 
+    faded = []
     for s, midi in STRINGS.items():
         # in tune: (almost) every reading names this string, the median is within ±6 cents
         r = [x for x in replay(s + "-in-tune") if x]
@@ -43,6 +59,25 @@ try:
         check(f"{s} tuning: string recognised, high -> low -> overshoot -> in tune",
               right >= 0.95 * len(r) and None not in (hi, lo, over) and abs(median([x[2] for x in end])) <= 6 and ok_share >= 0.5,
               (len(r), right, hi, lo, over, median([x[2] for x in end]), round(ok_share, 2)))
+
+        # nylon strings (classical guitar): first too high, then too low, then in tune – no overshoot needed
+        name = s + "-nylon-high-low-tune"
+        every = replay(name)
+        r = [x for x in every if x]
+        right = sum(1 for x in r if x[1] == midi)
+        mine = [x for x in r if x[1] == midi]
+        hi = next((i for i, x in enumerate(mine) if x[2] > 8), None)
+        lo = next((i for i, x in enumerate(mine) if hi is not None and i > hi and x[2] < -8), None)
+        end = [x for x in mine if x[0] > mine[-1][0] - 2] if mine else []
+        ok_share = sum(1 for x in end if x[3]) / len(end) if end else 0
+        check(f"{s} nylon tuning: string recognised, high -> low -> in tune",
+              right == len(r) and None not in (hi, lo) and abs(median([x[2] for x in end])) <= 6 and ok_share >= 0.8,
+              (len(r), right, hi, lo, median([x[2] for x in end]), round(ok_share, 2)))
+        cov = [coverage(n, x) for n, x in ((name, every), (s + "-high-low-tune", replay(s + "-high-low-tune")))]
+        check(f"{s}: few gaps while the string sounds (nylon, steel)", min(c[0] for c in cov) >= 0.82, cov)
+        faded += [c[1] for c in cov]
+
+    check("fading tones are followed further down (15 s in all recordings together)", sum(faded) * 0.05 >= 15, faded)
 
     # kalimba (no tuning for it): the pitch detection alone, as tick() runs it, on the notes C4–F5 – every reading is the
     # right note (no octave errors). G5–E6 are not checked: hardly any readings (see fixtures/audio/README.md).
