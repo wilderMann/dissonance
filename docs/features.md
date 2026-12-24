@@ -103,6 +103,7 @@
   admin setting (Server settings, 1 day out of the box).
 - The songbook toolbar keeps Play, Random and Sort; everything else is in the **⋯** menu: Print / download (one dialog:
   print or PDF, one `.cho` file, ZIP of single files), share, campfire mode, visibility, collaborators, rename, delete.
+- **Search** inside a songbook by title or artist (accents don't matter); songs keep their number.
 - 🎲 **Random** opens a random song of the songbook.
 - **⇅ Sort** in a songbook: sort by title, artist, owner or key in one tap, or drag songs by their handle ⠿ (mouse,
   touch; arrow keys on the handle); ✕ takes a song out of the book. Outside sort mode the list stays clean.

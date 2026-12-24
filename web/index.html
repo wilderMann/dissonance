@@ -463,7 +463,9 @@ body.fullsheet main { max-width:none; }
   .top, .bar, .noprint, .offline, .toast, .play-head .ib, dialog, .next { display:none !important; }
   /* menus and overlays never go on paper – also when printing with Ctrl+P while one is open */
   .menu, .az, .az-bubble, .tour, .starting { display:none !important; }
-  .play-head { position:static; margin:0 0 12px; padding:0; border:0; }
+  .play-head { position:static; margin:0 0 6px; padding:0; border:0; }
+  .play-head h1 small { display:inline; white-space:normal; }  /* "title – artist" in one line */
+  .play-head h1 small.sartist::before { content:"– "; }
   body { background:#fff; }
   main { max-width:none; padding:0; }
   #sheet { --fs:12pt !important; }
@@ -684,6 +686,7 @@ body.fullsheet main { max-width:none; }
       <button class="ib pri" id="b-order-done">Fertig</button>
       <span class="hint" style="flex-basis:100%;margin:0">… oder ein Lied am Griff ⠿ an die richtige Stelle ziehen. ✕ nimmt ein Lied aus dem Buch (das Lied selbst bleibt).</span>
     </div>
+    <div class="tools" id="b-findbox" hidden><input type="search" id="b-find" placeholder="In diesem Liederbuch suchen (Titel, Interpret)…" autocomplete="off"></div>
     <ul class="songs" id="b-songs"></ul>
     <div class="needs-edit">
       <button class="ib" id="b-addtoggle" aria-expanded="false" aria-controls="b-addbox" style="margin-top:14px">＋ Lieder hinzufügen</button>
@@ -1408,6 +1411,9 @@ const I18N_EN = {
 "Name für ein neues Liederbuch…": "Name for a new songbook…",
 "Neues Liederbuch…": "New songbook…",
 "Suchen (Titel, Interpret)…": "Search (title, artist)…",
+"In diesem Liederbuch suchen (Titel, Interpret)…": "Search this songbook (title, artist)…",
+"Im Liederbuch suchen": "Search the songbook",
+"Zeigt nur die Lieder dieses Buchs, deren Titel oder Interpret passt. Die Nummern bleiben die des Buchs.": "Shows only the songs of this songbook whose title or artist matches. The numbers stay those of the songbook.",
 "https://tabs.ultimate-guitar.com/tab/…\nhttps://www.ukulele-tabs.com/uke-songs/…\n(mehrere Links: einer pro Zeile)": "https://tabs.ultimate-guitar.com/tab/…\nhttps://www.ukulele-tabs.com/uke-songs/…\n(several links: one per line)",
 "Akkorde ein/aus": "Chords on/off",
 "Alle Lieder auf diesem Gerät speichern": "Store all songs on this device",
@@ -3090,10 +3096,11 @@ function setTitle() {
   $("#s-fav").hidden = !cur || !cur.id || cur.viaShare;
   if (cur && cur.id) paintFav($("#s-fav"), isFav(cur));
   const t = directive(cur.content, "title|t") || (cur.isNew ? $t("Neues Lied") : cur.file), a = directive(cur.content, "artist|subtitle|st");
-  const h = $("#s-title"); h.replaceChildren(document.createTextNode(t)); if (a) h.append(el("small", "", a));
-  if (cur && cur.owner && !cur.isNew) h.append(el("small", "", $t("von {name}", { name: cur.owner })));
+  const h = $("#s-title"); h.replaceChildren(document.createTextNode(t)); if (a) h.append(" ", el("small", "sartist", a));
+  // owner and songbook are for the screen only, not for paper
+  if (cur && cur.owner && !cur.isNew) h.append(el("small", "noprint", $t("von {name}", { name: cur.owner })));
   const pos = setNav();
-  if (pos) h.append(el("small", "", pos));
+  if (pos) h.append(el("small", "noprint", pos));
   document.title = t + " – Dissonance";
 }
 /* opened from a songbook: ‹ › and "next song" button, back goes to the book */
@@ -3489,8 +3496,10 @@ const liveBook = b => (b.songs = b.songs.filter(s => !s.deleted), b);
 async function showBook(id) {
   show("book"); bookAddFor = null;  // opened anew: the add box starts closed (open for an empty book)
   const [r] = await Promise.all([api("GET", bookApi(id)).catch(failed()), loadSongs()]);
+  const before = book && book.id;
   book = r.ok ? liveBook(r) : null;
-  if (!book) { $("#b-title").textContent = r.error; $("#b-songs").replaceChildren(); $("#b-add").replaceChildren(); $("#b-share").hidden = true; return; }
+  if (!book || book.id !== before) $("#b-find").value = "";  // back from a song: the search stays; another book: empty
+  if (!book) { $("#b-findbox").hidden = true; $("#b-title").textContent = r.error; $("#b-songs").replaceChildren(); $("#b-add").replaceChildren(); $("#b-share").hidden = true; return; }
   canonical(bookHash(book));
   drawBook();
   if (!shareTok) tourSoon("book");
@@ -3513,12 +3522,18 @@ function drawBook() {
   const ul = $("#b-songs"); ul.replaceChildren();
   const ordering = orderMode && book.editable !== false;
   $("#b-orderbar").hidden = !ordering; $("#b-order").classList.toggle("on", ordering);
-  let n = 0;
+  // search: not while sorting (dragging needs every row) and not for a single song
+  $("#b-findbox").hidden = ordering || book.songs.length < 2;
+  const q = $("#b-findbox").hidden ? "" : fold($("#b-find").value);
+  let n = 0, hits = 0;
   book.songs.forEach((s, i) => {
+    n++;
+    if (q && !fold(s.title + " " + s.artist).includes(q)) return;
+    hits++;
     const li = el("li", "row2"), a = el("a");
     li.dataset.i = i;
     a.href = songHref(s, false, book);
-    a.append(el("span", "num", String(++n)), el("span", "tt", s.title), el("span", "ar", s.artist), privTag(s), coTag(s), instTag(s),
+    a.append(el("span", "num", String(n)), el("span", "tt", s.title), el("span", "ar", s.artist), privTag(s), coTag(s), instTag(s),
       s.owner ? el("span", "own", "👤 " + s.owner) : document.createTextNode(""), el("span", "ky", showChord(s.key)));
     if (ordering) {
       const grip = el("button", "grip", "⠿"), acts = el("span", "acts"), rm = el("button", "ib danger", "✕");
@@ -3538,9 +3553,11 @@ function drawBook() {
     ul.append(li);
   });
   if (!book.songs.length) ul.append(el("li", "empty", $t("Noch leer – unten Lieder hinzufügen.")));
+  else if (!hits) ul.append(el("li", "empty", $t("Nichts gefunden.")));
   if (bookAddFor !== book.id) { bookAddFor = book.id; setBookAdd(!book.songs.length && book.editable !== false); }  // empty book: open
   drawAdd();
 }
+$("#b-find").oninput = () => book && drawBook();
 /* songbook order: sort mode with one-tap sorting or drag & drop (pointer events: mouse, touch, pen) */
 let orderMode = false;
 $("#b-order").onclick = () => { orderMode = !orderMode; drawBook(); };
@@ -5231,6 +5248,7 @@ const TOURS = {
     { el: "#b-title", title: "Ein Liederbuch", text: "Eine geordnete Sammlung von Liedern. Die Lieder selbst bleiben, wo sie sind – entfernen nimmt ein Lied nur aus dem Buch." },
     { el: "#b-play", title: "Spielen", text: "Startet mit dem ersten Lied. Im Lied geht es mit ‹ › oder „Nächstes Lied“ weiter, ← führt zurück ins Buch." },
     { el: "#b-random", title: "Zufällig", text: "Öffnet ein zufälliges Lied aus diesem Buch – wenn ihr nicht wisst, was als Nächstes kommt." },
+    { el: "#b-find", title: "Im Liederbuch suchen", text: "Zeigt nur die Lieder dieses Buchs, deren Titel oder Interpret passt. Die Nummern bleiben die des Buchs." },
     { el: "#b-order", title: "Reihenfolge", text: "Sortiert nach Titel, Interpret, Besitzer oder Tonart – oder zieh Lieder am Griff ⠿ an ihren Platz." },
     { el: "#b-addtoggle", title: "Lieder hinzufügen", text: "Sucht in allen Liedern und hängt sie ans Ende an. Aus einem Lied heraus geht das auch: ⋯ → „In Liederbücher aufnehmen“." },
     { el: "#b-more", title: "Das Menü ⋯", text: "Hier stecken weitere Funktionen: Drucken, Teilen, Lagerfeuer-Modus, Sichtbarkeit, Mitarbeit, Umbenennen und Löschen.", note: MENU_NOTE },

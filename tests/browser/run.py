@@ -62,6 +62,7 @@ TESTS = [
     ("test_help.py", [390, 1400], "app"),
     ("test_help.py", [390, 1400], "login"),
     ("test_print_song.py", [390, 1400], "app"),
+    ("test_print_song.py", [1400], "login"),
     ("test_tablet_layout.py", [360, 375, 390, 412, 768, 810, 820, 1024, 1180], "login"),
 ]
 

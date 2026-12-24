@@ -5,6 +5,9 @@ have to change something in your setup (see the notes of that release).
 
 ## [Unreleased]
 
+- Songbooks have a search field: it shows the songs of the songbook whose title or artist matches, with their number in
+  the book.
+- Printing a single song: title and artist share one line, and the owner and the songbook are no longer printed.
 - Chord diagrams: their settings are now right above the diagrams – *Guitar | Ukulele* and, on wider screens, *Move to
   side →* / *Move above ↑* – instead of in the play bar's ⋯, where *Diagrams* now only switches them on and off (they
   come back where you put them last). None of these buttons is printed.

@@ -127,10 +127,13 @@ try:
     go(f"/songbook/{bk['id']}")
     check("songbook: tour", wait(TIP, 5) and title() == "Ein Liederbuch", title())
     target, want = ("#b-campfire", "Lagerfeuer-Modus") if LOGIN else ("#b-export", "Drucken und Herunterladen")
-    for _ in range(12):
+    seen = []
+    for _ in range(13):
+        seen.append(title())
         if title() in (want, None):
             break
         m.js(f"[...{TIP}.querySelectorAll('button')].pop().click()"); time.sleep(0.3)
+    check("songbook: a step for the search", "Im Liederbuch suchen" in seen, seen)
     sel = json.dumps(target)  # the highlight glides there (0.2 s): wait for it
     check("menu step: ⋯ menu open, entry highlighted", wait(
         f"(h => (e => !document.querySelector('#b-menu').hidden && Math.abs(h.left - e.left + 6) < 2 && Math.abs(h.top - e.top + 6) < 2)"
