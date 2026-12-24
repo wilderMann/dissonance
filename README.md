@@ -7,21 +7,23 @@ on the couch.
 
 | Play mode (dark) | Editor with live preview |
 |---|---|
-| ![Play mode with chord diagrams](docs/screenshots/play-desktop-dark.png) | ![Editor with live preview and insert buttons](docs/screenshots/editor-dark.png) |
+| ![Play mode with chord diagrams next to the lyrics, switches for guitar/ukulele and their place above them](docs/screenshots/play-desktop-dark.png) | ![Editor with live preview and insert buttons](docs/screenshots/editor-dark.png) |
 
 | Songbook | A5 booklet print |
 |---|---|
 | ![Songbook](docs/screenshots/songbook.png) | ![A5 booklet: a song next to a page of ASCII art](docs/screenshots/booklet.png) |
 
 <p align="center"><img src="docs/screenshots/phone-list.png" width="260" alt="Song list on a phone">
-<img src="docs/screenshots/phone-play.png" width="260" alt="Play mode on a phone"></p>
+<img src="docs/screenshots/phone-play.png" width="260" alt="Play mode on a phone, chord diagrams above the song"></p>
 
 ## What it is
 
 Dissonance keeps your songs as plain [ChordPro](https://www.chordpro.org/) text files on your own server and shows
 them the way you need them while playing:
 
-- chords above the lyrics, chord diagrams for guitar or ukulele, transposition, German (H) or international chord names
+- chords above the lyrics, transposition, German (H) or international chord names
+- chord diagrams above the song or in a column next to it, switched between guitar and ukulele with one tap; tap a
+  diagram for other fingerings
 - auto-scroll with a tempo per song and device, screen stays on, page-turner keys, a tuner
 - import from Ultimate Guitar, Ukulele-Tabs.com, ChordPro files or "chords over lyrics" text
 - songbooks you can play in order, export, and print on A4 or as a folded A5 booklet – with a cover, a page of every

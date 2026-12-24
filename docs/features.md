@@ -56,7 +56,8 @@
   bookmarks, home screen), the logo and the pixel-art icons on the buttons take the scheme's colour; while a
   button is pressed its icon glitches like the logo.
 - **Chord diagrams** for guitar or ukulele – above the song or in a column next to it that stays visible while
-  scrolling, with finger numbers. Fingerings come from [ChordPro](https://www.chordpro.org)'s chord tables (≈ 1,150
+  scrolling, with finger numbers. Buttons right above them switch the instrument and the place (not printed; on
+  phones they are always above the song). Fingerings come from [ChordPro](https://www.chordpro.org)'s chord tables (≈ 1,150
   guitar and 220 ukulele chord names); anything not in there from movable barre shapes and a search for the easiest
   grip. `{define}` lines in a song take precedence. **Tap a diagram** (play mode) for other fingerings of the chord,
   one per position up the neck (open, barre shapes, closed shapes); tapping one uses it for that chord on this
