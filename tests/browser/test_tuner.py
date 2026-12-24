@@ -3,6 +3,22 @@ import os, sys, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from browser import BASE, W, Browser, check, finish  # noqa: E402
 
+# Firefox runs no AudioContext on a machine without a sound output (servers, containers): it stays "suspended" and
+# delivers silence. Then the analyser hears a 440 Hz tone instead of the microphone; everything else (getUserMedia with
+# the fake stream, dialog, timer, pitch detection, reference tone, closing) stays the real thing.
+AUDIO_RUNS = """const done = arguments[arguments.length - 1], c = new AudioContext();
+  const end = r => { c.close().catch(() => {}); done(r); };
+  c.resume().then(() => end(true), () => end(false)); setTimeout(() => end(false), 3000);"""
+TONE_440 = """const s = document.createElement('script'); s.textContent = `
+  window.AudioContext = class extends AudioContext {
+    createAnalyser() {
+      const an = super.createAnalyser(), sr = this.sampleRate, t0 = performance.now();
+      an.getFloatTimeDomainData = b => { const t = (performance.now() - t0) / 1000;
+        for (let i = 0; i < b.length; i++) b[i] = 0.5 * Math.sin(2 * Math.PI * 440 * (t + i / sr)); };
+      return an;
+    }
+  };`; document.head.append(s);"""
+
 b = Browser(prefs={"media.navigator.streams.fake": True, "media.navigator.permission.disabled": True,
                    "media.autoplay.default": 0, "media.autoplay.block-webaudio": False})
 m, wait = b.m, b.wait
@@ -29,12 +45,19 @@ try:
     check("silence -> no pitch", m.js("return detectPitch(new Float32Array(2048), 24000)") == 0)
     check("noise -> no pitch", m.js("const b=new Float32Array(2048); for(let i=0;i<b.length;i++) b[i]=Math.random()-.5; return detectPitch(b, 24000)") == 0)
     # dialog with the (fake) microphone
+    real_audio = m.js_async(AUDIO_RUNS)
+    if not real_audio:
+        print("NOTE no sound output on this machine: a 440 Hz tone stands in for the microphone signal", flush=True)
+        m.js(TONE_440)
     m.js("document.querySelector('#gear').click(); [...document.querySelectorAll('#acct-menu button')].find(b=>b.textContent.includes('Stimmgerät')).click()")
     check("tuner dialog opens", wait("document.querySelector('#dlg-tuner').open"))
     check("guitar: 6 strings E A D G B E (international chord names = default)", m.js("return [...document.querySelectorAll('#tu-strings .ib')].map(b=>b.firstChild.textContent).join(' ')") == "E A D G B E")
     check("tuning name follows the notation", "(E A D G B E)" in m.js("return document.querySelector('#tu-tuning').selectedOptions[0].textContent"))
     got = wait("document.querySelector('#dlg-tuner').dataset.mic==='on' && /Hz/.test(document.querySelector('#tu-info').textContent)", 10)
     check("fake microphone: a pitch is shown", got, m.js("return [document.querySelector('#tu-info').textContent, document.querySelector('#tu-msg').textContent, document.querySelector('#tu-note').textContent]"))
+    if not real_audio:
+        check("the 440 Hz tone reads as 440 Hz (±2 cents)", wait("Math.abs(parseFloat(document.querySelector('#tu-info').textContent) - 440) <= 0.5"),
+              m.js("return document.querySelector('#tu-info').textContent"))
     m.js("const s=document.querySelector('#tu-tuning'); s.value='ukulele'; s.onchange({target:s})")
     check("ukulele: 4 strings G C E A", m.js("return [...document.querySelectorAll('#tu-strings .ib')].map(b=>b.firstChild.textContent).join(' ')") == "G C E A")
     m.js("document.querySelectorAll('#tu-strings .ib')[1].click()")

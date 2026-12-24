@@ -77,6 +77,8 @@ Important rules in the code:
   `test_tuner_audio.py` feeds real recordings (`tests/browser/fixtures/audio/`, steel-string guitar, phone, lossless
   FLAC) through the tuner block by block (`tunerReplay()` in `web/index.html`): right string, in tune, and the
   high → low → overshoot → in tune path. Change the pitch detection only with this test green.
+  `test_tuner.py` uses Firefox's fake microphone. Firefox runs no Web Audio on a machine without a sound output
+  (server, container); the test notices that and lets a 440 Hz tone stand in for the microphone signal (`NOTE` with `-v`).
 - Run a single test: `python3 tests/browser/run.py test_play --width 390 -v`. Screenshots and PDFs land in
   `tests/browser/out/` (not committed).
 - `run.py` runs several tests at once (default: half the CPU cores, at most 6; `--jobs 1` = one after the other). Each

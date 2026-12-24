@@ -24,6 +24,18 @@ def lands(name, path, hash_re, ready):
     check(name, ok, m.js("return location.hash"))
 
 
+def back_to(url, t=8):
+    """Go back in the history; True once the browser is at url. Asks the browser, not the page: a script waiting in
+    the page would be cut off when that page is unloaded."""
+    m.cmd("WebDriver:Back")
+    end = time.time() + t
+    while m.cmd("WebDriver:GetCurrentURL")["value"] != url:
+        if time.time() > end:
+            return False
+        time.sleep(0.1)
+    return True
+
+
 b = Browser(capabilities={"unhandledPromptBehavior": "accept"})
 m, wait = b.m, b.wait
 try:
@@ -62,7 +74,7 @@ try:
     lands("#/geloescht", "/geloescht", "^#/deleted$", "!document.querySelector('#v-deleted').hidden")
     lands("#/einstellungen", "/einstellungen", "^#/settings$", "!document.querySelector('#v-settings').hidden")
     lands("#/neu", "/neu", "^#/new$", "!document.querySelector('#edit').hidden")
-    check("the redirect adds no history entry", m.js("history.back(); return true") and wait("location.href === 'about:blank'"))
+    check("the redirect adds no history entry", back_to("about:blank"))
     # an old share link (already sent to friends) still opens for a guest
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/"})
     wait("document.querySelector('#acct').textContent==='👤 Alice'")
