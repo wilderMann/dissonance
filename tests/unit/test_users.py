@@ -202,6 +202,27 @@ class Users(unittest.TestCase):
         except urllib.error.HTTPError as e:
             return e.code
 
+    def test_offline_data(self):
+        """One answer with every song and songbook the user may see, the same as asking for each of them."""
+        alice = self.client({"sub": "off-a", "preferred_username": "offalice", "groups": []})
+        bob = self.client({"sub": "off-b", "preferred_username": "offbob", "groups": []})
+        priv = self.call(alice, "POST", "/api/songs", {"content": "{title: Offline Geheim}\n[D]y\n", "public": False})[1]["id"]
+        pub = self.call(alice, "POST", "/api/songs", {"content": "{title: Offline Offen}\n[D]y\n"})[1]["id"]
+        book = self.call(alice, "POST", "/api/books", {"name": "Offline-Buch"})[1]["id"]
+        for s in (priv, pub):
+            self.call(alice, "POST", f"/api/books/{book}/songs", {"song": s, "add": True})
+        for who in (alice, bob, self.client()):
+            st, d = self.call(who, "GET", "/api/offline")
+            self.assertEqual((st, d["version"]), (200, self.app.VERSION))
+            self.assertEqual(set(d["songs"]), {str(s["id"]) for s in self.call(who, "GET", "/api/songs")[1]["songs"]})
+            self.assertEqual(set(d["books"]), {str(b["id"]) for b in self.call(who, "GET", "/api/books")[1]["books"]})
+            self.assertEqual(str(priv) in d["songs"], who is alice)
+            self.assertEqual([s["id"] for s in d["books"][str(book)]["songs"]], [priv, pub] if who is alice else [pub])
+            self.assertEqual(d["songs"][str(pub)], self.call(who, "GET", f"/api/songs/{pub}")[1])
+            self.assertEqual(d["books"][str(book)], self.call(who, "GET", f"/api/books/{book}")[1])
+        for path in (f"/api/books/{book}", f"/api/songs/{priv}", f"/api/songs/{pub}"):  # other tests count the songs
+            self.assertEqual(self.call(alice, "DELETE", path)[0], 200)
+
     def test_generic_provider_options(self):
         import auth
         cfg, saved = self.app.OIDC.cfg, dict(vars(self.app.OIDC.cfg))

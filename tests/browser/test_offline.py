@@ -11,8 +11,11 @@ try:
     m.cmd("WebDriver:Navigate", {"url": BASE + "/#/"})   # reload so the service worker controls the page
     check("service worker controls the page", wait("navigator.serviceWorker.controller"))
     wait("document.querySelectorAll('#songs a').length===2")
-    m.js("document.querySelector('#offline-all').click()")
+    m.js("performance.clearResourceTimings(); document.querySelector('#offline-all').click()")
     check("all songs stored on the device", wait("document.querySelector('#toast').textContent.includes('gespeichert')"))
+    # one request for all songs: one per song got users blocked as crawlers (CrowdSec)
+    asked = m.js("return performance.getEntriesByType('resource').map(e => new URL(e.name).pathname).filter(p => p.startsWith('/api/'))")
+    check("one request for all songs", asked.count("/api/offline") == 1 and not [p for p in asked if p.startswith("/api/songs/")], asked)
     os.kill(int(os.environ["SERVER_PID"]), signal.SIGTERM)  # run.py passes the app's pid
     time.sleep(1)
     try:

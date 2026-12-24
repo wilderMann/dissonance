@@ -1394,6 +1394,8 @@ const I18N_EN = {
 "Löschen – Lieder und Bücher auch löschen": "Delete – delete songs and books too",
 "Offline gespeicherte Lieder auf diesem Gerät löschen": "Delete the songs stored offline on this device",
 "Offline speichern": "Save offline",
+"Offline speichern geht nur über HTTPS.": "Saving offline only works over HTTPS.",
+"Speichern auf diesem Gerät ist fehlgeschlagen – vielleicht ist kein Platz mehr.": "Storing on this device failed – maybe there is no space left.",
 "Offline – gespeicherte Lieder sind verfügbar, Speichern geht erst wieder mit Verbindung.": "Offline – stored songs are available, saving needs a connection again.",
 "Schreibweise": "Spelling",
 "Schrift": "Font",
@@ -3094,11 +3096,20 @@ $("#q").oninput = drawList;
 $("#sort").value = store.get("sort", "title");
 $("#sort").onchange = drawList;
 $("#offline-all").onclick = async () => {
-  const b = $("#offline-all"); b.disabled = true; let n = 0;
-  for (const s of songs) { try { await fetch("api/songs/" + s.id); n++; b.textContent = n + " / " + songs.length; } catch {} }
-  try { for (const x of await loadBooks()) await fetch("api/books/" + x.id); } catch {}
-  b.disabled = false; b.textContent = $t("Offline speichern");
-  toast($t("{n} Lieder auf diesem Gerät gespeichert", { n }));
+  // one request for everything (hundreds of single ones look like a crawler to CrowdSec & co.), stored under the same
+  // addresses and in the same cache the service worker (sw.js) reads from
+  const b = $("#offline-all"); b.disabled = true;
+  try {
+    if (!window.caches || !navigator.serviceWorker) { toast($t("Offline speichern geht nur über HTTPS."), 3500); return; }
+    const [r] = await Promise.all([api("GET", "api/offline").catch(failed()), loadBooks()]);
+    if (!r.ok) { toast(r.error); return; }
+    const cache = await caches.open("dissonance-" + r.version);
+    const keep = (url, data) => cache.put(url, new Response(JSON.stringify(data), { headers: { "Content-Type": "application/json" } }));
+    const ids = Object.keys(r.songs);
+    await Promise.all([...ids.map(id => keep("api/songs/" + id, r.songs[id])), ...Object.keys(r.books).map(id => keep("api/books/" + id, r.books[id]))]);
+    toast($t("{n} Lieder auf diesem Gerät gespeichert", { n: ids.length }));
+  } catch { toast($t("Speichern auf diesem Gerät ist fehlgeschlagen – vielleicht ist kein Platz mehr."), 3500); }
+  finally { b.disabled = false; }
 };
 
 /* ---------------- song: play + edit ---------------- */

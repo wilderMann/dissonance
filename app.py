@@ -1164,6 +1164,24 @@ def get_book(bid, content=False, u=LOCAL_ADMIN, token=None):
             "campfire_choices": list(CAMPFIRE_HOURS)}
 
 
+def offline_data(u=LOCAL_ADMIN):
+    """Everything "Offline speichern" stores on the device, in one answer: each song and songbook the user may see, as
+    /api/songs/<id> and /api/books/<id> return them. One request per song (hundreds within a minute) looks like a
+    crawler to intrusion detection such as CrowdSec, which then blocks the user's address."""
+    songs, bks = {}, {}
+    for s in list_songs(u):
+        try:
+            songs[s["id"]] = get_song(SONG_DIR / s["file"], u)
+        except (HttpError, OSError):  # changed or removed meanwhile
+            continue
+    for b in books(u):
+        try:
+            bks[b["id"]] = get_book(b["id"], u=u)
+        except HttpError:
+            continue
+    return {"ok": True, "version": VERSION, "songs": songs, "books": bks}
+
+
 def update_book(bid, req, u=LOCAL_ADMIN):
     """Rename and/or replace the song order; base_updated guards against two people editing at once.
     Songs the editor cannot see (private songs of others, added by an admin) keep their place at the end."""
@@ -1879,6 +1897,8 @@ class Request:
             return self.send_json(200, delete_user(m[1], mode, u))
         if method == "POST" and path == "/api/songs/bulk":
             return self.send_json(200, bulk_edit(self.body(), u))
+        if method == "GET" and path == "/api/offline":
+            return self.send_json(200, offline_data(u))
         if path == "/api/songs":
             if method == "GET":
                 return self.send_json(200, {"ok": True, "songs": list_songs(u)})

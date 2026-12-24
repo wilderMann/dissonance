@@ -5,6 +5,8 @@ have to change something in your setup (see the notes of that release).
 
 ## [Unreleased]
 
+- Fixed: *Save offline* asked the server for every song separately. With a few hundred songs that looked like a crawler to
+  intrusion detection (CrowdSec), which then blocked the user's whole address. It is one request now, and much faster.
 - Songbooks have a search field: it shows the songs of the songbook whose title or artist matches, with their number in
   the book.
 - Printing: title and artist share one line (single songs, songbooks, A5 booklet). A single song no longer shows its
