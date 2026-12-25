@@ -223,6 +223,32 @@ class Users(unittest.TestCase):
         for path in (f"/api/books/{book}", f"/api/songs/{priv}", f"/api/songs/{pub}"):  # other tests count the songs
             self.assertEqual(self.call(alice, "DELETE", path)[0], 200)
 
+    def test_chord_view_per_user(self):
+        """"Chords once" is stored per account, for songs and songbooks."""
+        ann = self.client({"sub": "cv-a", "preferred_username": "cvann", "groups": []})
+        bob = self.client({"sub": "cv-b", "preferred_username": "cvbob", "groups": []})
+        song = self.call(ann, "POST", "/api/songs", {"content": "{title: CV Lied}\n[D]y\n"})[1]["id"]
+        priv = self.call(ann, "POST", "/api/songs", {"content": "{title: CV Geheim}\n[D]y\n", "public": False})[1]["id"]
+        book = self.call(ann, "POST", "/api/books", {"name": "CV-Buch"})[1]["id"]
+        self.call(ann, "POST", f"/api/books/{book}/songs", {"song": song, "add": True})
+        put = lambda who, **body: self.call(who, "POST", "/api/chord-view", body)
+        self.assertEqual(put(ann, song=song, mode="first"), (200, {"ok": True, "chord_view": "first"}))
+        self.assertEqual(put(ann, book=book, mode="strict")[0], 200)
+        view = lambda who: (self.call(who, "GET", f"/api/songs/{song}")[1]["chord_view"], self.call(who, "GET", f"/api/books/{book}")[1]["chord_view"],
+                            self.call(who, "GET", f"/api/books/{book}/contents")[1]["songs"][0]["chord_view"])
+        self.assertEqual(view(ann), ("first", "strict", "first"))
+        self.assertEqual(view(bob), (None, None, None))  # only for that account
+        self.assertEqual(view(self.client()), (None, None, None))
+        put(ann, song=song, mode="all")
+        self.assertEqual(view(ann)[0], "all")
+        put(ann, song=song, mode=None)
+        self.assertEqual(view(ann), (None, "strict", None))
+        self.assertEqual(put(ann, song=song, mode="quatsch")[0], 400)
+        self.assertEqual(put(self.client(), song=song, mode="first")[0], 401)
+        self.assertNotEqual(put(bob, song=priv, mode="first")[0], 200)  # a song bob may not see
+        for path in (f"/api/books/{book}", f"/api/songs/{song}", f"/api/songs/{priv}"):  # other tests count the songs
+            self.assertEqual(self.call(ann, "DELETE", path)[0], 200)
+
     def test_generic_provider_options(self):
         import auth
         cfg, saved = self.app.OIDC.cfg, dict(vars(self.app.OIDC.cfg))

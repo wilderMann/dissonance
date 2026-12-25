@@ -235,6 +235,8 @@ CREATE TABLE IF NOT EXISTS user_tempos (song INTEGER NOT NULL REFERENCES songs(i
   speed INTEGER NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (song, device, user));
 CREATE TABLE IF NOT EXISTS favorites (user TEXT NOT NULL, song INTEGER NOT NULL REFERENCES songs(id), added INTEGER NOT NULL,
   PRIMARY KEY (user, song));
+CREATE TABLE IF NOT EXISTS chord_views (user TEXT NOT NULL, kind TEXT NOT NULL, rid INTEGER NOT NULL, mode TEXT NOT NULL,
+  PRIMARY KEY (user, kind, rid));
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS collab (kind TEXT NOT NULL, rid INTEGER NOT NULL, who TEXT NOT NULL, PRIMARY KEY (kind, rid, who));
 CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, user TEXT NOT NULL, action TEXT NOT NULL,
@@ -242,6 +244,7 @@ CREATE TABLE IF NOT EXISTS activity (id INTEGER PRIMARY KEY, at INTEGER NOT NULL
 CREATE INDEX IF NOT EXISTS activity_user ON activity(user, at);
 CREATE TABLE IF NOT EXISTS tours (user TEXT NOT NULL, tour TEXT NOT NULL, seen INTEGER NOT NULL, PRIMARY KEY (user, tour));
 """
+# chord_views: "chords once" per user (as in favorites) for a song (kind "song") or songbook ("book"): see CHORD_VIEWS.
 # collab: who may edit a song (kind "song") or songbook ("book") besides its owner and the admins –
 # who = OIDC "sub" of a user, or "*" for every signed-in user. versions.user = "sub" of who saved it (NULL: outside
 # the app, or from before this was recorded).
@@ -605,6 +608,34 @@ def set_favorite(req, u=LOCAL_ADMIN):
     return {"ok": True}
 
 
+# Where a user wants to see the chords of a song (or of all songs of a songbook): "all" everywhere, "first" once per chord
+# type of a section (verse A, verse B, …), "strict" only in the first section of its kind. No row: a song follows the
+# songbook it is opened from, a songbook shows all. The sections are compared in the browser (chordSections).
+CHORD_VIEWS = ("all", "first", "strict")
+
+
+def chord_view_of(c, u, kind, rid):
+    row = u and c.execute("SELECT mode FROM chord_views WHERE user=? AND kind=? AND rid=?", (fav_key(u), kind, rid)).fetchone()
+    return row[0] if row else None
+
+
+def set_chord_view(req, u=LOCAL_ADMIN):
+    """{"song": id | "book": id, "mode": "all" | "first" | "strict" | null (= not set)}"""
+    need_user(u)
+    kind = "book" if "book" in req else "song"
+    rid, mode = int(req[kind]), req.get("mode")
+    if mode is not None and mode not in CHORD_VIEWS:
+        raise HttpError(400, "Ungültige Anfrage.")
+    with tx() as c:
+        check_view(u, c, kind + "s", rid)
+        if mode is None:
+            c.execute("DELETE FROM chord_views WHERE user=? AND kind=? AND rid=?", (fav_key(u), kind, rid))
+        else:
+            c.execute("INSERT INTO chord_views VALUES (?, ?, ?, ?) ON CONFLICT (user, kind, rid) DO UPDATE SET mode=excluded.mode",
+                      (fav_key(u), kind, rid, mode))
+    return {"ok": True, "chord_view": mode}
+
+
 def list_songs(u=LOCAL_ADMIN, extra=None):
     """Songs the user may see; extra(owner, public) lets a share link show more (see via_share)."""
     out = []
@@ -786,7 +817,8 @@ def get_song(p, u=LOCAL_ADMIN, token=None, song_token=None):
         books = [b for b, o in c.execute("SELECT b.id, b.owner FROM book_songs bs JOIN books b ON b.id = bs.book "
                                          "WHERE bs.song=?", (sid,)) if can_edit(u, o, b in co_books)]  # the 📚 dialog
         tempos = tempos_for(c, sid, u, owner)
-        acc = access(u, owner, public, c, sid in co_songs) | {"fav": sid in favorites_of(c, u), "via_share": via}
+        acc = access(u, owner, public, c, sid in co_songs) | {"fav": sid in favorites_of(c, u), "via_share": via,
+                                                                    "chord_view": chord_view_of(c, u, "song", sid)}
         if via:
             acc["pass_on"] = False
         link = c.execute("SELECT share, share_expires FROM songs WHERE id=?", (sid,)).fetchone() if acc["pass_on"] else (None, None)
@@ -1152,8 +1184,10 @@ def get_book(bid, content=False, u=LOCAL_ADMIN, token=None):
                 s = dict(by_id[sid])
                 if content:
                     s["content"] = (SONG_DIR / s["file"]).read_text(encoding="utf-8", errors="replace")
+                    s["chord_view"] = chord_view_of(c, u, "song", sid)
                 songs.append(s)
-        acc = access(u, owner, public, c, co) | {"editable": editable, "manage": manage, "pass_on": pass_on}
+        acc = access(u, owner, public, c, co) | {"editable": editable, "manage": manage, "pass_on": pass_on,
+                                                         "chord_view": chord_view_of(c, u, "book", bid)}
         days_default = share_days_default(c)
         fire_hours = campfire_hours_default(c)
     active = b[4] if b[4] and b[4] > now_ms() else None
@@ -1236,6 +1270,7 @@ def delete_book(bid, u=LOCAL_ADMIN):
         note(c, u, "Liederbuch gelöscht", "book", bid, c.execute("SELECT name FROM books WHERE id=?", (bid,)).fetchone()[0])
         c.execute("DELETE FROM books WHERE id=?", (bid,))
         c.execute("DELETE FROM collab WHERE kind='book' AND rid=?", (bid,))
+        c.execute("DELETE FROM chord_views WHERE kind='book' AND rid=?", (bid,))
     return {"ok": True}
 
 
@@ -1738,6 +1773,7 @@ def delete_user(sub, mode, u):
         c.execute("DELETE FROM sessions WHERE sub=?", (sub,))
         c.execute("DELETE FROM user_tempos WHERE user=?", (sub,))
         c.execute("DELETE FROM favorites WHERE user=?", (sub,))
+        c.execute("DELETE FROM chord_views WHERE user=?", (sub,))
         c.execute("DELETE FROM tours WHERE user=?", (sub,))
         c.execute("DELETE FROM collab WHERE who=?", (sub,))
         note(c, u, "Benutzer gelöscht", None, None, owner_nick(c, sub))
@@ -1924,6 +1960,8 @@ class Request:
             return self.send_json(200, set_tempo(self.body(), u))
         if method == "POST" and path == "/api/favorite":
             return self.send_json(200, set_favorite(self.body(), u))
+        if method == "POST" and path == "/api/chord-view":
+            return self.send_json(200, set_chord_view(self.body(), u))
         if method == "POST" and path == "/api/copy":
             return self.send_json(200, copy_song(self.body(), u))
         if method == "POST" and path == "/api/visibility":

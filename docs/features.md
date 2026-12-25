@@ -45,6 +45,12 @@
 - Chords above the lyrics, sections (verse, chorus, bridge, tab), comments; long lines wrap together with their chords.
 - Auto-scroll with tempo 1–40, saved per song, per user and per device type (phone / tablet / PC); tap the song to pause.
 - Transpose for display (♯/♭ spelling follows the key), font size, chords on/off, full screen.
+- **Chords once** (⋯ in play mode; for a whole songbook in its ⋯ menu or the print view): repeated chords are hidden to
+  save space, on screen and on paper. The first verse, the first chorus and every bridge keep theirs. Dissonance compares
+  the sections: if one has other chords than the first of its kind, it warns and lists them – show them there as well
+  (recommended; "Type A", "Type B" … then say which chords apply) or hide them anyway. The types can be set in the editor
+  ("Type A/B/C", or ⋯ → *Fill in chord types*) and are stored in the song ([`{x_chords}`](chordpro.md)). The switch
+  itself is saved in your account, for guests in the browser; a song's own setting wins over the songbook's.
 - **German chord names** (H, B = B♭) or international (B, B♭) – each user picks in the settings (saved in the account,
   for guests in the browser); admins set the default for everybody in the Server settings. Applies to the song, grids,
   diagrams, the key, lists and the tuner. The files always keep international names, as ChordPro expects; an `H` in

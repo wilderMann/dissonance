@@ -5,6 +5,10 @@ have to change something in your setup (see the notes of that release).
 
 ## [Unreleased]
 
+- *Chords once*: hides chords that repeat – the first verse, the first chorus and bridges keep theirs. Per song (⋯ in play
+  mode) or for a whole songbook (its ⋯ menu, print view), saved in your account. Sections with other chords than the
+  first of their kind are recognised: you are warned and choose whether they keep their chords. Chord types A, B, C … can
+  be set in the editor and are stored in the song as `{x_chords: A}`, which other ChordPro programs ignore.
 - Tuner, improved with recordings of a classical guitar (nylon strings): it follows a string much further into its decay,
   shows a re-plucked string sooner, and the needle keeps up while you turn the peg but stays quiet otherwise. Harmonics
   and other strings ringing along are hardly ever taken for another string any more. Fixed: the reading was still smoothed

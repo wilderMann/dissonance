@@ -26,6 +26,8 @@ TESTS = [
     ("test_books_history_print.py", [390, 1400], "app"),
     ("test_booklet.py", [390, 1400], "app"),
     ("test_chord_diagrams.py", [390, 1400], "app"),
+    ("test_chords_once.py", [390, 1400], "app"),
+    ("test_chords_once.py", [1400], "login"),
     ("test_editor_whitespace.py", [390, 1400], "app"),
     ("test_editor_tools.py", [390, 1400], "app"),
     ("test_import.py", [1400], "app"),

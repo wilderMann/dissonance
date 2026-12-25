@@ -365,6 +365,7 @@ body.has-az #songs { margin-right:26px; }
 .sheet .credits { font-size:.8em; }
 .sheet .copy { font-size:.75em; color:var(--mute); margin-top:1.2em; }
 .sheet.nochords .c, .sheet.nochords .co, .sheet.nochords .diag { display:none; }
+.sheet .ln.nch .c, .sheet .ln.co.nch { display:none; }  /* "chords once": repeated chords (showOnce) */
 /* chord diagrams */
 .diag { display:flex; flex-wrap:wrap; gap:.3em .9em; margin:.3em 0 .9em; color:var(--fg); }
 .diag.d-float { float:right; display:grid; grid-template-columns:repeat(2, auto); margin:0 0 .6em 1em; }
@@ -676,6 +677,7 @@ body.fullsheet main { max-width:none; }
         <button class="ib" id="b-more" aria-haspopup="menu" aria-expanded="false" aria-label="Mehr" title="Mehr: Drucken, Herunterladen, Teilen, Lagerfeuer-Modus, Sichtbarkeit, Mitarbeit, Umbenennen, Löschen">⋯</button>
         <div class="menu bmenu" id="b-menu" role="menu" hidden>
           <button id="b-export" role="menuitem">🖨 Drucken / Herunterladen</button>
+          <button id="b-once" role="menuitem" title="Akkorde nur beim ersten Mal zeigen – in allen Liedern dieses Buchs, auch beim Drucken (in deinem Konto gespeichert)"></button>
           <button class="needs-auth" id="b-share" role="menuitem" title="Link zum Weitergeben – funktioniert auch bei privaten Liederbüchern">🔗 Teilen</button>
           <button class="needs-auth" id="b-campfire" role="menuitem" title="Für ein paar Stunden oder Tage für alle offen – ohne Anmeldung und ohne Link"><span class="ico-fire"></span> Lagerfeuer-Modus</button>
           <button class="needs-manage needs-auth" id="b-vis" role="menuitem" title="Wer darf dieses Liederbuch sehen?"></button>
@@ -712,6 +714,7 @@ body.fullsheet main { max-width:none; }
         <a class="ib" id="pr-back" title="Zurück zum Liederbuch">←</a>
         <label class="check">Format <select id="pr-format" style="width:auto"><option value="a4">A4-Seiten</option><option value="heft">A5-Heft (A4 beidseitig, falten)</option></select></label>
         <label class="check"><input type="checkbox" id="pr-chords" checked> Akkorde</label>
+        <label class="check" title="Akkorde nur beim ersten Mal zeigen – spart Platz. Gilt für dieses Liederbuch auch beim Spielen; Lieder mit eigener Einstellung behalten sie."><input type="checkbox" id="pr-once"> Akkorde nur 1×</label>
         <label class="check"><input type="checkbox" id="pr-toc" checked> Inhaltsverzeichnis</label>
         <label class="check" title="Eine Seite mit den Griffbildern aller Akkorde des Liederbuchs – im Heft die Rückseite"><input type="checkbox" id="pr-chart" checked> Griffbilder (Rückseite)</label>
         <label class="check" title="Für welches Instrument die Griffbilder auf der Rückseite sind – bei beiden je eine Seite"><select id="pr-chartinst" style="width:auto"><option value="auto">wie in den Liedern</option><option value="guitar">Gitarre</option><option value="ukulele">Ukulele</option><option value="both">Gitarre und Ukulele</option></select></label>
@@ -1040,6 +1043,7 @@ body.fullsheet main { max-width:none; }
             <div class="mrow needs-auth" id="e-vis-row">Sichtbar für<button type="button" class="ib keep" id="e-vis" title="Wer darf dieses Lied sehen? Tippen wechselt zwischen öffentlich und privat."></button></div>
             <label class="mrow">Instrument<select id="e-inst" title="Für welches Instrument sind die Akkorde gedacht? ({x_instrument: …})"><option value="">–</option><option value="guitar">Gitarre</option><option value="ukulele">Ukulele</option></select></label>
             <button id="e-ws" role="menuitem" title="Leerzeichen (·), Tabulatoren (→) und Zeilenenden (¶) anzeigen/ausblenden">¶ Leerzeichen zeigen</button>
+            <button id="e-types" role="menuitem" title="Vergleicht die Akkorde der Strophen und Refrains und trägt Typ A, B, C … ein ({x_chords: A})">🎵 Akkord-Typen eintragen</button>
             <button id="e-history" role="menuitem" title="Frühere Versionen ansehen und wiederherstellen">🕘 Verlauf</button>
             <button class="needs-auth" id="e-collab" role="menuitem" title="Wer darf an diesem Lied mitarbeiten?">👥 Mitarbeit</button>
             <button class="danger" id="e-delete" role="menuitem">🗑 Löschen</button>
@@ -1077,6 +1081,7 @@ body.fullsheet main { max-width:none; }
     <span class="val" id="p-tr-v"></span>
     <button class="ib" id="p-tr-up" title="Halbton höher">♯</button>
     <button class="ib" id="p-chords" title="Akkorde ein/aus">Akkorde</button>
+    <button class="ib" id="p-once" title="Akkorde nur beim ersten Mal zeigen: in der ersten Strophe, im ersten Refrain und in Bridges (für dieses Lied, in deinem Konto gespeichert)">Akkorde nur 1×</button>
     <button class="ib" id="p-diag" title="Griffbilder für dieses Lied ein/aus (wird in diesem Browser gespeichert)">Griffe</button>
     <button class="ib" id="p-full" title="Vollbild">⛶</button>
     <button class="ib" id="p-keep" title="Transponierung in diesem Lied speichern (gilt auf allen Geräten; das Tempo wird automatisch pro Gerätetyp gespeichert)">Tonart merken</button>
@@ -1116,6 +1121,17 @@ body.fullsheet main { max-width:none; }
     <button class="ib danger" id="sh-off" title="Der Link funktioniert dann nicht mehr">Nicht mehr teilen</button>
     <span style="flex:1"></span>
     <button class="ib" id="sh-close">Fertig</button>
+  </div>
+</dialog>
+<dialog id="dlg-once">
+  <h2>Akkorde nur 1×</h2>
+  <p id="on-text"></p>
+  <ul id="on-list"></ul>
+  <p class="hint">Dort zeigen: Jeder Abschnitt mit anderen Akkorden behält sie beim ersten Mal, und „Typ A“, „Typ B“ … sagen, welche gelten. Falsch erkannt? Im Editor legt „Typ A/B/C“ fest, welche Abschnitte zusammengehören.</p>
+  <div class="row" style="flex-direction:column; align-items:stretch">
+    <button class="ib pri" id="on-first">Dort Akkorde zeigen (empfohlen)</button>
+    <button class="ib" id="on-strict">Trotzdem ausblenden</button>
+    <button class="ib" id="on-cancel">Abbrechen</button>
   </div>
 </dialog>
 <dialog id="dlg-export">
@@ -1455,6 +1471,34 @@ const I18N_EN = {
 "Im Liederbuch suchen": "Search the songbook",
 "Zeigt nur die Lieder dieses Buchs, deren Titel oder Interpret passt. Die Nummern bleiben die des Buchs.": "Shows only the songs of this songbook whose title or artist matches. The numbers stay those of the songbook.",
 "https://tabs.ultimate-guitar.com/tab/…\nhttps://www.ukulele-tabs.com/uke-songs/…\n(mehrere Links: einer pro Zeile)": "https://tabs.ultimate-guitar.com/tab/…\nhttps://www.ukulele-tabs.com/uke-songs/…\n(several links: one per line)",
+"Akkorde nur 1×": "Chords once",
+"Akkorde nur beim ersten Mal zeigen: in der ersten Strophe, im ersten Refrain und in Bridges (für dieses Lied, in deinem Konto gespeichert)": "Show chords only the first time: in the first verse, the first chorus and in bridges (for this song, saved in your account)",
+"Akkorde nur beim ersten Mal zeigen – in allen Liedern dieses Buchs, auch beim Drucken (in deinem Konto gespeichert)": "Show chords only the first time – in all songs of this songbook, also when printing (saved in your account)",
+"Akkorde nur beim ersten Mal zeigen – spart Platz. Gilt für dieses Liederbuch auch beim Spielen; Lieder mit eigener Einstellung behalten sie.": "Show chords only the first time – saves space. Applies to this songbook in play mode as well; songs with a setting of their own keep it.",
+"Akkorde nur 1× zeigen": "Show chords once",
+"Alle Akkorde zeigen": "Show all chords",
+"Alle Lieder dieses Buchs zeigen wieder alle Akkorde": "All songs of this songbook show all chords again",
+"Die Lieder dieses Buchs zeigen ihre Akkorde nur 1×": "The songs of this songbook show their chords once",
+"In diesem Lied haben Abschnitte andere Akkorde als der erste ihrer Art:": "In this song some sections have other chords than the first of their kind:",
+"In {n} von {m} Liedern haben Abschnitte andere Akkorde als der erste ihrer Art:": "In {n} of {m} songs some sections have other chords than the first of their kind:",
+"In diesem Lied wiederholen sich keine Akkorde – es bleibt alles sichtbar.": "No chords repeat in this song – everything stays visible.",
+"neu: {chords}": "new: {chords}",
+"andere Reihenfolge": "different order",
+"andere Akkorde": "other chords",
+"… und {n} weitere": "… and {n} more",
+"Dort Akkorde zeigen (empfohlen)": "Show chords there (recommended)",
+"Trotzdem ausblenden": "Hide them anyway",
+"Dort zeigen: Jeder Abschnitt mit anderen Akkorden behält sie beim ersten Mal, und „Typ A“, „Typ B“ … sagen, welche gelten. Falsch erkannt? Im Editor legt „Typ A/B/C“ fest, welche Abschnitte zusammengehören.": "Show there: every section with other chords keeps them the first time, and “Type A”, “Type B” … tell which ones apply. Recognised wrongly? In the editor, “Type A/B/C” sets which sections belong together.",
+"Typ {type}": "Type {type}",
+"Typ A/B/C": "Type A/B/C",
+"Akkord-Typ des Abschnitts am Cursor: A → B → C → D → keiner ({x_chords: A}). Abschnitte mit gleichem Typ haben die gleichen Akkorde.": "Chord type of the section at the cursor: A → B → C → D → none ({x_chords: A}). Sections of the same type have the same chords.",
+"Setz den Cursor zuerst in eine Strophe oder einen Refrain.": "Put the cursor into a verse or chorus first.",
+"Akkord-Typ {type}": "Chord type {type}",
+"Kein Akkord-Typ": "No chord type",
+"🎵 Akkord-Typen eintragen": "🎵 Fill in chord types",
+"Vergleicht die Akkorde der Strophen und Refrains und trägt Typ A, B, C … ein ({x_chords: A})": "Compares the chords of the verses and choruses and fills in type A, B, C … ({x_chords: A})",
+"Nichts einzutragen: Alle Strophen und alle Refrains haben jeweils die gleichen Akkorde oder schon einen Typ.": "Nothing to fill in: all verses and all choruses have the same chords or already a type.",
+"Akkord-Typen bei {n} Abschnitten eingetragen – bitte in der Vorschau prüfen": "Chord types filled in for {n} sections – please check the preview",
 "Akkorde ein/aus": "Chords on/off",
 "Alle Lieder auf diesem Gerät speichern": "Store all songs on this device",
 "Alle Lieder in die Sammlung übernehmen": "Save all songs to the collection",
@@ -1946,7 +1990,7 @@ const I18N_EN = {
 "Auto-Scroll": "Auto-scroll",
 "▶ startet das Mitlaufen (auch Leertaste oder Tippen aufs Lied), − und + ändern das Tempo. Das Tempo wird pro Lied und Gerätetyp gespeichert. Der Bildschirm bleibt an, solange das Lied offen ist.": "▶ starts scrolling along (also space bar or tapping the song), − and + change the tempo. The tempo is saved per song and device type. The screen stays on while the song is open.",
 "Darstellung": "Display",
-"Hinter ⋯: Schrift kleiner und größer, transponieren (♭ ♯), Akkorde ein- und ausblenden, Griffbilder ein und aus, Vollbild. „Tonart merken“ speichert die Transposition im Lied.": "Behind ⋯: smaller and larger font, transpose (♭ ♯), show or hide chords, chord diagrams on and off, full screen. “Remember key” saves the transposition in the song.",
+"Hinter ⋯: Schrift kleiner und größer, transponieren (♭ ♯), Akkorde ein- und ausblenden oder nur beim ersten Mal zeigen, Griffbilder ein und aus, Vollbild. „Tonart merken“ speichert die Transposition im Lied.": "Behind ⋯: smaller and larger font, transpose (♭ ♯), show or hide chords or show them only the first time, chord diagrams on and off, full screen. “Remember key” saves the transposition in the song.",
 "Umblättern": "Turning pages",
 "Bild ↓ und Bild ↑ oder die Pfeiltasten blättern eine Bildschirmseite weiter – so funktionieren auch Bluetooth-Umblätterpedale.": "Page ↓ and Page ↑ or the arrow keys move on by one screen – that is how Bluetooth page-turner pedals work too.",
 "Favorit": "Favorite",
@@ -2182,7 +2226,7 @@ const loggedIn = () => !me.auth || !!me.user;
 function applyNotation() {
   const n = effNotation(); if (n === notation) return;
   notation = n;
-  if (cur && !$("#v-song").hidden) { if (!$("#play").hidden) drawSheet(); else render($("#e-text").value, $("#e-preview"), { head: true }); }
+  if (cur && !$("#v-song").hidden) { if (!$("#play").hidden) drawSheet(); else render($("#e-text").value, $("#e-preview"), { head: true, once: "marks" }); }
   if (!$("#v-list").hidden) drawList();
 }
 function drawMe() {
@@ -2231,6 +2275,59 @@ function drawFavFilter() { $("#favonly").classList.toggle("on", favOnly); $("#fa
 $("#favonly").onclick = () => { favOnly = !favOnly; store.set("favOnly", favOnly); drawFavFilter(); drawList(); };
 drawFavFilter();
 $("#s-fav").onclick = async () => { if (cur && cur.id && await setFav(cur.id, !isFav(cur))) paintFav($("#s-fav"), isFav(cur)); };
+/* "chords once" for a song or songbook: kept in the account; for guests and shared links in this browser. A song without a
+   setting of its own follows the songbook it was opened from. */
+const viewLocal = o => !loggedIn() || !!(shareTok || songShareTok || o.viaShare || o.via_share || o.via_campfire);
+const chordView = (kind, o) => (viewLocal(o) ? store.get("chordView", {})[kind + o.id] : o.chord_view) || null;
+const onceOf = (s, b) => s && chordView("song", s) || b && chordView("book", b) || "all";
+async function setChordView(kind, o, mode) {
+  if (viewLocal(o)) {
+    const m = store.get("chordView", {}); if (mode) m[kind + o.id] = mode; else delete m[kind + o.id]; store.set("chordView", m);
+    return true;
+  }
+  const r = await api("POST", "api/chord-view", { [kind]: o.id, mode }).catch(failed());
+  if (!r.ok) { toast(r.error); return false; }
+  o.chord_view = mode; return true;
+}
+/* asks what to do with sections whose chords differ from the first of their kind; "first", "strict" or null (cancelled) */
+function askOnce(text, items) {
+  $("#on-text").textContent = text;
+  $("#on-list").replaceChildren(...items.map(x => el("li", "", x)));
+  const d = $("#dlg-once"); d.showModal();
+  return new Promise(done => {
+    let answer = null;
+    d.onclose = () => done(answer);
+    $("#on-first").onclick = () => { answer = "first"; d.close(); };
+    $("#on-strict").onclick = () => { answer = "strict"; d.close(); };
+    $("#on-cancel").onclick = () => d.close();
+  });
+}
+async function toggleSongOnce() {
+  if (!cur || !cur.id) return;
+  const byBook = onceOf(null, bookCtx);
+  let mode = "all";
+  if (onceOf(cur, bookCtx) === "all") {
+    const { odd, repeats } = oddSections(cur.content);
+    mode = odd.length ? await askOnce($t("In diesem Lied haben Abschnitte andere Akkorde als der erste ihrer Art:"),
+      odd.map(o => o.name + " – " + (o.fresh.length ? $t("neu: {chords}", { chords: o.fresh.map(c => c.replace(/^\*/, "")).map(showChord).join(", ") }) : $t("andere Reihenfolge")))) : "first";
+    if (!mode) return;
+    if (!repeats && mode === "first") toast($t("In diesem Lied wiederholen sich keine Akkorde – es bleibt alles sichtbar."), 3500);
+  }
+  if (await setChordView("song", cur, mode === byBook ? null : mode)) drawSheet();
+}
+/* the whole songbook: looks through all its songs first; returns whether something changed */
+async function toggleBookOnce(b) {
+  let mode = null;
+  if (onceOf(null, b) === "all") {
+    const r = b.songs.length && b.songs[0].content !== undefined ? { ok: true, songs: b.songs } : await api("GET", bookApi(b.id) + "/contents").catch(failed());
+    if (!r.ok) { toast(r.error); return false; }
+    const odd = r.songs.filter(s => !s.deleted && oddSections(s.content).odd.length), max = 8;
+    mode = odd.length ? await askOnce($t("In {n} von {m} Liedern haben Abschnitte andere Akkorde als der erste ihrer Art:", { n: odd.length, m: r.songs.length }),
+      [...odd.slice(0, max).map(s => s.title), ...(odd.length > max ? [$t("… und {n} weitere", { n: odd.length - max })] : [])]) : "first";
+    if (!mode) return false;
+  }
+  return setChordView("book", b, mode);
+}
 /* a guest who signs in keeps the hearts set in this browser: they move to the account */
 async function mergeGuestFavs() {
   const f = guestFavs();
@@ -2751,7 +2848,7 @@ const diagOpts = (id, wide, text) => {
 /* ---------------- ChordPro renderer ---------------- */
 const SECTION = { soc: "chorus", sov: "verse", sob: "bridge", sot: "tab", sog: "grid" };
 const labelOf = v => { const m = v.match(/label\s*=\s*"([^"]*)"|label\s*=\s*(\S+)/i); return m ? m[1] ?? m[2] : v.trim(); };
-function render(text, root, { steps = null, meta = true, head = false, diagrams = null } = {}) {
+function render(text, root, { steps = null, meta = true, head = false, diagrams = null, once = null } = {}) {
   root.replaceChildren();
   const base = baseTranspose(text), inst = instOfText(text) || (diagrams && diagrams.inst) || "guitar";
   if (steps === null) steps = base ? base.n : 0;  // the song as ChordPro would print it
@@ -2795,8 +2892,14 @@ function render(text, root, { steps = null, meta = true, head = false, diagrams 
         box = el("div", "sec " + kind);
         const label = labelOf(v) || { chorus: $t("Refrain"), bridge: "Bridge" }[kind];
         if (label) box.append(el("div", "lbl", label));
+        box._sec = { env: kind, label: labelOf(v), line: idx, end: Infinity };  // for chordSections
         root.append(box);
-      } else if (/^(end_of_|eo[cvb]$)/.test(k)) box = root;
+      } else if (/^(end_of_|eo[cvb]$)/.test(k)) { if (box._sec) box._sec.end = idx; box = root; }
+      else if (k === "x_chords") {  // chord type of this section (A, B …), see chordSections
+        const mark = { mark: v.trim().toUpperCase().slice(0, 3), markLine: idx };
+        if (box._sec) Object.assign(box._sec, mark);
+        else if (box === root) { const x = el("span"); x.hidden = true; x._mark = mark; root.append(x); }  // before an untagged paragraph
+      }
       else if (k === "chorus") box.append(el("div", "lbl", "↻ " + (labelOf(v) || $t("Refrain"))));
       return;
     }
@@ -2804,8 +2907,9 @@ function render(text, root, { steps = null, meta = true, head = false, diagrams 
     if (pre) { pre.textContent += raw + "\n"; return; }
     if (grid) { if (line.trim()) grid.append(gridRow(line, steps + xp, flats)); return; }
     if (!line.trim()) { box.append(el("div", "blank")); return; }
-    box.append(renderLine(line, steps + xp, flats));
+    const ln = renderLine(line, steps + xp, flats); ln._line = idx; box.append(ln);
   });
+  if (once && once !== "all") showOnce(root, once);
   const cr = [];
   if (credits.composer) cr.push($t("Musik: {name}", { name: credits.composer.join(", ") }));
   if (credits.lyricist) cr.push($t("Text: {name}", { name: credits.lyricist.join(", ") }));
@@ -2820,6 +2924,83 @@ function render(text, root, { steps = null, meta = true, head = false, diagrams 
   }
   if (meta && copy.length) root.append(el("div", "copy", copy.map(c => /^(©|\(c\))/i.test(c) ? c : "© " + c).join(" · ")));
   if (diagrams) placeDiagrams(text, root, steps ? {} : null, diagrams);
+}
+/* ---- "chords once": which sections repeat the chords of an earlier one ----
+   Sections of the same kind (verse, chorus, pre-chorus …; the label counts, many songs tag "Intro" or "Solo" as a verse)
+   are sorted into chord types A, B, C … by their chords; {x_chords: B} in a section sets the type by hand. Paragraphs
+   outside of any section are compared among themselves. Bridges, tabs, grids and sections with nothing but chords (intro,
+   solo) always keep their chords. */
+function sectionKind(env, label) {
+  const l = fold(label).replace(/[\d.:()#/]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!l || /^(verse?|strophen?)\b/.test(l)) return l ? "verse" : env;
+  if (/^bridge\b/.test(l)) return "bridge";
+  if (/^(chorus|refrain|ref)\b/.test(l) || /(^|\s)(chorus|refrain)$/.test(l) && !/\b(pre|post|vor|nach)\b/.test(l)) return "chorus";
+  return l;
+}
+/* same chords: the same sequence, or one is the other played several times (a chord held or struck again doesn't count) */
+function sameChords(a, b) {
+  const once = s => s.filter((c, i) => c !== s[i - 1]);
+  const times = (x, y) => x.length % y.length === 0 && x.every((c, i) => c === y[i % y.length]);
+  return [[a, b], [once(a), once(b)]].some(([x, y]) => times(x, y) || times(y, x));
+}
+/* the sections of a rendered song, each with .kind, .chords, .type {letter} and .first (first of its type), .odd (another
+   type than the first section of its kind) */
+function chordSections(root) {
+  const secs = []; let para = null, mark = null;
+  for (const e of root.children) {
+    if (e._sec) { para = null; secs.push({ ...e._sec, el: e, lines: [...e.querySelectorAll(".ln")], kind: sectionKind(e._sec.env, e._sec.label) }); }
+    else if (e.classList.contains("ln")) {
+      if (!para) { secs.push(para = { kind: "", label: "", el: null, lines: [], line: e._line, ...mark }); mark = null; }
+      para.lines.push(e); para.end = e._line;
+    } else { para = null; if (e._mark) mark = e._mark; }
+  }
+  const kinds = {};
+  for (const s of secs) {
+    s.chords = s.lines.flatMap(l => [...l.querySelectorAll(".c")].map(c => c.dataset.c || "*" + c.textContent));
+    s.free = s.kind === "bridge" || !!s.chords.length && s.lines.every(l => l.classList.contains("co") || !l.textContent.trim());
+    if (s.free) continue;
+    const k = kinds[s.kind] = kinds[s.kind] || { types: [], used: secs.filter(x => x.kind === s.kind && x.mark).map(x => x.mark) };
+    if (!s.chords.length) { s.type = s.mark ? k.types.find(t => t.letter === s.mark) || { letter: s.mark } : null; continue; }
+    s.type = k.types.find(t => s.mark ? t.letter === s.mark : sameChords(t.first.chords, s.chords));
+    if (!s.type) {
+      let n = 0, letter = s.mark;
+      while (!letter || !s.mark && (k.used.includes(letter) || k.types.some(t => t.letter === letter))) letter = n < 26 ? String.fromCharCode(65 + n++) : "Z" + n++;
+      k.types.push(s.type = { letter, first: s }); s.first = true;
+    }
+    s.odd = s.type !== k.types[0];
+  }
+  for (const s of secs) s.types = s.free ? 0 : (kinds[s.kind] || { types: [] }).types.length;
+  return secs;
+}
+/* mode "first": every chord type shows its chords once; "strict": only the first section of its kind does (untagged
+   paragraphs as with "first" – there the first one says nothing about the others); "marks": nothing is hidden, only the types set by
+   hand are shown (editor preview) */
+function showOnce(root, mode) {
+  const secs = chordSections(root), hides = s => !s.free && !!s.chords.length && (mode === "strict" && s.kind ? !s.first || s.odd : !s.first);
+  const some = new Set(mode === "marks" ? [] : secs.filter(hides).map(s => s.kind));
+  for (const s of secs) {
+    const hide = mode !== "marks" && hides(s);
+    if (hide) s.lines.forEach(l => l.classList.add("nch"));
+    // say which chords to play, as soon as there is a choice
+    if (!s.type || !(mode === "marks" ? s.mark : s.mark || s.types > 1 && some.has(s.kind))) continue;
+    const note = hide && mode === "strict" && s.kind && s.odd ? $t("andere Akkorde") : $t("Typ {type}", { type: s.type.letter });  // "Typ": a bare A or B reads like a chord
+    let lbl = s.el && s.el.querySelector(".lbl");
+    if (!lbl) {
+      lbl = el("div", "lbl", s.kind === "verse" ? $t("Strophe") : $t("Akkorde"));
+      if (s.el) s.el.prepend(lbl); else s.lines[0].before(lbl);
+    }
+    lbl.append(" · " + note);
+  }
+}
+/* what "strict" would lose: the first section of every further chord type, with the chords that show up nowhere before */
+function oddSections(text) {
+  const root = el("div"); render(text, root, { meta: false });
+  const secs = chordSections(root), odd = secs.filter(s => s.kind && s.first && s.odd);
+  return { repeats: secs.some(s => s.type && s.chords.length && !s.first), odd: odd.map(s => {
+    const shown = new Set(secs.find(x => x.kind === s.kind && x.first).chords);
+    const name = s.label || (s.kind === "verse" ? $t("Strophe") : s.kind === "chorus" ? $t("Refrain") : s.kind);
+    return { name: s.label ? name : name + " " + (secs.filter(x => x.kind === s.kind).indexOf(s) + 1), fresh: [...new Set(s.chords)].filter(c => !shown.has(c)) };
+  }) };
 }
 /* one line of a {start_of_grid}: bars | || |. |: :| :|: |1 …, cells (chord, C~G = two in one cell, . empty, / again,
    % / %% repeat), text before the first / after the last bar = margins; "S" after the first bar = strum line */
@@ -3139,7 +3320,7 @@ async function openSong(file, edit, book) {
   cur = { id: r.id, file: r.file, mtime: r.mtime, content: r.content, books: r.books || [], tempos: r.tempos || {}, isNew: false,
           editable: r.editable !== false, manage: r.manage !== false, collab: !!r.collab,
           public: r.public !== false, owner: r.owner || "", mine: !!r.mine, fav: !!r.fav, viaShare: !!r.via_share,
-          pass_on: !!r.pass_on, share: r.share || null, share_expires: r.share_expires ?? null, share_days: r.share_days };
+          chord_view: r.chord_view || null, pass_on: !!r.pass_on, share: r.share || null, share_expires: r.share_expires ?? null, share_days: r.share_days };
   steps = (baseTranspose(cur.content) || { n: 0 }).n;
   if (!songShareTok) canonical(songHref(cur, edit, bookCtx || book));
   setTitle(); setMode(edit);
@@ -3193,7 +3374,7 @@ function setMode(edit) {
   else setNav();
   setPlaying(!edit);
   if (edit) {
-    $("#e-text").value = cur.content; $("#e-inst").value = instOfText(cur.content); render(cur.content, $("#e-preview"), { head: true }); dirty = false;
+    $("#e-text").value = cur.content; $("#e-inst").value = instOfText(cur.content); render(cur.content, $("#e-preview"), { head: true, once: "marks" }); dirty = false;
     drawWs(); drawChordButtons();
   } else {
     setSpeed(cur.tempos[DEVICE] || parseInt(directive(cur.content, "x_autoscroll")) || store.get("speed", 10));
@@ -3214,16 +3395,16 @@ function backToPlay() {
   dirty = false; history.replaceState(null, "", songHref(cur)); setMode(false);
 }
 $("#e-cancel").onclick = () => { if (cur.isNew) { location.hash = "#/"; return; } backToPlay(); };
-$("#e-text").oninput = () => { dirty = true; $("#e-inst").value = instOfText($("#e-text").value); render($("#e-text").value, $("#e-preview"), { head: true }); };
+$("#e-text").oninput = () => { dirty = true; $("#e-inst").value = instOfText($("#e-text").value); render($("#e-text").value, $("#e-preview"), { head: true, once: "marks" }); };
 $("#e-inst").onchange = () => {
   const ta = $("#e-text"), v = $("#e-inst").value;
   ta.value = v ? setDirective(ta.value, "x_instrument", v) : ta.value.replace(/^\{\s*x_instrument\s*:.*\}\s*\n?/im, "");
   drawWs();
-  dirty = true; render(ta.value, $("#e-preview"), { head: true });
+  dirty = true; render(ta.value, $("#e-preview"), { head: true, once: "marks" });
 };
 $("#e-tr-up").onclick = () => trEdit(1);
 $("#e-tr-down").onclick = () => trEdit(-1);
-function trEdit(n) { const ta = $("#e-text"); ta.value = transposeText(ta.value, n); dirty = true; render(ta.value, $("#e-preview"), { head: true }); drawWs(); drawChordButtons(); }
+function trEdit(n) { const ta = $("#e-text"); ta.value = transposeText(ta.value, n); dirty = true; render(ta.value, $("#e-preview"), { head: true, once: "marks" }); drawWs(); drawChordButtons(); }
 
 /* insert buttons: ChordPro syntax and the chords of this song */
 const SNIPPETS = [
@@ -3282,7 +3463,42 @@ function drawSyntaxButtons() {
     b.onclick = () => snippet(o);
     g.append(b);
   }
+  const t = el("button", "ib", $t("Typ A/B/C")); t.id = "e-type";
+  t.title = $t("Akkord-Typ des Abschnitts am Cursor: A → B → C → D → keiner ({x_chords: A}). Abschnitte mit gleichem Typ haben die gleichen Akkorde.");
+  t.onpointerdown = e => e.preventDefault();
+  t.onclick = cycleType;
+  g.append(t);
 }
+/* {x_chords: A} for the section (or untagged paragraph) at the cursor */
+const editorSections = () => { const root = el("div"); render($("#e-text").value, root, { meta: false }); return chordSections(root); };
+function putLine(ta, line, text, replace) {  // through the browser's editing, so undo works
+  const ls = ta.value.split("\n"), at = ls.slice(0, line).reduce((n, l) => n + l.length + 1, 0);
+  ta.setSelectionRange(at, replace ? at + ls[line].length + (text === null ? 1 : 0) : at);
+  insertText(text === null ? "" : text + (replace ? "" : "\n"));
+}
+function cycleType() {
+  const ta = $("#e-text"), line = ta.value.slice(0, ta.selectionStart).split("\n").length - 1;
+  const s = editorSections().find(x => (x.mark ? Math.min(x.line, x.markLine) : x.line) <= line && line <= x.end);
+  if (!s) { toast($t("Setz den Cursor zuerst in eine Strophe oder einen Refrain."), 3000); return; }
+  const order = ["A", "B", "C", "D"], next = s.mark ? order[order.indexOf(s.mark) + 1] || null : "A";
+  const col = ta.selectionStart - (ta.value.lastIndexOf("\n", ta.selectionStart - 1) + 1), had = ta.value.split("\n").length;
+  if (s.mark) putLine(ta, s.markLine, next && "{x_chords: " + next + "}", true);
+  else putLine(ta, s.el ? s.line + 1 : s.line, "{x_chords: A}", false);
+  // back to where the cursor was, so the next tap finds the same section
+  const ls = ta.value.split("\n"), to = Math.min(ls.length - 1, Math.max(0, line + (line > s.line || !s.el ? ls.length - had : 0)));
+  const p = ls.slice(0, to).reduce((n, l) => n + l.length + 1, 0) + Math.min(col, ls[to].length);
+  ta.setSelectionRange(p, p);
+  toast(next ? $t("Akkord-Typ {type}", { type: next }) : $t("Kein Akkord-Typ"));
+}
+/* writes the recognised types into the song, for every kind of section that has more than one */
+$("#e-types").onclick = () => {
+  const ta = $("#e-text"), todo = editorSections().filter(s => s.el && s.type && s.chords.length && s.types > 1 && !s.mark);
+  if (!todo.length) { toast($t("Nichts einzutragen: Alle Strophen und alle Refrains haben jeweils die gleichen Akkorde oder schon einen Typ."), 4000); return; }
+  const ls = ta.value.split("\n");
+  for (const s of todo.reverse()) ls.splice(s.line + 1, 0, "{x_chords: " + s.type.letter + "}");
+  ta.select(); insertText(ls.join("\n"), 0);
+  toast($t("Akkord-Typen bei {n} Abschnitten eingetragen – bitte in der Vorschau prüfen", { n: todo.length }), 3500);
+};
 drawSyntaxButtons();
 let chordKey = "";
 function drawChordButtons() {
@@ -3367,10 +3583,12 @@ function drawSheet() {
   sh.classList.toggle("nochords", !showChords);
   const d = cur.id ? diagOf(cur.id) : "none";
   const inst = instFor(cur.id, cur.content);
-  render(cur.content, sh, { steps, diagrams: d === "none" ? null : { inst, mode: d === "right" && innerWidth >= 640 ? "side" : "top" } });
+  const once = onceOf(cur, bookCtx);
+  render(cur.content, sh, { steps, once, diagrams: d === "none" ? null : { inst, mode: d === "right" && innerWidth >= 640 ? "side" : "top" } });
   $("#p-diag").classList.toggle("on", d !== "none");
   $("#p-tr-v").replaceChildren(document.createTextNode((steps > 0 ? "+" : "") + steps), el("small", "", $t("Halbtöne")));
   $("#p-chords").classList.toggle("on", showChords);
+  $("#p-once").classList.toggle("on", once !== "all"); $("#p-once").hidden = !showChords;
 }
 function setPlaying(on) {
   $("#bar").hidden = !on;
@@ -3395,6 +3613,7 @@ $("#p-font-down").onclick = () => { fs = Math.max(12, fs - 2); store.set("font",
 $("#p-tr-up").onclick = () => { steps = steps >= 11 ? -11 : steps + 1; drawSheet(); };
 $("#p-tr-down").onclick = () => { steps = steps <= -11 ? 11 : steps - 1; drawSheet(); };
 $("#p-chords").onclick = () => { showChords = !showChords; store.set("chords", showChords); drawSheet(); };
+$("#p-once").onclick = toggleSongOnce;
 $("#p-diag").onclick = () => {
   if (!cur || !cur.id) return;
   const last = store.get("diagDefault", "none");  // before diagPos existed: the last place chosen
@@ -3593,6 +3812,7 @@ function drawBook() {
   $("#b-vis").textContent = book.public === false ? "🔒 " + $t("privat") : "🌐 " + $t("öffentlich");
   $("#b-share").hidden = !(book.editable || book.public !== false || book.via_share);  // a private book of someone else: nothing to pass on
   $("#b-share").classList.toggle("on", !!book.share);
+  $("#b-once").textContent = "🎵 " + $t(onceOf(null, book) === "all" ? "Akkorde nur 1× zeigen" : "Alle Akkorde zeigen");
   $("#b-campfire").hidden = !book.pass_on;  // public book: everybody signed in; private: owner, collaborators, admins
   $("#b-play").hidden = $("#b-random").hidden = !book.songs.length;
   if (book.songs.length) $("#b-play").href = songHref(book.songs[0], false, book);
@@ -3791,6 +4011,11 @@ $("#set-campfire-default").onchange = async () => {
   toast(r.ok ? $t("Standard gespeichert") : r.error);
 };
 
+$("#b-once").onclick = async () => {
+  if (!book || !await toggleBookOnce(book)) return;
+  drawBook();
+  toast($t(onceOf(null, book) === "all" ? "Alle Lieder dieses Buchs zeigen wieder alle Akkorde" : "Die Lieder dieses Buchs zeigen ihre Akkorde nur 1×"), 3000);
+};
 $("#b-export").onclick = () => { if (book) { $("#ex-title").textContent = book.name; $("#dlg-export").showModal(); } };
 $("#ex-close").onclick = () => $("#dlg-export").close();
 document.querySelectorAll("#dlg-export a").forEach(a => a.addEventListener("click", () => $("#dlg-export").close()));
@@ -3983,7 +4208,7 @@ async function showPrint(id) {
 function songSheet(s, i, fsPt) {
   const sh = el("div", "sheet" + ($("#pr-chords").checked ? "" : " nochords"));
   sh.style.setProperty("--fs", fsPt);
-  render(s.content, sh, { steps: (baseTranspose(s.content) || { n: 0 }).n, head: true, diagrams: diagOpts(s.id, false, s.content) });
+  render(s.content, sh, { steps: (baseTranspose(s.content) || { n: 0 }).n, head: true, once: onceOf(s, printBook), diagrams: diagOpts(s.id, false, s.content) });
   const ttl = sh.querySelector(".ttl"), artist = directive(s.content, "artist|subtitle|st");
   if (artist) { ttl.nextElementSibling.remove(); ttl.append(" ", el("small", "sartist", artist)); }  // paper: one line for both
   ttl.prepend(el("span", "pnum", (i + 1) + ". "));
@@ -3997,7 +4222,8 @@ function drawPrint() {
   $("#pr-spread").parentNode.hidden = !heft || !$("#pr-page").checked;
   $("#pr-opt").parentNode.hidden = !heft || !$("#pr-page").checked || !$("#pr-spread").checked;
   $("#pr-art").parentNode.hidden = !heft;
-  $("#pr-chart").parentNode.hidden = !$("#pr-chords").checked;
+  $("#pr-chart").parentNode.hidden = $("#pr-once").parentNode.hidden = !$("#pr-chords").checked;
+  $("#pr-once").checked = onceOf(null, b) !== "all";
   $("#pr-chartinst").parentNode.hidden = !wantChart();
   $("#pr-hint").textContent = $t(PRINT_HINT[heft ? "heft" : "a4"]);
   pageStyle(heft);
@@ -4457,6 +4683,10 @@ function randomArt(kind, seed, cell, top, bottom, side) {
 for (const k of PRINT_OPTS) $("#pr-" + k).onchange = () => {
   const o = {}; for (const x of PRINT_OPTS) { const i = $("#pr-" + x); o[x] = i.type === "checkbox" ? i.checked : i.value; }
   store.set("print", o); if (printBook) drawPrint();
+};
+$("#pr-once").onchange = async () => {
+  if (!printBook) return;
+  await toggleBookOnce(printBook); drawPrint();  // cancelled: the box goes back
 };
 $("#pr-go").onclick = () => print();
 
@@ -5379,7 +5609,7 @@ const TOURS = {
   song: [
     { el: "#p-toggle", title: "Auto-Scroll", text: "▶ startet das Mitlaufen (auch Leertaste oder Tippen aufs Lied), − und + ändern das Tempo. Das Tempo wird pro Lied und Gerätetyp gespeichert. Der Bildschirm bleibt an, solange das Lied offen ist." },
     { el: "#p-more", title: "Mehr Knöpfe", text: "⋯ blendet weitere Knöpfe zur Darstellung ein.", note: "Im nächsten Schritt klappt die Einführung sie auf – sonst öffnest du sie mit einem Tipp auf ⋯." },
-    { el: "#p-extra", prep: openPlayExtra, undo: closePlayExtra, title: "Darstellung", text: "Hinter ⋯: Schrift kleiner und größer, transponieren (♭ ♯), Akkorde ein- und ausblenden, Griffbilder ein und aus, Vollbild. „Tonart merken“ speichert die Transposition im Lied." },
+    { el: "#p-extra", prep: openPlayExtra, undo: closePlayExtra, title: "Darstellung", text: "Hinter ⋯: Schrift kleiner und größer, transponieren (♭ ♯), Akkorde ein- und ausblenden oder nur beim ersten Mal zeigen, Griffbilder ein und aus, Vollbild. „Tonart merken“ speichert die Transposition im Lied." },
     { title: "Umblättern", text: "Bild ↓ und Bild ↑ oder die Pfeiltasten blättern eine Bildschirmseite weiter – so funktionieren auch Bluetooth-Umblätterpedale." },
     { el: "#s-fav", title: "Favorit", text: "♡ merkt das Lied vor; in der Liste zeigt ♥ nur deine Favoriten." },
     { el: "#to-edit", title: "Bearbeiten", text: "Öffnet den Editor mit Vorschau. Das darf, wem das Lied gehört, wer mitarbeitet, und die Admins." },

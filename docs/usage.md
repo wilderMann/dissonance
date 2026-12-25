@@ -10,7 +10,7 @@
 - **Songs** – the list with search; ♡ marks a favorite, ♥ next to the sort order shows only favorites; **＋** opens *New
   song* and *Import*.
 - **Play mode** – open a song; the bar at the bottom starts/stops auto-scroll and sets the tempo. **⋯** opens font
-  size, transpose, chords on/off, chord diagrams on/off, full screen and "Remember
+  size, transpose, chords on/off or only once, chord diagrams on/off, full screen and "Remember
   key" (stores the transposition in the song). With chord diagrams on, the buttons right above them switch the
   instrument (*Guitar | Ukulele*) and, on wider screens, the place (*Move to side →* / *Move above ↑*: a column next to
   the lyrics that stays visible while scrolling); they are not printed. The tempo is saved automatically. The song's own **⋯** (top right)
